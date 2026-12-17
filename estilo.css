@@ -882,3 +882,27 @@ dialog.lb::backdrop{background:#000a}
 @media(max-width:600px){.wish-l{grid-template-columns:repeat(2,1fr);gap:18px 14px}}
 #pform.wish #kinds,#pform.wish #rateRow,#pform.wish .f-date-l,#pform.wish .f-img-l,#pform.wish #albumRow{display:none}
 #pform.wish .row{grid-template-columns:1fr}
+
+/* ---------- lendo agora ---------- */
+.reading{margin-bottom:clamp(24px,3.5vw,40px);background:var(--paper) var(--grain);border:1px solid var(--rule);outline:1px solid var(--rule);outline-offset:-6px;border-radius:2px;padding:clamp(18px,3vw,28px)}
+.rd-n{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:20px}
+.rd-n div{background:#fffaf0aa;border:1px solid var(--hair);border-radius:4px;padding:10px 12px}
+.rd-n b{display:block;font:800 26px/1 Fraunces,Georgia,serif;color:var(--acc)}
+.rd-n span{font:500 12.5px/1.3 Poppins,system-ui,sans-serif;color:var(--soft)}
+.rd-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:20px}
+.rd{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:start}
+.rd-c{position:relative;display:grid;place-items:center;aspect-ratio:2/3;border-radius:3px;overflow:hidden;background:var(--c);box-shadow:0 6px 14px #25344f2e;color:#fffaf0;text-align:center;padding:6px}
+.rd-c img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rd-c b{font:700 12px/1.2 Fraunces,Georgia,serif}
+.rd-t{display:flex;flex-direction:column;gap:3px;min-width:0}
+.rd-t>b{font:600 17px/1.3 Poppins,system-ui,sans-serif;color:var(--ink)}
+.rd-t>i{font:400 13.5px Poppins,system-ui,sans-serif;font-style:normal;color:var(--soft)}
+.rd-bar{height:10px;border-radius:99px;background:#6f4d3322;overflow:hidden;margin-top:8px}
+.rd-bar span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#4E6E42,#7d9a5c);transition:width .6s}
+.rd-m{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font:500 13px Poppins,system-ui,sans-serif;color:var(--soft);margin-top:2px}
+.rd-m .late{color:#A63D40}
+.rd-s{font:400 12px Poppins,system-ui,sans-serif;color:var(--soft);opacity:.85}
+.rd-a{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.rd-a .btn{min-height:38px;padding:7px 14px;font-size:14px}
+.wi-start{min-height:36px;padding:6px 10px;font-size:14px}
+@media(max-width:600px){.rd-n{grid-template-columns:repeat(2,1fr)}.rd-l{grid-template-columns:1fr}.rd{grid-template-columns:78px minmax(0,1fr)}}
