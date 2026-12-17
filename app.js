@@ -28,7 +28,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+
 const fmtDate=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return y?d+' de '+MONTHS[m-1]+' de '+y:''};
 const brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n||0);
 const isStored=p=>/^[\w.-]+$/.test(String(p||''));
-const COVER_URL=/^https:\/\/(covers\.openlibrary\.org|books\.google\.com|books\.googleusercontent\.com|upload\.wikimedia\.org)\/[\w\-./%?=&:+,~()]*$/;
+const COVER_URL=/^https:\/\/(covers\.openlibrary\.org|books\.google\.com|books\.googleusercontent\.com|upload\.wikimedia\.org|image\.tmdb\.org)\/[\w\-./%?=&:+,~()]*$/;
 const imgUrl=path=>isStored(path)?SUPABASE_URL+'/storage/v1/object/public/midia/'+path:COVER_URL.test(String(path||''))?String(path):'';
 const CACHE_KEY='acervo.posts';
 
@@ -392,7 +392,18 @@ async function searchBooks(q){
  return rankLk(out,q).slice(0,12);
 }
 const FILM_CLASSES=new Set(['Q11424','Q24869','Q202866','Q506240','Q226730','Q93204','Q20667187','Q17517379','Q24862','Q29168811','Q1054574','Q4765080']);
+async function searchTmdb(q){
+ if(!sb||!S.owner)return null;
+ try{const {data,error}=await sb.functions.invoke('filmes',{body:{q}});
+  if(error||!Array.isArray(data?.results))return null;
+  return data.results.map(m=>({title:m.title,author:m.director||'',year:m.year||'',cover:m.poster||'',thumb:m.thumb||m.poster||'',src:'TMDB'}));
+ }catch{return null}
+}
 async function searchFilms(q){
+ const t=await searchTmdb(q);if(t)return t;
+ return searchWikidata(q);
+}
+async function searchWikidata(q){
  const W='https://www.wikidata.org/w/api.php?format=json&origin=*&';
  const s=await getJSON(W+'action=wbsearchentities&type=item&limit=20&language=pt&uselang=pt&search='+enc(q));
  if(!s)throw new Error('offline');
@@ -422,7 +433,7 @@ function showPick(){const u=S.cover?imgUrl(S.cover):'';$('lk-pick').hidden=!u;if
 async function runLookup(){
  const q=$('lk-q').value.trim(),st=$('lk-st'),ul=$('lk-res');if(q.length<2){st.textContent='Digite pelo menos 2 letras.';return}
  const film=S.kind==='filme',my=++runLookup.n;st.textContent='Buscando…';ul.innerHTML='';
- try{const r=film?rankLk(await searchFilms(q),q):await searchBooks(q);if(my!==runLookup.n)return;S.lk=r;
+ try{const r=film?await searchFilms(q).then(r=>r[0]?.src==='TMDB'?r:rankLk(r,q)):await searchBooks(q);if(my!==runLookup.n)return;S.lk=r;
   st.textContent=r.length?`${r.length} resultado${r.length>1?'s':''}. Toque para preencher.`:'Nada encontrado. Tente outro termo ou preencha à mão.';
   ul.innerHTML=r.map((x,i)=>`<li><button type="button" data-lk="${i}">${x.thumb?`<img src="${esc(x.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span class="lk-noimg">sem capa</span>'}<span><b>${esc(x.title)}</b><i>${esc([x.author,x.year].filter(Boolean).join(' · '))}</i></span></button></li>`).join('');
  }catch(e){if(my===runLookup.n)st.textContent='Não foi possível buscar agora. Verifique a internet ou preencha à mão.'}
