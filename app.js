@@ -109,7 +109,7 @@ S.pick={};
 function pickOf(kind,list){const id=S.pick[kind];return list.find(p=>p.id===id)||list[0]}
 function detail(p,label){
  const k=byK[p.kind],img=imgUrl(p.img),s=sub(p);
- return`<article class="feat detail${img&&(p.kind==='livro'||p.kind==='filme')?' cover':''}" id="detail"><div class="pic">${img?`<img src="${img}" alt="${esc(p.title)}">`:icon(k.k)}</div><div class="txt"><span class="kind">${label}, ${esc(fmtDate(p.date))}</span><h3>${esc(p.title)}</h3>${s?`<p class="meta">${s}</p>`:''}${stars(p.rating)}${p.body?`<p class="body">${esc(p.body)}</p>`:'<p class="note">Sem opinião escrita ainda.</p>'}${tools(p)}</div></article>`;
+ return`<article class="feat detail${img&&(p.kind==='livro'||p.kind==='filme')?' cover':''}" id="detail"><div class="pic">${img?`<img src="${img}" alt="${esc(p.title)}">`:p.kind==='livro'?`<span class="fb-blank d-blank" style="--c:${SPINE[hashN(p.id||p.title)%SPINE.length]}" role="img" aria-label="${esc(p.title)}"><b>${esc(p.title)}</b><i>${esc(p.meta||'')}</i></span>`:icon(k.k)}</div><div class="txt"><span class="kind">${label}, ${esc(fmtDate(p.date))}</span><h3>${esc(p.title)}</h3>${s?`<p class="meta">${s}</p>`:''}${stars(p.rating)}${p.body?`<p class="body">${esc(p.body)}</p>`:'<p class="note">Sem opinião escrita ainda.</p>'}${tools(p)}</div></article>`;
 }
 function bookshelf(list){
  const sel=pickOf('livro',list);
@@ -679,6 +679,7 @@ document.addEventListener('click',async e=>{
  if(t.dataset.photo){photoBox(t.dataset.photo);return}
  if(t.dataset.lbclose!==undefined){$('lb').close();return}
  if(t.dataset.lbedit){$('lb').close();openDlg(null,S.posts.find(p=>p.id===t.dataset.lbedit));return}
+ if(t.dataset.pick&&t.dataset.pk==='livro'){pullBook(t);return}
  if(t.dataset.pick){S.pick[t.dataset.pk]=t.dataset.pick;render();$('detail')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'});return}
  if(t.id==='newBtn'||t.dataset.new!==undefined){openDlg(t.dataset.new||null);return}
  if(t.dataset.k){setKind(t.dataset.k);return}
@@ -857,6 +858,58 @@ document.addEventListener('click',async e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('npanel').hidden){$('npanel').hidden=true;$('bell').focus()}});
 setInterval(()=>{if(S.owner)updBell()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.owner)updBell()});
+
+
+/* ---------- animação: tirar o livro da estante ---------- */
+function coverBox(img){
+ const r=img.getBoundingClientRect(),cs=getComputedStyle(img),pl=parseFloat(cs.paddingLeft),pt=parseFloat(cs.paddingTop);
+ const bw=r.width-pl-parseFloat(cs.paddingRight),bh=r.height-pt-parseFloat(cs.paddingBottom),nw=img.naturalWidth||2,nh=img.naturalHeight||3,sc=Math.min(bw/nw,bh/nh);
+ const w=nw*sc,h=nh*sc;return{left:r.left+pl+(bw-w)/2,top:r.top+pt+(bh-h)/2,width:w,height:h};
+}
+async function pullBook(btn){
+ const id=btn.dataset.pick,prev=S.pick.livro,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(S.busyPull)return;
+ const p=S.posts.find(x=>x.id===id);if(!p)return;
+ const wasOn=btn.classList.contains('on');
+ const done=()=>{const d=$('detail');d?.scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'})};
+ if(reduce||!btn.animate||wasOn){S.pick.livro=id;render();done();return}
+ S.busyPull=true;
+ try{
+  const from=btn.getBoundingClientRect(),cs=getComputedStyle(btn),img=imgUrl(p.img);
+  // 1) puxa a lombada pela parte de cima, inclinando para fora da prateleira
+  await btn.animate([{transform:'none'},{transform:'translateY(-14px) rotate(-6deg)',offset:.6},{transform:'translateY(-34px) rotate(-3deg)'}],{duration:320,easing:'cubic-bezier(.3,.7,.4,1)',fill:'forwards'}).finished;
+  const lifted=btn.getBoundingClientRect();
+  // 2) monta o livro em 3D no lugar da lombada
+  const fl=document.createElement('div');fl.className='flybook';fl.setAttribute('aria-hidden','true');
+  fl.innerHTML=`<div class="fb-box"><div class="fb-face fb-front">${img?`<img src="${img}" alt="">`:`<span class="fb-blank" style="--c:${cs.getPropertyValue('--c')}"><b>${esc(p.title)}</b><i>${esc(p.meta||'')}</i></span>`}</div><div class="fb-face fb-spine">${btn.innerHTML}</div><div class="fb-face fb-pages"></div><div class="fb-face fb-back"></div></div>`;
+  fl.querySelector('.fb-spine').style.cssText=btn.getAttribute('style')+';background:'+cs.background;
+  document.body.appendChild(fl);
+  // 3) troca a tela: o livro escolhido sai da estante e o detalhe aparece
+  S.pick.livro=id;render();
+  const D=$('detail'),pic=D?.querySelector('.pic'),dimg=pic?.querySelector('img'),dblank=pic?.querySelector('.d-blank');
+  D?.scrollIntoView({behavior:'auto',block:'nearest'});
+  if(dimg&&!dimg.complete)await new Promise(r=>{dimg.onload=dimg.onerror=r;setTimeout(r,800)});
+  let to;if(dimg&&img)to=coverBox(dimg);else if(dblank){const r=dblank.getBoundingClientRect();to={left:r.left,top:r.top,width:r.width,height:r.height}}else{const r=pic.getBoundingClientRect(),w=Math.min(170,r.width*.5),h=w*1.45;to={left:r.left+(r.width-w)/2,top:r.top+(r.height-h)/2,width:w,height:h}}
+  const W=to.width,H=to.height,T=Math.max(14,Math.min(34,W*.16));
+  fl.style.cssText=`left:${to.left}px;top:${to.top}px;width:${W}px;height:${H}px;--W:${W}px;--H:${H}px;--T:${T}px`;
+  const land=dimg||dblank;if(land)land.style.visibility='hidden';
+  const s0=lifted.height/H,dx0=lifted.left+lifted.width/2-(to.left+W/2),dy0=lifted.top+lifted.height/2-(to.top+H/2);
+  const mid=`translate(${dx0*.45}px,${dy0*.45-60}px) scale(${(s0+1)/2*1.12})`;
+  const sleeve=$('view').querySelector(`.spine[data-pick="${CSS.escape(id)}"]`);sleeve?.classList.add('gone');
+  await fl.querySelector('.fb-box').animate([
+   {transform:`translate(${dx0}px,${dy0}px) scale(${s0}) rotateY(90deg) rotateZ(-3deg)`},
+   {transform:`${mid} rotateY(50deg) rotateZ(-6deg)`,offset:.45},
+   {transform:'translate(0,0) scale(1.04) rotateY(-8deg) rotateZ(1deg)',offset:.82},
+   {transform:'translate(0,0) scale(1) rotateY(0) rotateZ(0)'}],{duration:900,easing:'cubic-bezier(.45,.05,.25,1)',fill:'forwards'}).finished;
+  if(land)land.style.visibility='';
+  fl.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'}).finished.then(()=>fl.remove());
+  // 4) o livro anterior volta para o lugar dele
+  const back=prev&&prev!==id&&$('view').querySelector(`.spine[data-pick="${CSS.escape(prev)}"]`);
+  back?.animate([{transform:'translateY(-40px)',opacity:0},{transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.8,.3,1)'});
+  done();
+ }catch(e){S.pick.livro=id;render()}
+ finally{S.busyPull=false}
+}
 
 /* ---------- boot ---------- */
 render();
