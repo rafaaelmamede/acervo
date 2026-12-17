@@ -7,8 +7,8 @@
 :root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
-body{margin:0;background:var(--bg) var(--grain);color:var(--ink);font:16px/1.6 "DM Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Instrument Serif",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+body{margin:0;background:var(--bg) var(--grain);color:var(--ink);font:16px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:400;line-height:1.05;margin:0}
 h1{font-size:clamp(56px,8.5vw,112px);letter-spacing:-.02em}
 h1 i{display:block;font-size:.42em;color:var(--soft);margin-top:.25em}
 h2{font-size:clamp(36px,5vw,58px);letter-spacing:-.01em}
@@ -28,7 +28,7 @@ button{cursor:pointer}
 /* header */
 header{position:sticky;top:0;z-index:5;background:#1b2639f2;color:#ecdcc0;border-bottom:1px solid #d5b89340}
 header .wrap{display:flex;align-items:center;gap:16px;padding:4px max(5vw,16px);max-width:none}
-.brand{font-family:"Instrument Serif",Georgia,serif;font-size:26px;text-decoration:none;flex:none;display:flex;align-items:center;gap:8px}
+.brand{font-family:Fraunces,Georgia,serif;font-size:26px;text-decoration:none;flex:none;display:flex;align-items:center;gap:8px}
 .brand svg{width:28px;height:28px}
 nav{display:flex;gap:2px;flex:1;justify-content:safe center}
 nav a{flex:none;text-decoration:none;padding:8px 12px;font-size:15px;color:#d5b893;min-height:44px;display:flex;align-items:center}
@@ -104,9 +104,9 @@ header .btn{color:#ecdcc0;flex:none}
 .stars{color:var(--acc);font-size:18px;letter-spacing:3px}
 .body{white-space:pre-wrap}
 .note{font-size:16px;color:var(--soft);font-style:italic}
-.card.ideia .body{font-family:"Instrument Serif",Georgia,serif;font-size:24px;line-height:1.3}
+.card.ideia .body{font-family:Fraunces,Georgia,serif;font-size:24px;line-height:1.3}
 .card.ideia .body::before{content:"“";color:var(--acc)}.card.ideia .body::after{content:"”";color:var(--acc)}
-.card.feito .date{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-size:19px;color:var(--acc)}
+.card.feito .date{font-family:Fraunces,Georgia,serif;font-style:italic;font-size:19px;color:var(--acc)}
 .tools{display:flex;gap:8px;margin-top:8px}
 .tools button{background:none;border:1px solid currentColor;border-radius:2px;padding:4px 12px;font-size:15px;min-height:36px;opacity:.8}
 .empty{border:1px dashed var(--rule);padding:clamp(24px,5vw,52px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center}
@@ -120,12 +120,12 @@ header .btn{color:#ecdcc0;flex:none}
 .fin-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:26px}
 .fig{background:var(--paper);border:1px solid var(--rule);padding:16px 20px}
 .fig span{font-size:17px;color:var(--soft);font-style:italic}
-.fig b{display:block;font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(26px,3.4vw,40px);line-height:1.1;margin-top:4px}
+.fig b{display:block;font-family:Fraunces,Georgia,serif;font-weight:400;font-size:clamp(26px,3.4vw,40px);line-height:1.1;margin-top:4px}
 .fig.main{background:#632024;color:#f3e8d2;border-color:#632024}.fig.main span{color:#ead0b0}
 .neg{color:var(--acc)}.fig.main .neg{color:#ffc9bf}
 @media(max-width:640px){.fin-top{grid-template-columns:1fr 1fr}.fig.main{grid-column:1/-1}}
 .month{display:flex;align-items:center;gap:8px}
-.month b{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:24px;min-width:9ch;text-align:center}
+.month b{font-family:Fraunces,Georgia,serif;font-weight:400;font-size:24px;min-width:9ch;text-align:center}
 .month button{width:44px;height:44px;border-radius:50%;border:1px solid var(--rule);background:none;font-size:18px}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px}
 @media(max-width:860px){.cols{grid-template-columns:1fr}}
@@ -167,7 +167,7 @@ dialog .btn:not(.hot){color:var(--ink)}
 .status{font-size:16px;color:var(--soft);font-style:italic;min-height:1.5em}
 
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:center}
-footer p{font-family:"Instrument Serif",Georgia,serif;font-size:26px}
+footer p{font-family:Fraunces,Georgia,serif;font-size:26px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:no-preference){.gull{animation:glide 7s ease-in-out infinite}@keyframes glide{50%{transform:translate(8px,-10px) rotate(-4deg)}}}
 @media(prefers-reduced-motion:reduce){.cat{transition:none}}
@@ -193,20 +193,22 @@ header{padding-top:env(safe-area-inset-top,0px)}
 }
 @media(display-mode:standalone){footer{display:none}}
 
-/* ---------- finanças: tipografia (Fraunces + Figtree, como no site da Carla) ---------- */
-.fin{font-family:Figtree,system-ui,sans-serif;font-size:16px;line-height:1.5}
-.fin h1,.fin h2,.fin h3,.fin .brand,.fig b,.month b{font-family:Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100,"WONK" 1;font-style:normal}
-.fin h2{font-weight:900;letter-spacing:-.03em;font-size:clamp(40px,5.4vw,62px)}
-.fin h3{font-weight:800;letter-spacing:-.015em;font-size:25px}
-.fin .fig b{font-weight:900;letter-spacing:-.02em;font-size:clamp(26px,3.2vw,38px);font-variant-numeric:lining-nums tabular-nums}
-.fin .month b{font-weight:800;font-size:23px;letter-spacing:-.01em}
-.fin .fig span,.fin .title p,.fin .note,.fin label,.fin th,.fin .status{font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:500;font-variation-settings:"SOFT" 100,"WONK" 0}
-.fin .title p{font-size:18px}
-.fin input,.fin select,.fin textarea,.fin td,.fin .btn,.fin .seg button,.fin .bar{font-family:Figtree,system-ui,sans-serif;font-style:normal}
-.fin .btn,.fin .seg button{font-weight:600;letter-spacing:.01em}
-.fin td.v,.fin .bar em{font-weight:700;font-variant-numeric:tabular-nums}
-.fin td:first-child{font-variant-numeric:tabular-nums}
-body.fin .brand{font-weight:900;font-size:25px;letter-spacing:-.02em}
-body.fin nav a,body.fin .tabbar a{font-family:Figtree,system-ui,sans-serif;font-weight:500}
-body.fin .toast{font-family:Figtree,system-ui,sans-serif;font-weight:600}
-@media(max-width:640px){.fin .fin-top{gap:10px}.fin .fig{padding:12px 14px}.fin .fig b{font-size:clamp(18px,5.4vw,26px);letter-spacing:-.03em;white-space:nowrap}.fin .fig.main b{font-size:clamp(28px,8vw,36px)}.fin h2{font-size:44px}}
+/* ---------- tipografia: Fraunces + Figtree (as mesmas do site da Carla) ---------- */
+h1,h2,h3,.brand,footer p,.fig b,.month b,.card.ideia .body{font-variation-settings:"SOFT" 100,"WONK" 1;font-style:normal}
+h1,h2{font-weight:900;letter-spacing:-.03em}
+h3{font-weight:800;letter-spacing:-.015em}
+.brand,footer p{font-weight:900;letter-spacing:-.02em}
+.brand{font-size:25px}
+.tile h3{font-size:clamp(26px,2.7vw,38px)}
+.card.ideia .body{font-weight:600;font-size:22px}
+.fig b{font-weight:900;letter-spacing:-.02em;font-size:clamp(26px,3.2vw,38px);font-variant-numeric:lining-nums tabular-nums}
+.month b{font-weight:800;font-size:23px;letter-spacing:-.01em}
+.title p,.title .side,.tile .count,.note,.fig span,label,th,.status,.card.feito .date,.meta{font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:500;font-variation-settings:"SOFT" 100,"WONK" 0}
+.card.feito .date{font-weight:700}
+input,select,textarea,td,.btn,.seg button,.kinds button,.bar,nav a,.tabbar a,.toast{font-family:Figtree,system-ui,sans-serif;font-style:normal}
+.btn,.seg button,.kinds button{font-weight:600;letter-spacing:.01em}
+nav a,.tabbar a{font-weight:500}
+.toast{font-weight:600}
+td.v,.bar em{font-weight:700;font-variant-numeric:tabular-nums}
+.stack td:first-child{font-variant-numeric:tabular-nums}
+@media(max-width:640px){.fin-top{gap:10px}.fig{padding:12px 14px}.fig b{font-size:clamp(18px,5.4vw,26px);letter-spacing:-.03em;white-space:nowrap}.fig.main b{font-size:clamp(28px,8vw,36px)}h2{font-size:clamp(34px,10vw,44px)}}
