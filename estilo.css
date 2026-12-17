@@ -793,3 +793,52 @@ dialog.lb::backdrop{background:#000a}
 /* navio mais fundo na água */
 .hero.sea-on .ship{margin-bottom:calc(-1 * min(520px,92vw) * .12)}
 .hero.sea-on .ship>img:not(.gull){-webkit-mask:linear-gradient(180deg,#000 76%,#0000 96%);mask:linear-gradient(180deg,#000 76%,#0000 96%)}
+
+/* ---------- céu da capa: dia e noite ---------- */
+.hero{transition:background-color 1.2s}
+.sky{position:absolute;left:0;right:0;top:0;height:var(--sea-top,70%);z-index:0;pointer-events:none;transition:opacity 1.2s}
+.hero.night{background:linear-gradient(180deg,#0c1322 0,#16203a 40%,#2a3552 calc(var(--sea-top,70%) - 20px),#2a3552 100%)}
+.sun,.moon{position:absolute;right:max(7vw,18px);top:clamp(24px,5vw,70px);width:clamp(84px,11vw,165px);height:auto;transition:opacity 1.2s,transform 1.2s}
+.sun{filter:saturate(.95) drop-shadow(0 0 30px #f6b73c55)}
+.moon{filter:drop-shadow(0 0 26px #f6edb066) drop-shadow(0 0 70px #f6edb033);width:clamp(74px,9.5vw,140px)}
+.hero.day .moon,.hero:not(.night) .moon{opacity:0;transform:translateY(30px)}
+.hero.night .sun{opacity:0;transform:translateY(30px)}
+.stars{position:absolute;inset:0;opacity:0;transition:opacity 1.5s}
+.hero.night .stars{opacity:1}
+.stars i{position:absolute;width:var(--s);height:var(--s);border-radius:50%;background:#fff8e0;box-shadow:0 0 6px #fff8e0aa}
+.hero.night .sea::before{background:linear-gradient(180deg,#0000,#2a355266 60%,#3a4660)}
+.hero.night .sea{filter:brightness(.62) saturate(.9)}
+.hero.night .sea .glint{background:radial-gradient(ellipse 12% 40% at 84% 4%,#f6edb055,#0000 70%)}
+.hero.night .ship>img:not(.gull){filter:sepia(.12) saturate(.8) brightness(.78)}
+.hero.night .gull{filter:brightness(.8) drop-shadow(0 10px 10px #0005)}
+@media(prefers-reduced-motion:no-preference){
+ .sun{animation:solGira 80s linear infinite}
+ @keyframes solGira{to{rotate:360deg}}
+ .moon{animation:luaFlut 9s ease-in-out infinite}
+ @keyframes luaFlut{50%{translate:0 -8px}}
+ .stars i{animation:brilho var(--t) ease-in-out var(--d) infinite alternate}
+ @keyframes brilho{from{opacity:.25}to{opacity:1}}
+}
+@media(max-width:760px){.sun,.moon{right:14px;top:14px}}
+
+/* ---------- criaturas ---------- */
+.cria{position:fixed;z-index:15;width:var(--w);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cria img{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 8px #25344f40);user-select:none;-webkit-user-drag:none}
+.cria-baixo{bottom:0;transform:translateY(105%)}
+.cria-lado{transform:translateX(-110%)}
+.cria-lado.l{left:0;transform-origin:left center}
+.cria-lado.r{right:0;transform:translateX(110%);transform-origin:right center}
+.cria-lado.r img{scale:-1 1}
+.cria-anda{bottom:6px}
+.cria-anda.rtl img{scale:-1 1}
+@media(prefers-reduced-motion:no-preference){
+ .cria-anda img{animation:passo .45s ease-in-out infinite alternate}
+ @keyframes passo{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-10px) rotate(4deg)}}
+ .cria-baixo img,.cria-lado img{animation:balanca 2.4s ease-in-out .9s infinite alternate}
+ @keyframes balanca{to{transform:rotate(4deg)}}
+ .cria.pulo img{animation:pulo .35s ease-out}
+ @keyframes pulo{50%{transform:translateY(-24px) scale(1.06)}}
+}
+@media(max-width:760px){.cria-baixo,.cria-anda{bottom:calc(68px + env(safe-area-inset-bottom,0px))}}
+@media(max-width:760px){.cria-baixo,.cria-anda{z-index:9}}
+.hero.night .sea .s1{background:#3f4a5e}.hero.night .sea::before{background:linear-gradient(180deg,#0000,#2a355233 60%,#2f3a52)}

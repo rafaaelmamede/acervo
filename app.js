@@ -920,6 +920,41 @@ addEventListener('resize',placeSea);addEventListener('load',placeSea);
 document.querySelector('.ship>img:not(.gull)')?.addEventListener('load',placeSea);
 new MutationObserver(placeSea).observe($('hero'),{attributes:true,attributeFilter:['hidden']});
 
+
+/* ---------- céu da capa: dia (sol) e noite (lua e estrelas), pela hora do aparelho ---------- */
+const isNight=()=>{const q=new URLSearchParams(location.search).get('ceu');if(q)return q==='noite';const h=new Date().getHours();return h>=18||h<6};
+function skyTick(){const H=$('hero');if(!H)return;const n=isNight();H.classList.toggle('night',n);H.classList.toggle('day',!n);
+ const st=$('stars');if(n&&st&&!st.childElementCount){let html='';for(let i=0;i<70;i++){const x=Math.random()*100,y=Math.pow(Math.random(),1.4)*68,s=(Math.random()*2+1).toFixed(1),d=(Math.random()*4).toFixed(2),t=(2+Math.random()*3).toFixed(2);html+=`<i style="left:${x}%;top:${y}%;--s:${s}px;--d:${d}s;--t:${t}s"></i>`}st.innerHTML=html}}
+skyTick();setInterval(skyTick,60000);
+
+/* ---------- criaturas que aparecem de vez em quando ---------- */
+const CRIAS=[{img:'gnomo',modo:'baixo',w:[92,120]},{img:'tomate',modo:'lado',w:[100,130]},{img:'goblin',modo:'anda',w:[110,150]}];
+let criaT=null;
+function criaClear(){clearTimeout(criaT);document.querySelectorAll('.cria').forEach(c=>c.remove())}
+function criaSpawn(f){
+ if(document.hidden||$('dlg')?.open||$('lb')?.open)return;
+ const c=CRIAS.find(x=>x.img===f)||CRIAS[Math.floor(Math.random()*CRIAS.length)],reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const el=document.createElement('div');el.className='cria cria-'+c.modo;el.setAttribute('aria-hidden','true');
+ const w=Math.round(c.w[0]+Math.random()*(c.w[1]-c.w[0]))*(innerWidth<600?.8:1);el.style.setProperty('--w',w+'px');
+ el.innerHTML=`<img src="img/${c.img}.webp" alt="">`;
+ let enter,exit,stay=5500+Math.random()*3000;
+ if(c.modo==='baixo'){el.style.left=(8+Math.random()*74)+'%';enter=[{transform:'translateY(105%)'},{transform:'translateY(22%)',offset:.7},{transform:'translateY(30%)'}];exit=[{transform:'translateY(30%)'},{transform:'translateY(105%)'}]}
+ else if(c.modo==='lado'){const dir=Math.random()<.5?'l':'r';el.classList.add(dir);el.style.top=(28+Math.random()*40)+'%';
+  const k=dir==='l'?-1:1,rot=dir==='l'?14:-14;enter=[{transform:`translateX(${k*110}%) rotate(${rot}deg)`},{transform:`translateX(${k*30}%) rotate(${rot}deg)`,offset:.75},{transform:`translateX(${k*38}%) rotate(${rot}deg)`}];exit=[{transform:`translateX(${k*38}%) rotate(${rot}deg)`},{transform:`translateX(${k*110}%) rotate(${rot}deg)`}]}
+ else{const ltr=Math.random()<.5;el.classList.add(ltr?'ltr':'rtl');stay=0;
+  const from=ltr?`calc(-1 * var(--w) - 20px)`:`calc(100vw + 20px)`,to=ltr?`calc(100vw + 20px)`:`calc(-1 * var(--w) - 20px)`;
+  enter=[{left:from},{left:to}]}
+ document.body.appendChild(el);
+ const bye=()=>{if(!el.isConnected)return;if(!exit||reduce){el.remove();return}el.querySelector('img').getAnimations().forEach(a=>a.cancel());el.animate(exit,{duration:500,easing:'ease-in',fill:'forwards'}).finished.then(()=>el.remove())};
+ el.addEventListener('click',()=>{el.classList.add('pulo');setTimeout(bye,350)});
+ if(reduce){setTimeout(()=>el.remove(),6000);el.style.transform=enter[enter.length-1].transform||'';if(c.modo==='anda')el.style.left='70%';return}
+ if(c.modo==='anda'){el.animate(enter,{duration:9000+Math.random()*3000,easing:'linear',fill:'forwards'}).finished.then(()=>el.remove()).catch(()=>{});return}
+ el.animate(enter,{duration:900,easing:'cubic-bezier(.3,.7,.3,1.2)',fill:'forwards'});
+ setTimeout(bye,900+stay);
+}
+function criaSchedule(){criaClear();const f=new URLSearchParams(location.search).get('cria');if(f||Math.random()<.6)criaT=setTimeout(()=>criaSpawn(f),f?600:2000+Math.random()*7000)}
+addEventListener('hashchange',criaSchedule);
+
 /* ---------- boot ---------- */
 render();
 if(sb){
@@ -927,5 +962,6 @@ if(sb){
  sb.auth.getSession().then(({data})=>refreshSession(data.session));
  loadPosts();loadAlbums();
 }else{S.failed=true;render()}
+criaSchedule();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }

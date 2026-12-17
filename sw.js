@@ -7,11 +7,11 @@
  * - Banco, login e demais APIs do Supabase: passam direto pela rede.
  * Ao mudar a lista de arquivos, ou ao trocar o ?v= de app.js/estilo.css, troque VERSAO.
  */
-const VERSAO = 'acervo-v23';
+const VERSAO = 'acervo-v24';
 const ARQUIVOS = [
   './',
-  './estilo.css?v=23',
-  './app.js?v=23',
+  './estilo.css?v=24',
+  './app.js?v=24',
   './vendor/supabase.js',
   './manifest.json',
   './icons/icon-192.png',
@@ -21,7 +21,8 @@ const ARQUIVOS = [
   './icons/apple-touch-icon.png',
   './icons/favicon.png',
   './img/navio.webp', './img/gaivota.webp', './img/baleia.webp', './img/farol.webp',
-  './img/foto-ipe.webp', './img/livro-tolkien.webp', './img/filme-seven.webp'
+  './img/foto-ipe.webp', './img/livro-tolkien.webp', './img/filme-seven.webp',
+  './img/sol.webp', './img/lua.webp', './img/gnomo.webp', './img/goblin.webp', './img/tomate.webp'
 ];
 const CDN = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 const ESPERA_REDE_MS = 4000;
