@@ -30,7 +30,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+
 const fmtDate=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return y?d+' de '+MONTHS[m-1]+' de '+y:''};
 const brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n||0);
 const isStored=p=>/^[\w.-]+$/.test(String(p||''));
-const COVER_URL=/^https:\/\/(covers\.openlibrary\.org|books\.google\.com|books\.googleusercontent\.com|upload\.wikimedia\.org|image\.tmdb\.org)\/[\w\-./%?=&:+,~()]*$/;
+const COVER_URL=/^https:\/\/(covers\.openlibrary\.org|books\.google\.com|books\.googleusercontent\.com|(?:upload|thumb)\.wikimedia\.org|image\.tmdb\.org)\/[\w\-./%?=&:+,~()]*$/;
 const imgUrl=path=>isStored(path)?SUPABASE_URL+'/storage/v1/object/public/midia/'+path:COVER_URL.test(String(path||''))?String(path):'';
 const CACHE_KEY='acervo.posts';
 
