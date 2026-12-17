@@ -7,11 +7,11 @@
  * - Banco, login e demais APIs do Supabase: passam direto pela rede.
  * Ao mudar a lista de arquivos, ou ao trocar o ?v= de app.js/estilo.css, troque VERSAO.
  */
-const VERSAO = 'acervo-v22';
+const VERSAO = 'acervo-v23';
 const ARQUIVOS = [
   './',
-  './estilo.css?v=22',
-  './app.js?v=22',
+  './estilo.css?v=23',
+  './app.js?v=23',
   './vendor/supabase.js',
   './manifest.json',
   './icons/icon-192.png',

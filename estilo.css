@@ -789,3 +789,7 @@ dialog.lb::backdrop{background:#000a}
 .hero .go .btn.hot{box-shadow:0 10px 24px -10px #000a}
 
 .hero.sea-on .ship>img:not(.gull){filter:sepia(.12) saturate(.92);-webkit-mask:linear-gradient(180deg,#000 82%,#0000 99%);mask:linear-gradient(180deg,#000 82%,#0000 99%)}
+
+/* navio mais fundo na água */
+.hero.sea-on .ship{margin-bottom:calc(-1 * min(520px,92vw) * .12)}
+.hero.sea-on .ship>img:not(.gull){-webkit-mask:linear-gradient(180deg,#000 76%,#0000 96%);mask:linear-gradient(180deg,#000 76%,#0000 96%)}

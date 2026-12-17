@@ -915,7 +915,7 @@ async function pullBook(btn){
 /* ---------- mar da capa: começa na altura da água da pintura ---------- */
 function placeSea(){const H=$('hero'),ship=H?.querySelector('.ship>img:not(.gull)');if(!H||H.hidden||!ship)return;
  const hr=H.getBoundingClientRect(),sr=ship.getBoundingClientRect();if(!sr.height)return;
- H.style.setProperty('--sea-top',Math.round(sr.top-hr.top+sr.height*.78)+'px');H.classList.add('sea-on')}
+ H.style.setProperty('--sea-top',Math.round(sr.top-hr.top+sr.height*.70)+'px');H.classList.add('sea-on')}
 addEventListener('resize',placeSea);addEventListener('load',placeSea);
 document.querySelector('.ship>img:not(.gull)')?.addEventListener('load',placeSea);
 new MutationObserver(placeSea).observe($('hero'),{attributes:true,attributeFilter:['hidden']});
