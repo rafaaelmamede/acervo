@@ -233,6 +233,15 @@ function finView(){
  const ic=c=>`<span class="fx-ic" style="background:${CAT_COLOR[c]||'#9A8C78'}" aria-hidden="true">${esc((c||'?').slice(0,1))}</span>`;
  return`<div class="fx-head"><div><h2>Finanças</h2><p class="note">Só você vê esta parte.</p></div>
   <div class="fx-month"><button id="mPrev" aria-label="Mês anterior">‹</button><b>${MONTHS[m-1]} <span>${y}</span></b><button id="mNext" aria-label="Próximo mês">›</button></div></div>
+ <section class="fx-card fx-form fx-top"><header><h3>Novo lançamento</h3></header>
+   <form class="fx-quick ${S.ftype}" id="fform">
+    <div class="seg fx-seg" role="group" aria-label="Tipo"><button type="button" data-ft="out" aria-pressed="${S.ftype==='out'}">− Saída</button><button type="button" data-ft="in" aria-pressed="${S.ftype==='in'}">+ Entrada</button></div>
+    <label>Valor (R$)<input id="fv" inputmode="decimal" required placeholder="0,00"></label>
+    <label>Data<input id="fd" type="date" required value="${S.month===today().slice(0,7)?today():S.month+'-01'}"></label>
+    <label>Categoria<select id="fc">${list.map(c=>`<option>${c}</option>`).join('')}</select></label>
+    <label class="fx-desc">Descrição<input id="fdesc" maxlength="120" placeholder="${S.ftype==='in'?'Ex.: bolsa de pesquisa':'Ex.: mercado da semana'}"></label>
+    <button class="btn hot fx-add">${S.ftype==='in'?'Adicionar entrada':'Adicionar saída'}</button>
+   </form></section>
  <div class="fx-kpis">
   <div class="fx-kpi in"><span class="fx-k">Entradas</span><b>${brl(inc)}</b>${delta(inc,prev.inc,true)}</div>
   <div class="fx-kpi out"><span class="fx-k">Saídas</span><b>${brl(out)}</b>${delta(out,prev.out,false)}</div>
@@ -243,20 +252,9 @@ function finView(){
   <section class="fx-card fx-wide"><header><h3>Últimos 6 meses</h3><span class="fx-keys"><i style="background:${FIN_IN}"></i>Entradas <i style="background:${FIN_OUT}"></i>Saídas</span></header>${barsChart()}</section>
   <section class="fx-card"><header><h3>Para onde foi o dinheiro</h3></header>${donut(cl,out)}</section>
  </div>
- <div class="fx-row">
-  <section class="fx-card fx-wide"><header><h3>Saldo ao longo de ${MONTHS[m-1]}</h3></header>${balanceLine(rows)}</section>
-  <section class="fx-card fx-form"><header><h3>Novo lançamento</h3></header>
-   <form class="add" id="fform">
-    <div class="seg full fx-seg" role="group" aria-label="Tipo"><button type="button" data-ft="out" aria-pressed="${S.ftype==='out'}">− Saída</button><button type="button" data-ft="in" aria-pressed="${S.ftype==='in'}">+ Entrada</button></div>
-    <label>Valor (R$)<input id="fv" inputmode="decimal" required placeholder="0,00"></label>
-    <label>Data<input id="fd" type="date" required value="${S.month===today().slice(0,7)?today():S.month+'-01'}"></label>
-    <label class="full">Categoria<select id="fc">${list.map(c=>`<option>${c}</option>`).join('')}</select></label>
-    <label class="full">Descrição<input id="fdesc" maxlength="120" placeholder="${S.ftype==='in'?'Ex.: bolsa de pesquisa':'Ex.: mercado da semana'}"></label>
-    <button class="btn hot full">Adicionar</button>
-   </form></section>
- </div>
+ <section class="fx-card fx-line"><header><h3>Saldo ao longo de ${MONTHS[m-1]}</h3></header>${balanceLine(rows)}</section>
  <section class="fx-card"><header><h3>Lançamentos de ${MONTHS[m-1]}</h3><span class="fx-d">${rows.length?`${rows.length} no mês`:''}</span></header>
-  ${rows.length?`<ul class="fx-list">${rows.map(r=>`<li>${ic(r.cat)}<div class="fx-t"><b>${esc(r.descr||r.cat||'—')}</b><span>${esc(r.cat||'')} · ${esc(String(r.date).slice(8,10)+'/'+String(r.date).slice(5,7))}</span></div><b class="fx-v ${r.type}">${r.type==='out'?'−':'+'} ${brl(r.value)}</b><button class="fx-x" data-fdel="${esc(r.id)}" aria-label="Apagar lançamento">${S.armed===r.id?'Confirmar':'×'}</button></li>`).join('')}</ul>`:'<p class="note">Nenhum lançamento neste mês. Use o formulário acima para registrar o primeiro.</p>'}
+  ${rows.length?`<ul class="fx-list">${rows.map(r=>`<li>${ic(r.cat)}<div class="fx-t"><b>${esc(r.descr||r.cat||'—')}</b><span>${esc(r.cat||'')} · ${esc(String(r.date).slice(8,10)+'/'+String(r.date).slice(5,7))}</span></div><b class="fx-v ${r.type}">${r.type==='out'?'−':'+'} ${brl(r.value)}</b><button class="fx-x" data-fdel="${esc(r.id)}" aria-label="Apagar lançamento">${S.armed===r.id?'Confirmar':'×'}</button></li>`).join('')}</ul>`:'<p class="note">Nenhum lançamento neste mês. Use o formulário no topo para registrar o primeiro.</p>'}
  </section>`;
 }
 addEventListener('resize',()=>{clearTimeout(shiftMonth.t);shiftMonth.t=setTimeout(()=>{if(view()==='financas'&&(innerWidth<600)!==shiftMonth.n){shiftMonth.n=innerWidth<600;render()}},250)});shiftMonth.n=innerWidth<600;
