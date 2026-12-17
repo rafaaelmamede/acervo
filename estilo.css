@@ -803,9 +803,9 @@ dialog.lb::backdrop{background:#000a}
 .moon{filter:drop-shadow(0 0 26px #f6edb066) drop-shadow(0 0 70px #f6edb033);width:clamp(74px,9.5vw,140px)}
 .hero.day .moon,.hero:not(.night) .moon{opacity:0;transform:translateY(30px)}
 .hero.night .sun{opacity:0;transform:translateY(30px)}
-.stars{position:absolute;inset:0;opacity:0;transition:opacity 1.5s}
-.hero.night .stars{opacity:1}
-.stars i{position:absolute;width:var(--s);height:var(--s);border-radius:50%;background:#fff8e0;box-shadow:0 0 6px #fff8e0aa}
+.sky .stars{position:absolute;inset:0;opacity:0;transition:opacity 1.5s}
+.hero.night .sky .stars{opacity:1}
+.sky .stars i{position:absolute;width:var(--s);height:var(--s);border-radius:50%;background:#fff8e0;box-shadow:0 0 6px #fff8e0aa}
 .hero.night .sea::before{background:linear-gradient(180deg,#0000,#2a355266 60%,#3a4660)}
 .hero.night .sea{filter:brightness(.62) saturate(.9)}
 .hero.night .sea .glint{background:radial-gradient(ellipse 12% 40% at 84% 4%,#f6edb055,#0000 70%)}
@@ -816,7 +816,7 @@ dialog.lb::backdrop{background:#000a}
  @keyframes solGira{to{rotate:360deg}}
  .moon{animation:luaFlut 9s ease-in-out infinite}
  @keyframes luaFlut{50%{translate:0 -8px}}
- .stars i{animation:brilho var(--t) ease-in-out var(--d) infinite alternate}
+ .sky .stars i{animation:brilho var(--t) ease-in-out var(--d) infinite alternate}
  @keyframes brilho{from{opacity:.25}to{opacity:1}}
 }
 @media(max-width:760px){.sun,.moon{right:14px;top:14px}}
