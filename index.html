@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..900,0..100,0..1;1,9..144,400..700,0..100,0..1&family=Figtree:wght@400;500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=29">
+<link rel="stylesheet" href="estilo.css?v=30">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -79,12 +79,12 @@
   <label>Título<input id="f-title" required maxlength="140"></label>
   <div class="row">
    <label><span id="f-meta-t">Autor</span><input id="f-meta" maxlength="120"></label>
-   <label>Data<input id="f-date" type="date" required></label>
+   <label class="f-date-l">Data<input id="f-date" type="date" required></label>
   </div>
   <div id="albumRow" hidden><label>Álbum<select id="f-album"></select></label><label id="f-album-new-l" hidden>Nome do novo álbum<input id="f-album-new" maxlength="80" placeholder="Ex.: Férias 2026"></label></div>
   <div id="rateRow"><label>Nota</label><div class="rate" id="rate"></div></div>
   <label><span id="f-body-t">Opinião</span><textarea id="f-body" maxlength="6000"></textarea></label>
-  <label><span id="f-img-t">Imagem (opcional)</span><input id="f-img" type="file" accept="image/*"></label>
+  <label class="f-img-l"><span id="f-img-t">Imagem (opcional)</span><input id="f-img" type="file" accept="image/*"></label>
   <p class="status" id="fstatus"></p>
   <div class="act"><button type="button" class="btn" id="cancel">Cancelar</button><button class="btn hot" id="save">Publicar</button></div>
  </form>
@@ -92,6 +92,6 @@
 <p class="toast" id="toast" role="status" hidden></p>
 
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=29"></script>
+<script src="app.js?v=30"></script>
 </body>
 </html>

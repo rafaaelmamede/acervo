@@ -858,3 +858,27 @@ dialog.lb::backdrop{background:#000a}
 @keyframes fala{to{opacity:1;scale:1}}
 @media(max-width:600px){.fala{max-width:170px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){.fala{animation:none;opacity:1;scale:1}}
+
+/* ---------- quero ler / quero assistir ---------- */
+.wish{margin-top:clamp(28px,4vw,48px);background:var(--paper) var(--grain);border:1px dashed var(--rule);border-radius:4px;padding:clamp(18px,3vw,28px)}
+.wish-h{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.wish-h b{display:block;font:900 clamp(24px,3vw,32px)/1.05 Fraunces,Georgia,serif;letter-spacing:-.01em;color:var(--acc)}
+.wish-h span{display:block;margin-top:4px;font:500 14px Poppins,system-ui,sans-serif;color:var(--soft)}
+.wish-l{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 18px}
+.wi{display:flex;flex-direction:column;gap:8px;min-width:0}
+.wi-c{position:relative;display:block;aspect-ratio:2/3;border-radius:3px;overflow:hidden;background:var(--c);box-shadow:0 6px 14px #25344f2e;transform:rotate(-1deg);transition:transform .2s}
+.wi:nth-child(2n) .wi-c{transform:rotate(1deg)}
+.wi:hover .wi-c{transform:rotate(0) translateY(-3px)}
+.wi-c img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.85)}
+.wi-c::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,#0003)}
+.wi-blank{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;color:#fffaf0}
+.wi-blank b{font:700 15px/1.25 Fraunces,Georgia,serif}
+.wi-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.wi-t b{font:600 15px/1.3 Poppins,system-ui,sans-serif;color:var(--ink);overflow-wrap:anywhere}
+.wi-t i{font:400 13px/1.3 Poppins,system-ui,sans-serif;font-style:normal;color:var(--soft)}
+.wi-t em{font:400 12.5px/1.35 Poppins,system-ui,sans-serif;font-style:normal;color:var(--soft);opacity:.85;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.wi-a{display:flex;gap:6px;align-items:center}
+.wi-a .wi-ok{flex:1;min-height:36px;padding:6px 10px;font-size:14px}
+@media(max-width:600px){.wish-l{grid-template-columns:repeat(2,1fr);gap:18px 14px}}
+#pform.wish #kinds,#pform.wish #rateRow,#pform.wish .f-date-l,#pform.wish .f-img-l,#pform.wish #albumRow{display:none}
+#pform.wish .row{grid-template-columns:1fr}

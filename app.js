@@ -177,7 +177,7 @@ function render(){
   return;
  }
  const k=byV[v],list=S.posts.filter(p=>p.kind===k.k);
- el.innerHTML=`<section class="band" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">${head(k.name,k.intro,S.owner?`<button class="btn hot" data-new="${k.k}">Nova: ${k.one.toLowerCase()}</button>`:`<span class="side">${list.length} ${list.length===1?'publicação':'publicações'}</span>`)}${loadingNote()}${list.length?(k.k==='livro'?bookshelf(list):k.k==='filme'?postersWall(list):k.k==='foto'?photoWall(list):feat(list[0])+(list.length>1?`<div class="grid">${list.slice(1).map(card).join('')}</div>`:'')):S.loaded?empty('Nada em '+k.name.toLowerCase()+' ainda',k.intro,k.k):''}</div></section>`;
+ el.innerHTML=`<section class="band" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">${head(k.name,k.intro,S.owner?`<button class="btn hot" data-new="${k.k}">Nova: ${k.one.toLowerCase()}</button>`:`<span class="side">${list.length} ${list.length===1?'publicação':'publicações'}</span>`)}${loadingNote()}${list.length?(k.k==='livro'?bookshelf(list):k.k==='filme'?postersWall(list):k.k==='foto'?photoWall(list):feat(list[0])+(list.length>1?`<div class="grid">${list.slice(1).map(card).join('')}</div>`:'')):S.loaded?empty('Nada em '+k.name.toLowerCase()+' ainda',k.intro,k.k):''}${k.k==='livro'||k.k==='filme'?wishBox(k.k):''}</div></section>`;
 }
 
 /* ---------- account ---------- */
@@ -636,7 +636,7 @@ function setKind(k){S.kind=k;const K=byK[k];
 function setRate(n){S.rating=n;$('rate').innerHTML=[1,2,3,4,5].map(i=>`<button type="button" data-r="${i}" class="${i<=n?'on':''}" aria-label="${i} de 5">★</button>`).join('')}
 function openDlg(kind,p){
  if(!S.owner){location.hash='conta';return}
- S.edit=p||null;$('pform').reset();S.cover=p&&COVER_URL.test(p.img||'')?p.img:null;S.coverChanged=false;S.lk=[];setKind(p?.kind||kind||(byV[view()]?.k)||'foto');setRate(p?.rating||0);
+ S.edit=p||null;S.wishMode=false;S.fromWish=null;$('pform').classList.remove('wish');$('pform').reset();S.cover=p&&COVER_URL.test(p.img||'')?p.img:null;S.coverChanged=false;S.lk=[];setKind(p?.kind||kind||(byV[view()]?.k)||'foto');setRate(p?.rating||0);
  $('dlgTitle').textContent=p?'Editar publicação':'Nova publicação';$('save').textContent=p?'Salvar':'Publicar';
  $('f-title').value=clean(p?.title);$('f-meta').value=clean(p?.meta);$('f-date').value=p?.date||today();$('f-body').value=p?.body||'';$('fstatus').textContent='';
  fillAlbums(p?p.album_id:(view()==='fotos'?S.album:''));
@@ -653,6 +653,14 @@ async function savePost(e){
  const file=$('f-img').files[0];
  if(S.kind==='foto'&&!file&&!S.edit?.img){st.textContent='Escolha a foto para publicar.';return}
  btn.disabled=true;
+ if(S.wishMode){
+  try{const row={kind:S.kind,title:clean($('f-title').value).trim().slice(0,140),meta:clean($('f-meta').value).trim().slice(0,120),note:clean($('f-body').value).trim().slice(0,600),img:S.cover&&COVER_URL.test(S.cover)?S.cover:''};
+   st.textContent='Salvando…';const {error}=await sb.from('wishlist').insert(row);if(error)throw error;
+   $('dlg').close();toast(S.kind==='livro'?'Adicionado ao "Quero ler".':'Adicionado ao "Quero assistir".');await loadWish(true);
+  }catch(err){st.textContent='Não foi possível salvar: '+(err?.message||'erro desconhecido')}
+  finally{btn.disabled=false}
+  return;
+ }
  try{
   let img=S.edit?.img||'';
   if(file){st.textContent='Enviando imagem…';const blob=await shrink(file);const name=crypto.randomUUID()+'.jpg';
@@ -664,6 +672,7 @@ async function savePost(e){
   const row={album_id,kind:S.kind,title:clean($('f-title').value).trim(),meta:clean($('f-meta').value).trim(),date:$('f-date').value,body:$('f-body').value.trim(),rating:byK[S.kind].rate?S.rating:0,img};
   const {error}=S.edit?await sb.from('posts').update(row).eq('id',S.edit.id):await sb.from('posts').insert(row);
   if(error)throw error;
+  if(S.fromWish&&!S.edit){await sb.from('wishlist').delete().eq('id',S.fromWish);S.wish=S.wish.filter(w=>w.id!==S.fromWish);S.fromWish=null}
   $('dlg').close();S.pick[S.kind]=S.edit?S.edit.id:null;location.hash=byK[S.kind].v;toast(S.edit?'Publicação atualizada.':'Publicado.');if(S.kind==='foto'&&album_id){S.album=album_id;LS('album',album_id);loadAlbums()}await loadPosts();
  }catch(err){st.textContent='Não foi possível salvar: '+(err?.message||'erro desconhecido')}
  finally{btn.disabled=false}
@@ -676,6 +685,7 @@ document.addEventListener('click',async e=>{
  if(t.dataset.lk!==undefined){chooseLookup(+t.dataset.lk);return}
  if(t.id==='lk-go'){runLookup();return}
  if(t.id==='lk-clear'){S.cover=null;S.coverChanged=true;showPick();$('lk-st').textContent='Capa retirada.';return}
+ if(await wishClick(t))return;
  if(t.dataset.photo){photoBox(t.dataset.photo);return}
  if(t.dataset.lbclose!==undefined){$('lb').close();return}
  if(t.dataset.lbedit){$('lb').close();openDlg(null,S.posts.find(p=>p.id===t.dataset.lbedit));return}
@@ -973,12 +983,46 @@ function criaSpawn(f){
 function criaSchedule(){criaClear();const f=new URLSearchParams(location.search).get('cria');if(f||Math.random()<.3)criaT=setTimeout(()=>criaSpawn(f),f?600:4000+Math.random()*8000)}
 addEventListener('hashchange',criaSchedule);
 
+/* ---------- lista "quero ler" e "quero assistir" ---------- */
+S.wish=[];
+async function loadWish(force){
+ if(!sb)return;const {data,error}=await sb.from('wishlist').select('*').order('created_at',{ascending:false});
+ if(error)return;S.wish=data;if(force||view()==='livros'||view()==='filmes')render();
+}
+function wishBox(kind){
+ const L=S.wish.filter(w=>w.kind===kind),livro=kind==='livro',cor=livro?SPINE:POSTER;
+ const it=w=>{const img=imgUrl(w.img),c=cor[hashN(w.id||w.title)%cor.length];
+  return`<li class="wi"><span class="wi-c" style="--c:${c}">${img?`<img src="${img}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="wi-blank"><b>${esc(w.title)}</b></span>`}</span>
+   <span class="wi-t"><b>${esc(w.title)}</b>${w.meta?`<i>${esc(w.meta)}</i>`:''}${w.note?`<em>${esc(w.note)}</em>`:''}</span>
+   ${S.owner?`<span class="wi-a"><button class="btn hot wi-ok" data-wdone="${esc(w.id)}">${livro?'Já li':'Já vi'}</button><button class="mini" data-wdel="${esc(w.id)}" aria-label="Tirar ${esc(w.title)} da lista">${S.armed===w.id?'Tirar?':'×'}</button></span>`:''}</li>`};
+ return`<section class="wish ${kind}" aria-label="${livro?'Quero ler':'Quero assistir'}"><div class="wish-h"><div><b>${livro?'Quero ler':'Quero assistir'}</b><span>${L.length?`${L.length} ${livro?(L.length===1?'livro esperando':'livros esperando'):(L.length===1?'filme esperando':'filmes esperando')}`:'Lista vazia'}</span></div>${S.owner?`<button class="btn" data-wnew="${kind}">+ ${livro?'Livro na lista':'Filme na lista'}</button>`:''}</div>
+  ${L.length?`<ul class="wish-l">${L.map(it).join('')}</ul>`:`<p class="note">${S.owner?(livro?'Anote aqui os livros que você quer ler. Quando terminar, toque em "Já li" e ele vai para a estante.':'Anote aqui os filmes que você quer ver. Quando assistir, toque em "Já vi" e ele vai para os cartazes.'):'Nada na lista por enquanto.'}</p>`}</section>`;
+}
+function openWish(kind){
+ openDlg(kind);S.wishMode=true;$('pform').classList.add('wish');
+ const livro=kind==='livro';$('dlgTitle').textContent=livro?'Quero ler':'Quero assistir';$('save').textContent='Pôr na lista';
+ $('f-body-t').textContent=livro?'Por que quero ler, ou quem indicou (opcional)':'Por que quero ver, ou quem indicou (opcional)';
+ setTimeout(()=>$('lk-q').focus(),50);
+}
+async function wishClick(t){
+ if(t.dataset.wnew){openWish(t.dataset.wnew);return true}
+ if(t.dataset.wdone){const w=S.wish.find(x=>x.id===t.dataset.wdone);if(!w)return true;
+  openDlg(w.kind);S.fromWish=w.id;$('f-title').value=w.title;$('f-meta').value=w.meta||'';
+  if(w.img&&COVER_URL.test(w.img)){S.cover=w.img;S.coverChanged=true;showPick()}
+  $('fstatus').textContent=w.kind==='livro'?'Dê a sua nota e opinião. Ao publicar, ele sai da lista e vai para a estante.':'Dê a sua nota e opinião. Ao publicar, ele sai da lista e vai para os cartazes.';return true}
+ if(t.dataset.wdel){const id=t.dataset.wdel;
+  if(S.armed!==id){S.armed=id;render();setTimeout(()=>{if(S.armed===id){S.armed=null;render()}},4000);return true}
+  S.armed=null;const {error}=await sb.from('wishlist').delete().eq('id',id);if(error){toast('Não foi possível tirar da lista.');return true}
+  S.wish=S.wish.filter(w=>w.id!==id);render();toast('Tirado da lista.');return true}
+ return false;
+}
+
 /* ---------- boot ---------- */
 render();
 if(sb){
  sb.auth.onAuthStateChange((_ev,session)=>{setTimeout(()=>refreshSession(session),0)});
  sb.auth.getSession().then(({data})=>refreshSession(data.session));
- loadPosts();loadAlbums();
+ loadPosts();loadAlbums();loadWish();
 }else{S.failed=true;render()}
 criaSchedule();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
