@@ -93,6 +93,44 @@ function loadingNote(){return S.failed?'<p class="note" style="margin-bottom:20p
 function head(t,p,right){return`<div class="title"><div><h2>${t}</h2>${p?`<p>${p}</p>`:''}</div>${right||''}</div>`}
 const ORN=`<div class="orn" aria-hidden="true"><svg><use href="#sprig"/></svg></div>`;
 function mosaic(){return`<div class="mosaic">${KINDS.map(k=>`<a class="tile t-${k.k}" href="#${k.v}"><img src="${TILE[k.k]}" alt="" loading="lazy"><span class="count">${count(k.k)} ${count(k.k)===1?'publicação':'publicações'}</span><div class="txt"><h3>${k.name}</h3><p>${k.intro}</p></div><span class="go" aria-hidden="true">→</span></a>`).join('')}</div>`}
+/* ---------- estante (livros) e locadora (filmes) ---------- */
+const hashN=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h};
+const SPINE=['#632024','#25344F','#6F4D38','#617891','#4E6E42','#7a3b2e','#3b3355','#8c6a3f','#2f4a46'];
+const TAPE=['#632024','#25344F','#6F4D38','#3b3355','#2f4a46','#7a3b2e'];
+S.pick={};
+function pickOf(kind,list){const id=S.pick[kind];return list.find(p=>p.id===id)||list[0]}
+function detail(p,label){
+ const k=byK[p.kind],img=imgUrl(p.img),s=sub(p);
+ return`<article class="feat detail" id="detail"><div class="pic">${img?`<img src="${img}" alt="${esc(p.title)}">`:icon(k.k)}</div><div class="txt"><span class="kind">${label}, ${esc(fmtDate(p.date))}</span><h3>${esc(p.title)}</h3>${s?`<p class="meta">${s}</p>`:''}${stars(p.rating)}${p.body?`<p class="body">${esc(p.body)}</p>`:'<p class="note">Sem opinião escrita ainda.</p>'}${tools(p)}</div></article>`;
+}
+function bookshelf(list){
+ const sel=pickOf('livro',list),face=list[0];
+ const spine=p=>{const h=hashN(p.id||p.title),c=SPINE[h%SPINE.length],ht=150+h%56,w=34+(h>>4)%14,deco=(h>>8)%3;
+  return`<button class="spine d${deco}${p===sel?' on':''}" style="--c:${c};--h:${ht}px;--w:${w}px" data-pick="${esc(p.id)}" data-pk="livro" aria-pressed="${p===sel}" aria-label="${esc(p.title)}${p.meta?', de '+esc(p.meta):''}"><span class="sp-t">${esc(p.title)}</span>${p.rating?`<span class="sp-r">${'★'.repeat(p.rating)}</span>`:''}</button>`};
+ const faceImg=imgUrl(face.img);
+ return`<div class="bookcase" role="group" aria-label="Estante de livros">
+  <button class="faceout${face===sel?' on':''}" data-pick="${esc(face.id)}" data-pk="livro" aria-label="${esc(face.title)} (mais recente)">${faceImg?`<img src="${faceImg}" alt="">`:`<span class="fo-blank" style="--c:${SPINE[hashN(face.id)%SPINE.length]}"><b>${esc(face.title)}</b><i>${esc(face.meta||'')}</i></span>`}<span class="fo-tag">novo na estante</span></button>
+  ${list.slice(1).map(spine).join('')}
+  <span class="bookend" aria-hidden="true"></span>
+ </div>
+ <p class="note shelf-hint">${list.length} ${list.length===1?'livro':'livros'} na estante. Toque numa lombada para tirar o livro.</p>
+ ${detail(sel,'Na mão')}`;
+}
+function videostore(list){
+ const sel=pickOf('filme',list);
+ const recent=list.slice(0,6),fav=list.filter(p=>p.rating===5),az=[...list].sort((a,b)=>a.title.localeCompare(b.title,'pt'));
+ const tape=p=>{const img=imgUrl(p.img),h=hashN(p.id||p.title),c=TAPE[h%TAPE.length];
+  return`<button class="tape${p===sel?' on':''}" data-pick="${esc(p.id)}" data-pk="filme" aria-pressed="${p===sel}" aria-label="${esc(p.title)}${p.meta?', direção de '+esc(p.meta):''}">
+   <span class="box" style="--c:${c}">${img?`<img src="${img}" alt="" loading="lazy">`:`<span class="vhs-blank"><b>${esc(p.title)}</b><i>${esc(p.meta||'')}</i></span>`}<span class="vhs-logo">VHS</span>${p.rating?`<span class="sticker">${p.rating}★</span>`:''}</span>
+   <span class="tape-l">${esc(p.title)}</span></button>`};
+ const shelf=(title,items,tag)=>items.length?`<div class="vshelf"><h3 class="vlabel">${title}${tag?`<em>${tag}</em>`:''}</h3><div class="vrow">${items.map(tape).join('')}</div></div>`:'';
+ return`<div class="store">
+  <div class="neon" aria-hidden="true"><span>Video</span><b>Locadora</b><small>do Acervo</small></div>
+  <p class="rewind" aria-hidden="true">Seja gentil: rebobine</p>
+  ${shelf('Lançamentos',recent,'chegou agora')}${shelf('Favoritos da casa',fav,'nota 5')}${list.length>recent.length?shelf('Todas as fitas, de A a Z',az):''}
+ </div>
+ ${detail(sel,'No balcão')}`;
+}
 function render(){
  nav();const v=view(),el=$('view');
  if(ROT.includes(v)){el.innerHTML=`<section class="band fin rot" style="background:var(--band) var(--grain)"><div class="wrap">${rotView(v)}</div></section>`;return}
@@ -112,7 +150,7 @@ function render(){
   return;
  }
  const k=byV[v],list=S.posts.filter(p=>p.kind===k.k);
- el.innerHTML=`<section class="band" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">${head(k.name,k.intro,S.owner?`<button class="btn hot" data-new="${k.k}">Nova: ${k.one.toLowerCase()}</button>`:`<span class="side">${list.length} ${list.length===1?'publicação':'publicações'}</span>`)}${loadingNote()}${list.length?feat(list[0])+(list.length>1?`<div class="grid">${list.slice(1).map(card).join('')}</div>`:''):S.loaded?empty('Nada em '+k.name.toLowerCase()+' ainda',k.intro,k.k):''}</div></section>`;
+ el.innerHTML=`<section class="band" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">${head(k.name,k.intro,S.owner?`<button class="btn hot" data-new="${k.k}">Nova: ${k.one.toLowerCase()}</button>`:`<span class="side">${list.length} ${list.length===1?'publicação':'publicações'}</span>`)}${loadingNote()}${list.length?(k.k==='livro'?bookshelf(list):k.k==='filme'?videostore(list):feat(list[0])+(list.length>1?`<div class="grid">${list.slice(1).map(card).join('')}</div>`:'')):S.loaded?empty('Nada em '+k.name.toLowerCase()+' ainda',k.intro,k.k):''}</div></section>`;
 }
 
 /* ---------- account ---------- */
@@ -366,7 +404,7 @@ async function savePost(e){
   const row={kind:S.kind,title:$('f-title').value.trim(),meta:$('f-meta').value.trim(),date:$('f-date').value,body:$('f-body').value.trim(),rating:byK[S.kind].rate?S.rating:0,img};
   const {error}=S.edit?await sb.from('posts').update(row).eq('id',S.edit.id):await sb.from('posts').insert(row);
   if(error)throw error;
-  $('dlg').close();location.hash=byK[S.kind].v;toast(S.edit?'Publicação atualizada.':'Publicado.');await loadPosts();
+  $('dlg').close();S.pick[S.kind]=S.edit?S.edit.id:null;location.hash=byK[S.kind].v;toast(S.edit?'Publicação atualizada.':'Publicado.');await loadPosts();
  }catch(err){st.textContent='Não foi possível salvar: '+(err?.message||'erro desconhecido')}
  finally{btn.disabled=false}
 }
@@ -375,6 +413,7 @@ async function savePost(e){
 document.addEventListener('click',async e=>{
  const t=e.target.closest('button');if(!t)return;
  if(await rotClick(t))return;
+ if(t.dataset.pick){S.pick[t.dataset.pk]=t.dataset.pick;render();$('detail')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'});return}
  if(t.id==='newBtn'||t.dataset.new!==undefined){openDlg(t.dataset.new||null);return}
  if(t.dataset.k){setKind(t.dataset.k);return}
  if(t.dataset.r){setRate(+t.dataset.r===S.rating?0:+t.dataset.r);return}
