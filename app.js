@@ -930,6 +930,22 @@ skyTick();setInterval(skyTick,60000);
 /* ---------- criaturas que aparecem de vez em quando ---------- */
 const CRIAS=[{img:'gnomo',modo:'baixo',w:[92,120]},{img:'tomate',modo:'lado',w:[100,130]},{img:'goblin',modo:'anda',w:[110,150]},{img:'raposa',modo:'baixo',w:[96,124]},{img:'sapo',modo:'anda',w:[110,140]},{img:'garfo',modo:'lado',w:[104,134]}];
 let criaT=null;
+/* falas: cada criatura tem o seu jeito; {m} vira uma meta de hoje ainda não marcada */
+const FALAS={
+ gnomo:{f:['Psiu! Já tomou água hoje? Nem eu. Vai lá.','Na minha idade, ler 10 páginas por dia é lei.','Larga esse celular e alonga essa coluna, jovem.','Eu tenho 300 anos e ainda faço as minhas metas. E você?'],n:['Acordado a essa hora? Eu tô de olho, hein.'],m:['Resmungo oficial: “{m}” ainda não foi feita hoje.','No meu tempo, “{m}” se fazia antes do almoço!']},
+ tomate:{f:['Eu sou 95% água. E você? Vai beber um copo!','Hidratação é tudo. Olha essa pele vermelhinha!','Já comeu uma fruta hoje? Só não me escolhe, por favor.','Respira fundo. Tomate estressado vira molho.'],n:['Dorme, criatura! Senão amanhã acorda amassado.'],m:['Que drama! “{m}” ainda tá pendente hoje!','Vou desmaiar se “{m}” ficar pra amanhã!']},
+ goblin:{f:['Tô só passando… mas e o treino de hoje, hein?','Corre que ainda dá tempo de bater as metas!','Já levantou do sofá hoje? Eu já, tô andando, ó.','Um copo d’água pra cada passo meu. Vai!'],n:['Passeio noturno… e você aí sem dormir?'],m:['Vi a “{m}” sozinha lá na lista. Coitadinha.','Ei! “{m}” tá te esperando faz tempo!']},
+ raposa:{f:['Avante, guerreiro! Um copo d’água e à batalha!','Um cavaleiro lê ao menos um capítulo por dia. Já leu?','Pela honra do Acervo: vá treinar!','Até heróis param pra beber água. Bebeu?'],n:['Guerreiro descansado vence. Hora de dormir!'],m:['Juro pela minha espada: hoje você conquista “{m}”!','Missão do dia: “{m}”. Aceita o desafio?']},
+ sapo:{f:['Vejo no seu futuro… um copo d’água. Beba-o.','A profecia diz: quem lê hoje, sabe amanhã. Croac.','Meu feitiço de foco só funciona se você largar o celular.','As estrelas dizem que você tá precisando se alongar.'],n:['Os astros recomendam: dormir cedo. Croac.'],m:['As runas avisam: “{m}” ainda não foi cumprida.','Minha bola de cristal mostra você fazendo “{m}”. Agora.']},
+ garfo:{f:['Já comeu direito hoje? Comida de verdade, não biscoito!','Água conta como refeição? Bebe aí por via das dúvidas.','Treino feito, garfo liberado. Essa é a regra.','Leu hoje? Livro também alimenta. Menos que bolo, mas alimenta.'],n:['Lanchinho da madrugada? Eu vi isso aí.'],m:['Só largo esse garfo quando você fizer “{m}”.','Primeiro “{m}”, depois a sobremesa!']}};
+const sorteia=a=>a[Math.floor(Math.random()*a.length)];
+function criaFala(img){
+ const F=FALAS[img];if(!F)return '';
+ const pend=S.owner&&S.rotLoaded?S.goals.filter(g=>!checked(g.id,today())):[];
+ if(pend.length&&Math.random()<.5)return esc(sorteia(F.m)).replace('{m}','<b>'+esc(sorteia(pend).name)+'</b>');
+ if(isNight()&&Math.random()<.35)return esc(sorteia(F.n));
+ return esc(sorteia(F.f));
+}
 function criaClear(){clearTimeout(criaT);document.querySelectorAll('.cria').forEach(c=>c.remove())}
 function criaSpawn(f){
  if(document.hidden||$('dlg')?.open||$('lb')?.open){criaNext(5000);return}
@@ -937,12 +953,13 @@ function criaSpawn(f){
  const c=CRIAS.find(x=>x.img===f)||CRIAS[Math.floor(Math.random()*CRIAS.length)],reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const el=document.createElement('div');el.className='cria cria-'+c.modo;el.setAttribute('aria-hidden','true');
  const w=Math.round(c.w[0]+Math.random()*(c.w[1]-c.w[0]))*(innerWidth<600?.8:1);el.style.setProperty('--w',w+'px');
- el.innerHTML=`<img src="img/${c.img}.webp" alt="">`;
- let enter,exit,stay=5500+Math.random()*3000;
- if(c.modo==='baixo'){el.style.left=(8+Math.random()*74)+'%';enter=[{transform:'translateY(105%)'},{transform:'translateY(22%)',offset:.7},{transform:'translateY(30%)'}];exit=[{transform:'translateY(30%)'},{transform:'translateY(105%)'}]}
+ el.innerHTML=`<img src="img/${c.img}.webp" alt=""><p class="fala">${criaFala(c.img)}</p>`;
+ let enter,exit,stay=7000+Math.random()*2500;const fala=el.querySelector('.fala');
+ if(c.modo==='baixo'){const x=8+Math.random()*74;el.style.left=x+'%';fala.classList.add(x>50?'ad':'ae');enter=[{transform:'translateY(105%)'},{transform:'translateY(22%)',offset:.7},{transform:'translateY(30%)'}];exit=[{transform:'translateY(30%)'},{transform:'translateY(105%)'}]}
  else if(c.modo==='lado'){const dir=Math.random()<.5?'l':'r';el.classList.add(dir);el.style.top=(28+Math.random()*40)+'%';
+  fala.classList.add(dir==='l'?'ae':'ad');
   const k=dir==='l'?-1:1,rot=dir==='l'?14:-14;enter=[{transform:`translateX(${k*110}%) rotate(${rot}deg)`},{transform:`translateX(${k*30}%) rotate(${rot}deg)`,offset:.75},{transform:`translateX(${k*38}%) rotate(${rot}deg)`}];exit=[{transform:`translateX(${k*38}%) rotate(${rot}deg)`},{transform:`translateX(${k*110}%) rotate(${rot}deg)`}]}
- else{const ltr=Math.random()<.5;el.classList.add(ltr?'ltr':'rtl');stay=0;
+ else{const ltr=Math.random()<.5;el.classList.add(ltr?'ltr':'rtl');stay=0;fala.style.setProperty('--fd','1.4s');
   const from=ltr?`calc(-1 * var(--w) - 20px)`:`calc(100vw + 20px)`,to=ltr?`calc(100vw + 20px)`:`calc(-1 * var(--w) - 20px)`;
   enter=[{left:from},{left:to}]}
  document.body.appendChild(el);
@@ -950,7 +967,7 @@ function criaSpawn(f){
  const bye=()=>{if(!el.isConnected)return;if(!exit||reduce){el.remove();return}el.querySelector('img').getAnimations().forEach(a=>a.cancel());el.animate(exit,{duration:500,easing:'ease-in',fill:'forwards'}).finished.then(()=>el.remove())};
  el.addEventListener('click',()=>{el.classList.add('pulo');setTimeout(bye,350)});
  if(reduce){setTimeout(()=>el.remove(),6000);el.style.transform=enter[enter.length-1].transform||'';if(c.modo==='anda')el.style.left='70%';return}
- if(c.modo==='anda'){el.animate(enter,{duration:7000+Math.random()*2000,easing:'linear',fill:'forwards'}).finished.then(()=>el.remove()).catch(()=>{});return}
+ if(c.modo==='anda'){el.animate(enter,{duration:9000+Math.random()*2000,easing:'linear',fill:'forwards'}).finished.then(()=>el.remove()).catch(()=>{});return}
  el.animate(enter,{duration:900,easing:'cubic-bezier(.3,.7,.3,1.2)',fill:'forwards'});
  setTimeout(bye,900+stay);
 }
