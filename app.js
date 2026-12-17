@@ -928,7 +928,7 @@ function skyTick(){const H=$('hero');if(!H)return;const n=isNight();H.classList.
 skyTick();setInterval(skyTick,60000);
 
 /* ---------- criaturas que aparecem de vez em quando ---------- */
-const CRIAS=[{img:'gnomo',modo:'baixo',w:[92,120]},{img:'tomate',modo:'lado',w:[100,130]},{img:'goblin',modo:'anda',w:[110,150]}];
+const CRIAS=[{img:'gnomo',modo:'baixo',w:[92,120]},{img:'tomate',modo:'lado',w:[100,130]},{img:'goblin',modo:'anda',w:[110,150]},{img:'raposa',modo:'baixo',w:[96,124]},{img:'sapo',modo:'anda',w:[110,140]},{img:'garfo',modo:'lado',w:[104,134]}];
 let criaT=null;
 function criaClear(){clearTimeout(criaT);document.querySelectorAll('.cria').forEach(c=>c.remove())}
 function criaSpawn(f){
