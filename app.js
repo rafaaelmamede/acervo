@@ -972,7 +972,7 @@ new MutationObserver(placeSea).observe($('hero'),{attributes:true,attributeFilte
 
 /* ---------- céu da capa: dia (sol) e noite (lua e estrelas), pela hora do aparelho ---------- */
 const isNight=()=>{const q=new URLSearchParams(location.search).get('ceu');if(q)return q==='noite';const h=new Date().getHours();return h>=18||h<6};
-function skyTick(){const H=$('hero'),n=isNight();document.documentElement.classList.toggle('noite',n);if(!H)return;H.classList.toggle('night',n);H.classList.toggle('day',!n);
+function skyTick(){const H=$('hero');if(!H)return;const n=isNight();H.classList.toggle('night',n);H.classList.toggle('day',!n);
  const st=$('stars');if(n&&st&&!st.childElementCount){let html='';for(let i=0;i<70;i++){const x=Math.random()*100,y=Math.pow(Math.random(),1.4)*68,s=(Math.random()*2+1).toFixed(1),d=(Math.random()*4).toFixed(2),t=(2+Math.random()*3).toFixed(2);html+=`<i style="left:${x}%;top:${y}%;--s:${s}px;--d:${d}s;--t:${t}s"></i>`}st.innerHTML=html}}
 skyTick();setInterval(skyTick,60000);
 
