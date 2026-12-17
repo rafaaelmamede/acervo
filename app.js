@@ -969,8 +969,8 @@ function criaSpawn(f){
  el.animate(enter,{duration:900,easing:'cubic-bezier(.3,.7,.3,1.2)',fill:'forwards'});
  setTimeout(bye,900+stay);
 }
-/* em ~60% das trocas de página aparece uma criatura, 2 a 9 s depois (uma por página) */
-function criaSchedule(){criaClear();const f=new URLSearchParams(location.search).get('cria');if(f||Math.random()<.6)criaT=setTimeout(()=>criaSpawn(f),f?600:2000+Math.random()*7000)}
+/* em ~30% das trocas de página aparece uma criatura, 4 a 12 s depois (uma por página) */
+function criaSchedule(){criaClear();const f=new URLSearchParams(location.search).get('cria');if(f||Math.random()<.3)criaT=setTimeout(()=>criaSpawn(f),f?600:4000+Math.random()*8000)}
 addEventListener('hashchange',criaSchedule);
 
 /* ---------- boot ---------- */
