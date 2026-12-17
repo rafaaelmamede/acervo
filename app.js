@@ -55,20 +55,20 @@ async function loadFin(){
  if(!error){S.fin=data.map(r=>({...r,value:Number(r.value)}));if(view()==='financas')render()}
 }
 async function refreshSession(session){
- S.user=session?.user||null;await loadOwner();if(S.owner)loadFin();else S.fin=[];render();
+ S.user=session?.user||null;await loadOwner();if(S.owner){loadFin();loadRotina()}else{S.fin=[];S.rotLoaded=false}render();
 }
 
 /* ---------- views ---------- */
-function view(){const h=location.hash.slice(1);if(h==='financas')return S.owner?'financas':'conta';if(h==='conta'||h==='colecoes')return h;return byV[h]?h:'inicio'}
+function view(){const h=location.hash.slice(1);if(h==='financas')return S.owner?'financas':'conta';if(h==='rotina'||ROT.includes(h))return S.owner?(h==='rotina'?S.rot:h):'conta';if(h==='conta'||h==='colecoes')return h;return byV[h]?h:'inicio'}
 function nav(){
- const v=view(),items=[['inicio','Início'],...KINDS.map(k=>[k.v,k.name])];if(S.owner)items.push(['financas','Finanças']);items.push(['conta',S.user?'Conta':'Entrar']);
- $('nav').innerHTML=items.map(([h,t])=>`<a href="#${h}"${h===v?' aria-current="page"':''}>${t}</a>`).join('');
+ const v=view(),items=[['inicio','Início'],...KINDS.map(k=>[k.v,k.name])];if(S.owner)items.push(['rotina','Rotina'],['financas','Finanças']);items.push(['conta',S.user?'Conta':'Entrar']);
+ $('nav').innerHTML=items.map(([h,t])=>`<a href="#${h}"${h===v||(h==='rotina'&&ROT.includes(v))?' aria-current="page"':''}>${t}</a>`).join('');
  $('newBtn').hidden=!S.owner;
  const tabs=[['inicio','Início','i-home'],['colecoes','Coleções','i-grid']];
  if(S.owner)tabs.push(['+','Publicar','']);
- if(S.owner)tabs.push(['financas','Finanças','i-coin']);
+ if(S.owner)tabs.push(['rotina','Rotina','i-cal'],['financas','Finanças','i-coin']);
  tabs.push(['conta',S.user?'Conta':'Entrar','i-user']);
- const on=h=>h===v||(h==='colecoes'&&byV[v]);
+ const on=h=>h===v||(h==='colecoes'&&byV[v])||(h==='rotina'&&ROT.includes(v));
  $('tabbar').innerHTML=tabs.map(([h,t,i])=>h==='+'?`<button class="fab" data-new="" aria-label="Publicar"><span>+</span></button>`:`<a href="#${h}"${on(h)?' aria-current="page"':''}><svg aria-hidden="true"><use href="#${i}"/></svg><span>${t}</span></a>`).join('');
  $('hero').hidden=v!=='inicio';
 }
@@ -95,6 +95,7 @@ const ORN=`<div class="orn" aria-hidden="true"><svg><use href="#sprig"/></svg></
 function mosaic(){return`<div class="mosaic">${KINDS.map(k=>`<a class="tile t-${k.k}" href="#${k.v}"><img src="${TILE[k.k]}" alt="" loading="lazy"><span class="count">${count(k.k)} ${count(k.k)===1?'publicação':'publicações'}</span><div class="txt"><h3>${k.name}</h3><p>${k.intro}</p></div><span class="go" aria-hidden="true">→</span></a>`).join('')}</div>`}
 function render(){
  nav();const v=view(),el=$('view');
+ if(ROT.includes(v)){el.innerHTML=`<section class="band fin rot" style="background:var(--band) var(--grain)"><div class="wrap">${rotView(v)}</div></section>`;return}
  if(v==='financas'){el.innerHTML=`<section class="band fin" style="background:var(--band) var(--grain)"><div class="wrap">${finView()}</div></section>`;return}
  if(v==='conta'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${accountView()}</div></section>`;return}
  if(v==='colecoes'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${head('Coleções','Cada seção guarda um tipo de coisa.',`<span class="side">${S.posts.length} ${S.posts.length===1?'publicação':'publicações'} no total</span>`)}${mosaic()}</div></section>`;return}
@@ -161,6 +162,177 @@ function finView(){
 }
 function shiftMonth(d){let [y,m]=S.month.split('-').map(Number);m+=d;if(m<1){m=12;y--}if(m>12){m=1;y++}S.month=y+'-'+pad(m);render()}
 
+/* ---------- rotina: academia, metas diárias e agenda (só o dono) ---------- */
+const ROT=['academia','metas','agenda'];
+const DOW=['seg','ter','qua','qui','sex','sáb','dom'];
+const GOAL_COLORS=['#632024','#617891','#6F4D38','#D5B893','#4E6E42'];
+const isoD=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parseD(s);d.setDate(d.getDate()+n);return isoD(d)};
+const weekStart=s=>{const d=parseD(s);return addDays(s,-((d.getDay()+6)%7))};
+const ddmm=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('acervo.'+k)||'null');localStorage.setItem('acervo.'+k,JSON.stringify(v))}catch(e){return null}};
+Object.assign(S,{gym:[],sessions:[],goals:[],checks:[],events:[],rotLoaded:false,
+ rot:ROT.includes(LS('rot'))?LS('rot'):'academia',workout:LS('workout')||'A',weekGoal:LS('weekGoal')||3,
+ sets:LS('sets')||{date:'',c:{}},goalWeek:weekStart(today()),cal:{month:today().slice(0,7),sel:today()}});
+
+async function loadRotina(){
+ if(!S.owner||!sb)return;
+ const q=(t,o='created_at')=>sb.from(t).select('*').order(o,{ascending:true});
+ const [g,s,m,c,e]=await Promise.all([q('gym_exercises'),q('gym_sessions','date'),q('daily_goals'),q('goal_checks','date'),q('events','date')]);
+ if(g.error||s.error||m.error||c.error||e.error){toast('Não foi possível carregar a rotina.');return}
+ S.gym=g.data;S.sessions=s.data;S.goals=m.data;S.checks=c.data;S.events=e.data;S.rotLoaded=true;
+ if(ROT.includes(view()))render();
+}
+function rotNav(v){return`<nav class="subnav" aria-label="Rotina">${[['academia','Academia'],['metas','Metas diárias'],['agenda','Agenda']].map(([h,t])=>`<a href="#${h}"${h===v?' aria-current="page"':''}>${t}</a>`).join('')}</nav>`}
+function rotView(v){
+ if(S.rot!==v){S.rot=v;LS('rot',v)}
+ const body=!S.rotLoaded?'<p class="note">Carregando…</p>':v==='academia'?gymView():v==='metas'?goalsView():agendaView();
+ return rotNav(v)+body;
+}
+const delBtn=(tbl,id,txt='Apagar')=>`<button class="mini" data-rdel="${tbl}:${esc(id)}">${S.armed===id?'Confirmar':txt}</button>`;
+
+/* academia */
+function setCount(id){if(S.sets.date!==today())S.sets={date:today(),c:{}};return S.sets.c[id]||0}
+function weekDots(dates,color){const ini=weekStart(today());return`<div class="week7">${DOW.map((d,i)=>{const day=addDays(ini,i);return`<div class="${day===today()?'today':''}"><span class="dot${dates.has(day)?' on':''}" style="--c:${color}"></span>${d}</div>`}).join('')}</div>`}
+function gymView(){
+ const ws=[...new Set(S.gym.map(e=>e.workout))].sort();
+ if(ws.length&&!ws.includes(S.workout)){S.workout=ws[0];LS('workout',S.workout)}
+ const exs=S.gym.filter(e=>e.workout===S.workout);
+ const done=exs.reduce((a,e)=>a+Math.min(setCount(e.id),e.sets),0),total=exs.reduce((a,e)=>a+e.sets,0);
+ const ini=weekStart(today()),dates=new Set(S.sessions.map(x=>x.date)),nWeek=new Set(S.sessions.filter(x=>x.date>=ini).map(x=>x.date)).size;
+ const hist=[...S.sessions].reverse().slice(0,8);
+ return`${head('Academia','Monte a ficha de cada treino, conte as séries e acompanhe a meta da semana.')}
+ <div class="cols rot-cols">
+  <div class="box"><h3>Treino de hoje</h3>
+   <div class="kinds" role="group" aria-label="Treino">${(ws.length?ws:[S.workout]).map(k=>`<button type="button" data-wk="${esc(k)}" aria-pressed="${k===S.workout}">Treino ${esc(k)}</button>`).join('')}</div>
+   <div class="prog"><span>${done} de ${total} séries</span><span>${total?Math.round(done/total*100):0}%</span></div>
+   <div class="meter"><i style="width:${total?done/total*100:0}%"></i></div>
+   ${exs.length?exs.map(e=>{const n=setCount(e.id);return`<div class="ex${n>=e.sets?' ok':''}"><div class="ex-t"><b>${esc(e.name)}</b><span class="meta">${e.sets} × ${esc(e.reps||'–')}${e.load?' · '+esc(e.load):''}</span>
+     <span class="pips">${Array.from({length:e.sets},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span></div>
+     <div class="counter"><button class="round" data-set="${esc(e.id)}" data-n="-1" aria-label="Tirar uma série de ${esc(e.name)}">−</button><span class="n">${n}<small>/${e.sets}</small></span><button class="round hot" data-set="${esc(e.id)}" data-n="1" aria-label="Contar uma série de ${esc(e.name)}">+</button>${delBtn('gym_exercises',e.id,'×')}</div></div>`}).join(''):'<p class="note">Este treino ainda não tem exercícios. Adicione o primeiro abaixo.</p>'}
+   ${exs.length?`<p style="text-align:end;margin-top:16px"><button class="btn hot" id="finishWk">Concluir treino ${esc(S.workout)}</button></p>`:''}
+   <form class="add" id="gform" style="margin-top:22px;border-top:1px solid var(--hair);padding-top:18px">
+    <label class="full">Exercício<input id="g-name" required maxlength="80" placeholder="Ex.: Supino reto"></label>
+    <label>Séries<input id="g-sets" type="number" min="1" max="20" value="3" required></label>
+    <label>Repetições<input id="g-reps" maxlength="20" placeholder="12"></label>
+    <label>Carga<input id="g-load" maxlength="30" placeholder="20 kg"></label>
+    <label>Treino<input id="g-wk" maxlength="12" value="${esc(S.workout)}" required></label>
+    <button class="btn full">Adicionar exercício</button>
+   </form>
+  </div>
+  <div class="box"><h3>Semana</h3>
+   ${weekDots(dates,'#632024')}
+   <p class="big"><b>${nWeek}</b> de ${S.weekGoal} treinos ${nWeek>=S.weekGoal?'<span class="chip">meta batida!</span>':''}</p>
+   <div class="meter"><i style="width:${Math.min(100,nWeek/S.weekGoal*100)}%"></i></div>
+   <label style="margin-top:14px">Meta semanal<select id="weekGoal">${[1,2,3,4,5,6,7].map(n=>`<option ${n==S.weekGoal?'selected':''}>${n}</option>`).join('')}</select></label>
+   <h3 style="margin-top:24px">Últimos treinos</h3>
+   ${hist.length?`<ul class="rlist">${hist.map(x=>`<li><span><b>Treino ${esc(x.workout)}</b><span class="meta">${fmtDate(x.date)} · ${x.sets_done} séries</span></span>${delBtn('gym_sessions',x.id)}</li>`).join('')}</ul>`:'<p class="note">Nenhum treino registrado ainda.</p>'}
+  </div>
+ </div>`;
+}
+
+/* metas diárias */
+function checked(goal,day){return S.checks.find(c=>c.goal_id===goal&&c.date===day)}
+function goalsView(){
+ const t=today(),ini=S.goalWeek,days=DOW.map((d,i)=>[d,addDays(ini,i)]);
+ const doneToday=S.goals.filter(g=>checked(g.id,t)).length;
+ return`${head('Metas diárias','O que você quer fazer todo dia. Toque no círculo para marcar.')}
+ <div class="fin-top"><div class="fig main"><span>Hoje</span><b>${doneToday} de ${S.goals.length}</b></div><div class="fig"><span>Sequência</span><b>${streak()} ${streak()===1?'dia':'dias'}</b></div><div class="fig"><span>Nesta semana</span><b>${(n=>n+(n===1?' marca':' marcas'))(S.checks.filter(c=>c.date>=weekStart(t)&&c.date<=t).length)}</b></div></div>
+ <div class="box">
+  <div class="month" style="margin-bottom:14px"><button id="gPrev" aria-label="Semana anterior">←</button><b>${ddmm(ini)} a ${ddmm(addDays(ini,6))}</b><button id="gNext" aria-label="Próxima semana">→</button></div>
+  ${S.goals.length?`<div class="scrollx"><table class="goals"><thead><tr><th>Meta</th>${days.map(([d,day])=>`<th class="${day===t?'today':''}">${d}<br>${day.slice(8)}</th>`).join('')}<th></th></tr></thead><tbody>
+  ${S.goals.map(g=>`<tr><td><b>${esc(g.name)}</b><span class="meta">${days.filter(([,day])=>checked(g.id,day)).length}/7 na semana</span></td>
+   ${days.map(([d,day])=>{const on=!!checked(g.id,day);return`<td><button class="dot btn-dot${on?' on':''}" style="--c:${esc(g.color)}" data-chk="${esc(g.id)}" data-day="${day}" ${day>t?'disabled':''} aria-pressed="${on}" aria-label="${esc(g.name)}, ${d} ${ddmm(day)}"></button></td>`}).join('')}
+   <td>${delBtn('daily_goals',g.id,'×')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Cadastre a primeira meta para começar a marcar os dias.</p>'}
+  <form class="add" id="mform" style="margin-top:20px;border-top:1px solid var(--hair);padding-top:18px">
+   <label class="full">Nova meta<input id="m-name" required maxlength="60" placeholder="Ex.: Beber 2 L de água, ler 20 páginas"></label>
+   <div class="full colors" role="radiogroup" aria-label="Cor">${GOAL_COLORS.map((c,i)=>`<label class="swatch"><input type="radio" name="m-color" value="${c}" ${i?'':'checked'}><span style="--c:${c}"></span></label>`).join('')}</div>
+   <button class="btn full">Adicionar meta</button>
+  </form>
+ </div>`;
+}
+function streak(){if(!S.goals.length)return 0;const full=d=>S.goals.every(g=>checked(g.id,d));let d=today(),n=0;if(!full(d))d=addDays(d,-1);while(full(d)&&n<3650){n++;d=addDays(d,-1)}return n}
+
+/* agenda */
+function agendaView(){
+ const [y,m]=S.cal.month.split('-').map(Number),first=S.cal.month+'-01',start=weekStart(first),t=today(),sel=S.cal.sel;
+ const evs=d=>S.events.filter(e=>e.date===d).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+ const gyms=d=>S.sessions.filter(x=>x.date===d),goalsOn=d=>S.checks.filter(c=>c.date===d).length;
+ const cells=Array.from({length:42},(_,i)=>addDays(start,i));
+ const weeks=cells[35].slice(0,7)===S.cal.month?6:5;
+ const day=evs(sel),gd=gyms(sel),gn=goalsOn(sel);
+ return`${head('Agenda','Compromissos do mês, com os treinos e as metas de cada dia.')}
+ <div class="cols rot-cols">
+  <div class="box">
+   <div class="month" style="margin-bottom:14px"><button id="cPrev" aria-label="Mês anterior">←</button><b>${MONTHS[m-1]} ${y}</b><button id="cNext" aria-label="Próximo mês">→</button></div>
+   <div class="cal" role="grid">${DOW.map(d=>`<span class="cal-h">${d}</span>`).join('')}
+   ${cells.slice(0,weeks*7).map(d=>{const e=evs(d).length,g=gyms(d).length,k=goalsOn(d);return`<button class="cal-d${d.slice(0,7)!==S.cal.month?' out':''}${d===t?' today':''}${d===sel?' sel':''}" data-cday="${d}" aria-label="${fmtDate(d)}${e?', '+e+' compromisso(s)':''}"><span>${Number(d.slice(8))}</span><i class="marks">${e?'<em class="m-ev"></em>'.repeat(Math.min(e,3)):''}${g?'<em class="m-gym"></em>':''}${k?'<em class="m-goal"></em>':''}</i></button>`}).join('')}</div>
+   <p class="legend"><span><em class="m-ev"></em>compromisso</span><span><em class="m-gym"></em>treino</span><span><em class="m-goal"></em>meta cumprida</span></p>
+  </div>
+  <div class="box"><h3>${sel===t?'Hoje, ':''}${fmtDate(sel)}</h3>
+   ${day.length?`<ul class="rlist">${day.map(e=>`<li class="${e.done?'done':''}"><label class="tick"><input type="checkbox" data-evdone="${esc(e.id)}" ${e.done?'checked':''} aria-label="Concluído"></label><span><b>${e.time?esc(e.time)+' · ':''}${esc(e.title)}</b>${e.notes?`<span class="meta">${esc(e.notes)}</span>`:''}</span>${delBtn('events',e.id,'×')}</li>`).join('')}</ul>`:'<p class="note">Nenhum compromisso neste dia.</p>'}
+   ${gd.length||gn?`<p class="note" style="margin-top:12px">${gd.map(x=>'Treino '+esc(x.workout)+' feito').join(' · ')}${gd.length&&gn?' · ':''}${gn?gn+' meta(s) cumprida(s)':''}</p>`:''}
+   <form class="add" id="eform" style="margin-top:18px;border-top:1px solid var(--hair);padding-top:18px">
+    <label class="full">Compromisso<input id="e-title" required maxlength="120" placeholder="Ex.: Consulta, aula, aniversário"></label>
+    <label>Data<input id="e-date" type="date" required value="${sel}"></label>
+    <label>Hora<input id="e-time" type="time"></label>
+    <label class="full">Observação<input id="e-notes" maxlength="500"></label>
+    <button class="btn hot full">Adicionar à agenda</button>
+   </form>
+  </div>
+ </div>`;
+}
+
+/* ações da rotina (retorna true se tratou o clique) */
+async function rotClick(t){
+ if(t.dataset.wk){S.workout=t.dataset.wk;LS('workout',S.workout);render();return true}
+ if(t.dataset.set){const e=S.gym.find(x=>x.id===t.dataset.set);if(!e)return true;const n=Math.max(0,Math.min(e.sets+5,setCount(e.id)+Number(t.dataset.n)));S.sets.c[e.id]=n;LS('sets',S.sets);render();if(Number(t.dataset.n)>0&&n===e.sets)toast(e.name+': concluído!');return true}
+ if(t.id==='finishWk'){
+  const exs=S.gym.filter(e=>e.workout===S.workout),done=exs.reduce((a,e)=>a+Math.min(setCount(e.id),e.sets),0);
+  if(S.sessions.some(x=>x.date===today()&&x.workout===S.workout)){toast('Este treino já foi registrado hoje.');return true}
+  t.disabled=true;const {data,error}=await sb.from('gym_sessions').insert({date:today(),workout:S.workout,sets_done:done}).select().single();
+  if(error){t.disabled=false;toast('Não foi possível registrar o treino.');return true}
+  S.sessions.push(data);exs.forEach(e=>delete S.sets.c[e.id]);LS('sets',S.sets);
+  const ws=[...new Set(S.gym.map(e=>e.workout))].sort();S.workout=ws[(ws.indexOf(S.workout)+1)%ws.length]||S.workout;LS('workout',S.workout);
+  render();toast('Treino registrado. Mandou bem!');return true}
+ if(t.dataset.chk){
+  const g=t.dataset.chk,d=t.dataset.day,c=checked(g,d);t.disabled=true;
+  if(c){const {error}=await sb.from('goal_checks').delete().eq('id',c.id);if(error)toast('Não foi possível desmarcar.');else S.checks=S.checks.filter(x=>x!==c)}
+  else{const {data,error}=await sb.from('goal_checks').insert({goal_id:g,date:d}).select().single();if(error)toast('Não foi possível marcar.');else{S.checks.push(data);if(d===today()&&S.goals.every(x=>checked(x.id,d)))toast('Todas as metas de hoje cumpridas!')}}
+  render();return true}
+ if(t.id==='gPrev'||t.id==='gNext'){S.goalWeek=addDays(S.goalWeek,t.id==='gPrev'?-7:7);render();return true}
+ if(t.id==='cPrev'||t.id==='cNext'){let [y,m]=S.cal.month.split('-').map(Number);m+=t.id==='cPrev'?-1:1;if(m<1){m=12;y--}if(m>12){m=1;y++}S.cal.month=y+'-'+pad(m);render();return true}
+ if(t.dataset.cday){S.cal.sel=t.dataset.cday;if(S.cal.sel.slice(0,7)!==S.cal.month)S.cal.month=S.cal.sel.slice(0,7);render();return true}
+ if(t.dataset.rdel){
+  const [tbl,id]=t.dataset.rdel.split(':');
+  if(S.armed!==id){S.armed=id;render();setTimeout(()=>{if(S.armed===id){S.armed=null;render()}},4000);return true}
+  S.armed=null;const {error}=await sb.from(tbl).delete().eq('id',id);if(error){toast('Não foi possível apagar.');return true}
+  const key={gym_exercises:'gym',gym_sessions:'sessions',daily_goals:'goals',events:'events'}[tbl];S[key]=S[key].filter(x=>x.id!==id);
+  if(tbl==='daily_goals')S.checks=S.checks.filter(c=>c.goal_id!==id);
+  render();return true}
+ return false;
+}
+async function rotSubmit(e){
+ const f=e.target.id;if(!['gform','mform','eform'].includes(f))return false;e.preventDefault();
+ const btn=e.target.querySelector('button:not([type=button])');btn.disabled=true;
+ try{
+  if(f==='gform'){const r={name:$('g-name').value.trim(),sets:Math.max(1,Math.min(20,parseInt($('g-sets').value)||3)),reps:$('g-reps').value.trim(),load:$('g-load').value.trim(),workout:($('g-wk').value.trim()||'A').toUpperCase()};
+   const {data,error}=await sb.from('gym_exercises').insert(r).select().single();if(error)throw error;S.gym.push(data);S.workout=data.workout;LS('workout',S.workout);toast('Exercício adicionado.')}
+  if(f==='mform'){const r={name:$('m-name').value.trim(),color:(e.target.querySelector('[name=m-color]:checked')||{}).value||GOAL_COLORS[0]};
+   const {data,error}=await sb.from('daily_goals').insert(r).select().single();if(error)throw error;S.goals.push(data);toast('Meta criada.')}
+  if(f==='eform'){const r={title:$('e-title').value.trim(),date:$('e-date').value,time:$('e-time').value||'',notes:$('e-notes').value.trim()};
+   const {data,error}=await sb.from('events').insert(r).select().single();if(error)throw error;S.events.push(data);S.cal.sel=data.date;S.cal.month=data.date.slice(0,7);toast('Compromisso salvo.')}
+  render();
+ }catch(err){toast('Não foi possível salvar.');btn.disabled=false}
+ return true;
+}
+async function rotChange(e){
+ const t=e.target;
+ if(t.id==='weekGoal'){S.weekGoal=Number(t.value);LS('weekGoal',S.weekGoal);render();return}
+ if(t.dataset.evdone){const ev=S.events.find(x=>x.id===t.dataset.evdone);const {error}=await sb.from('events').update({done:t.checked}).eq('id',ev.id);if(error){toast('Não foi possível salvar.');t.checked=!t.checked;return}ev.done=t.checked;render()}
+}
+
 /* ---------- dialog ---------- */
 function setKind(k){S.kind=k;const K=byK[k];
  $('kinds').innerHTML=KINDS.map(x=>`<button type="button" data-k="${x.k}" aria-pressed="${x.k===k}">${x.one}</button>`).join('');
@@ -202,6 +374,7 @@ async function savePost(e){
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
  const t=e.target.closest('button');if(!t)return;
+ if(await rotClick(t))return;
  if(t.id==='newBtn'||t.dataset.new!==undefined){openDlg(t.dataset.new||null);return}
  if(t.dataset.k){setKind(t.dataset.k);return}
  if(t.dataset.r){setRate(+t.dataset.r===S.rating?0:+t.dataset.r);return}
@@ -221,6 +394,7 @@ document.addEventListener('click',async e=>{
  if(t.id==='mPrev')shiftMonth(-1);if(t.id==='mNext')shiftMonth(1);
 });
 document.addEventListener('submit',async e=>{
+ if(await rotSubmit(e))return;
  if(e.target.id==='pform')return savePost(e);
  if(e.target.id==='authForm'){
   e.preventDefault();const st=$('astatus'),btn=$('authBtn'),email=$('a-email').value.trim(),password=$('a-pass').value;btn.disabled=true;st.textContent='Aguarde…';
@@ -241,6 +415,7 @@ document.addEventListener('submit',async e=>{
  if(error){toast('Não foi possível salvar o lançamento.');return}
  S.fin.unshift({...data,value:Number(data.value)});S.fin.sort((a,b)=>b.date.localeCompare(a.date));render();toast('Lançamento salvo.');
 });
+document.addEventListener('change',rotChange);
 addEventListener('hashchange',()=>{render();const h=location.hash.slice(1);if(h==='galeria'||h==='caminhos')return;scrollTo({top:0})});
 document.querySelector('.hero .go').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();$(a.getAttribute('href').slice(1))?.scrollIntoView({behavior:'smooth'})});
 addEventListener('beforeinstallprompt',e=>{S.install=e;if(view()==='conta')render()});

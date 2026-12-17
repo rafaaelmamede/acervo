@@ -212,3 +212,75 @@ nav a,.tabbar a{font-weight:500}
 td.v,.bar em{font-weight:700;font-variant-numeric:tabular-nums}
 .stack td:first-child{font-variant-numeric:tabular-nums}
 @media(max-width:640px){.fin-top{gap:10px}.fig{padding:12px 14px}.fig b{font-size:clamp(18px,5.4vw,26px);letter-spacing:-.03em;white-space:nowrap}.fig.main b{font-size:clamp(28px,8vw,36px)}h2{font-size:clamp(34px,10vw,44px)}}
+
+/* ---------- rotina: academia, metas diárias e agenda ---------- */
+.subnav{display:flex;gap:6px;flex-wrap:wrap;margin:-8px 0 28px}
+.subnav a{font-family:Figtree,system-ui,sans-serif;font-weight:600;text-decoration:none;color:var(--soft);border:1px solid #d5b89355;border-radius:999px;padding:8px 18px;min-height:44px;display:inline-flex;align-items:center}
+.subnav a[aria-current=page]{background:#f3e8d2;color:#25344F;border-color:#f3e8d2}
+.rot-cols{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start}
+@media(max-width:860px){.rot-cols{grid-template-columns:1fr}}
+.prog{display:flex;justify-content:space-between;margin:14px 0 6px;font-size:15px;color:var(--soft)}
+.meter{height:10px;background:var(--hair);border-radius:999px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--acc);border-radius:inherit;transition:width .3s}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid var(--hair)}
+.ex-t b{display:block;font-family:Fraunces,Georgia,serif;font-weight:800;font-size:19px;font-variation-settings:"SOFT" 100,"WONK" 1}
+.ex-t .meta{display:block;font-size:15px;color:var(--soft)}
+.ex.ok .ex-t b{color:#4E6E42}
+.pips{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+.pips i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--acc)}
+.pips i.on{background:var(--acc)}
+.counter{display:flex;align-items:center;gap:8px}
+.counter .n{font-family:Fraunces,Georgia,serif;font-weight:900;font-size:26px;min-width:3ch;text-align:center;font-variant-numeric:tabular-nums}
+.counter .n small{font-size:14px;font-weight:600;color:var(--soft)}
+.round{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--ink);background:none;font-size:22px;line-height:1;display:grid;place-items:center}
+.round.hot{background:var(--acc);border-color:var(--acc);color:#f3e8d2}
+.mini{background:none;border:1px solid var(--hair);border-radius:2px;padding:3px 10px;font-size:14px;min-height:36px;min-width:36px;color:var(--soft);font-family:Figtree,system-ui,sans-serif}
+.week7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:13px;color:var(--soft);margin-bottom:16px}
+.week7 div{display:grid;justify-items:center;gap:4px}
+.week7 .today{color:var(--ink);font-weight:700}
+.dot{width:30px;height:30px;border-radius:50%;border:2px solid var(--c,var(--acc));display:block;background:transparent}
+.dot.on{background:var(--c,var(--acc))}
+.btn-dot{width:36px;height:36px;padding:0;cursor:pointer;transition:transform .15s}
+.btn-dot:active{transform:scale(.9)}
+.btn-dot:disabled{opacity:.3;cursor:default}
+.big{margin:0 0 8px;font-size:17px}
+.big b{font-family:Fraunces,Georgia,serif;font-weight:900;font-size:34px;font-variation-settings:"SOFT" 100,"WONK" 1}
+.chip{display:inline-block;background:#4E6E42;color:#f3e8d2;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;vertical-align:middle}
+.rlist{list-style:none;margin:0;padding:0}
+.rlist li{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--hair)}
+.rlist li>span{flex:1;min-width:0}
+.rlist li .meta{display:block;font-size:14px;color:var(--soft)}
+.rlist li.done b{text-decoration:line-through;opacity:.6}
+.tick input{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+.scrollx{overflow-x:auto}
+table.goals{min-width:520px}
+table.goals th{text-align:center;font-size:13px}
+table.goals th:first-child{text-align:start}
+table.goals th.today{color:var(--acc);font-weight:700}
+table.goals td{text-align:center;vertical-align:middle;border-bottom:1px solid var(--hair);padding:8px 2px}
+table.goals td:first-child{text-align:start;padding-inline-end:10px}
+table.goals td:first-child .meta{display:block;font-size:13px;color:var(--soft)}
+.colors{display:flex;gap:10px}
+.swatch{display:block;cursor:pointer}
+.swatch input{position:absolute;opacity:0;width:1px;height:1px}
+.swatch span{display:block;width:34px;height:34px;border-radius:50%;background:var(--c);border:3px solid transparent;outline:1px solid var(--hair)}
+.swatch input:checked+span{border-color:var(--paper);outline:2px solid var(--ink)}
+.swatch input:focus-visible+span{outline:3px solid var(--acc)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-h{text-align:center;font-size:13px;color:var(--soft);font-family:Fraunces,Georgia,serif;font-style:italic;padding-bottom:4px}
+.cal-d{background:none;border:1px solid var(--hair);border-radius:4px;min-height:58px;padding:6px 4px;display:grid;align-content:space-between;justify-items:center;font-family:Figtree,system-ui,sans-serif;font-weight:600;font-size:15px;color:var(--ink)}
+.cal-d.out{opacity:.35}
+.cal-d.today{border:2px solid var(--acc)}
+.cal-d.sel{background:var(--ink);color:var(--paper)}
+.marks{display:flex;gap:3px;min-height:7px;flex-wrap:wrap;justify-content:center}
+.marks em,.legend em{display:inline-block;width:7px;height:7px;border-radius:50%}
+.m-ev{background:#632024}.m-gym{background:#617891}.m-goal{background:#4E6E42}
+.cal-d.sel .m-ev{background:#e0a39b}.cal-d.sel .m-goal{background:#a9c79a}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:14px;color:var(--soft)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+@media(max-width:600px){.cal-d{min-height:46px;font-size:14px}.ex{grid-template-columns:1fr}.counter{justify-content:flex-end}.subnav a{padding:8px 14px}}
+.tick input{color-scheme:light;appearance:auto;padding:0;border:0;background:none;width:22px;height:22px;min-height:0;cursor:pointer}
+.box{color-scheme:light}
+nav.subnav{justify-content:flex-start;margin:-8px 0 28px;flex:none;order:0;overflow:visible}
+nav.subnav a{padding:8px 18px;font-size:15px;min-height:44px}
+nav.subnav a[aria-current=page]{text-decoration:none;color:#25344F}
