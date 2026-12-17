@@ -1,0 +1,258 @@
+{
+const SUPABASE_URL='https://hahsvfltgbuyzylxafid.supabase.co';
+const SUPABASE_KEY='sb_publishable_6BgU10O20PwPhGC240ANZQ_lCvd91CM';
+const sb=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+
+const IC={
+ foto:`<path d="M22 44h56v34H22z" fill="#D5B893" fill-opacity=".45"/><path d="M22 44h56v34H22zM36 44l6-8h16l6 8" /><circle cx="50" cy="61" r="12"/><circle cx="50" cy="61" r="6"/><path d="M68 50h5M26 50h6M42 78l-6 16M58 78l6 16M50 78v16"/>`,
+ livro:`<path d="M50 34c-10-6-22-7-32-5v44c10-2 22-1 32 5 10-6 22-7 32-5V29c-10-2-22-1-32 5z" fill="#D5B893" fill-opacity=".45"/><path d="M50 34c-10-6-22-7-32-5v44c10-2 22-1 32 5 10-6 22-7 32-5V29c-10-2-22-1-32 5zM50 34v44"/><path d="M24 38c7-1 14 0 20 3M24 46c7-1 14 0 20 3M24 54c7-1 14 0 20 3M56 41c6-3 13-4 20-3M56 49c6-3 13-4 20-3M56 57c6-3 13-4 20-3" stroke-width="1"/><path d="M64 26v16l4-3 4 3V27" fill="#632024" stroke="#632024"/>`,
+ filme:`<circle cx="38" cy="44" r="16" fill="#D5B893" fill-opacity=".45"/><circle cx="38" cy="44" r="16"/><circle cx="38" cy="44" r="3"/><circle cx="38" cy="34" r="3.5"/><circle cx="47" cy="47" r="3.5"/><circle cx="29" cy="47" r="3.5"/><path d="M38 60c0 14 10 22 24 22h22M54 74v16h30V74"/>`,
+ feito:`<path d="M14 80c10-4 18-24 28-36 6 8 10 14 16 8 8 10 16 22 28 28z" fill="#D5B893" fill-opacity=".45"/><path d="M14 80c10-4 18-24 28-36 6 8 10 14 16 8 8 10 16 22 28 28"/><path d="M58 52V22"/><path d="M58 22c6 3 12-2 18 2v12c-6-4-12 1-18-2" fill="#632024" stroke="#632024"/>`,
+ ideia:`<path d="M40 30h20M44 30v-8h12v8M50 14v8" /><path d="M38 30h24l4 10v30l-4 8H38l-4-8V40z" fill="#D5B893" fill-opacity=".45"/><path d="M38 30h24l4 10v30l-4 8H38l-4-8V40zM34 40h32M34 70h32M36 86h28M40 78v8M60 78v8"/><path d="M50 64c-6 0-8-6-4-12 2 4 4 2 4-4 6 6 8 16 0 16z" fill="#632024" stroke="#632024" stroke-width="1"/>`};
+const icon=k=>`<svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+const TILE={foto:'img/foto-ipe.webp',livro:'img/livro-tolkien.webp',filme:'img/filme-seven.webp',feito:'img/baleia.webp',ideia:'img/farol.webp'};
+const KINDS=[
+ {k:'foto',v:'fotos',name:'Fotos',one:'Foto',meta:'Lugar',body:'Legenda',intro:'O que vi pelo caminho.'},
+ {k:'livro',v:'livros',name:'Livros',one:'Livro',meta:'Autor',body:'Opinião',rate:1,intro:'O que li e o que achei.'},
+ {k:'filme',v:'filmes',name:'Filmes',one:'Filme',meta:'Direção',body:'Opinião',rate:1,intro:'O que vi e o que ficou.'},
+ {k:'feito',v:'feitos',name:'Feitos',one:'Feito',meta:'Onde ou com quem',body:'Como foi',intro:'Coisas que fiz, construí ou terminei.'},
+ {k:'ideia',v:'ideias',name:'Ideias',one:'Ideia',meta:'Assunto',body:'A ideia',intro:'Pensamentos para não esquecer.'}];
+const byK=Object.fromEntries(KINDS.map(x=>[x.k,x])),byV=Object.fromEntries(KINDS.map(x=>[x.v,x]));
+const CATS_OUT=['Moradia','Alimentação','Transporte','Saúde','Educação','Lazer','Livros e filmes','Assinaturas','Outros'];
+const CATS_IN=['Salário','Bolsa','Freelance','Presente','Outros'];
+const MONTHS=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fmtDate=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return y?d+' de '+MONTHS[m-1]+' de '+y:''};
+const brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n||0);
+const imgUrl=path=>/^[\w.-]+$/.test(String(path||''))?SUPABASE_URL+'/storage/v1/object/public/midia/'+path:'';
+const CACHE_KEY='acervo.posts';
+
+let S={posts:[],fin:[],user:null,owner:false,hasOwner:true,loaded:false,failed:false,month:today().slice(0,7),ftype:'out',edit:null,kind:'foto',rating:0,armed:null,install:null,busy:false};
+try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(Array.isArray(c)){S.posts=c;S.loaded=true}}catch(e){}
+
+function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3500)}
+
+/* ---------- data ---------- */
+async function loadPosts(){
+ if(!sb){S.failed=true;render();return}
+ const {data,error}=await sb.from('posts').select('*').order('date',{ascending:false}).order('created_at',{ascending:false});
+ if(error){S.failed=!S.loaded;render();return}
+ S.posts=data;S.loaded=true;S.failed=false;
+ try{localStorage.setItem(CACHE_KEY,JSON.stringify(data))}catch(e){}
+ render();
+}
+async function loadOwner(){
+ if(!sb)return;
+ const {data}=await sb.from('owner').select('user_id');
+ S.hasOwner=!!(data&&data.length);S.owner=!!(S.user&&data?.some(r=>r.user_id===S.user.id));
+}
+async function loadFin(){
+ if(!S.owner)return;
+ const {data,error}=await sb.from('finances').select('*').order('date',{ascending:false}).order('created_at',{ascending:false});
+ if(!error){S.fin=data.map(r=>({...r,value:Number(r.value)}));if(view()==='financas')render()}
+}
+async function refreshSession(session){
+ S.user=session?.user||null;await loadOwner();if(S.owner)loadFin();else S.fin=[];render();
+}
+
+/* ---------- views ---------- */
+function view(){const h=location.hash.slice(1);if(h==='financas')return S.owner?'financas':'conta';if(h==='conta'||h==='colecoes')return h;return byV[h]?h:'inicio'}
+function nav(){
+ const v=view(),items=[['inicio','Início'],...KINDS.map(k=>[k.v,k.name])];if(S.owner)items.push(['financas','Finanças']);items.push(['conta',S.user?'Conta':'Entrar']);
+ $('nav').innerHTML=items.map(([h,t])=>`<a href="#${h}"${h===v?' aria-current="page"':''}>${t}</a>`).join('');
+ $('newBtn').hidden=!S.owner;
+ const tabs=[['inicio','Início','i-home'],['colecoes','Coleções','i-grid']];
+ if(S.owner)tabs.push(['+','Publicar','']);
+ if(S.owner)tabs.push(['financas','Finanças','i-coin']);
+ tabs.push(['conta',S.user?'Conta':'Entrar','i-user']);
+ const on=h=>h===v||(h==='colecoes'&&byV[v]);
+ $('tabbar').innerHTML=tabs.map(([h,t,i])=>h==='+'?`<button class="fab" data-new="" aria-label="Publicar"><span>+</span></button>`:`<a href="#${h}"${on(h)?' aria-current="page"':''}><svg aria-hidden="true"><use href="#${i}"/></svg><span>${t}</span></a>`).join('');
+ $('hero').hidden=v!=='inicio';
+}
+const count=k=>S.posts.filter(p=>p.kind===k).length;
+const stars=n=>n?`<span class="stars" aria-label="${n} de 5">${'★'.repeat(n)}${'☆'.repeat(5-n)}</span>`:'';
+const sub=p=>[p.meta].filter(Boolean).map(esc).join(' · ');
+function tools(p){return S.owner?`<div class="tools"><button data-edit="${esc(p.id)}">Editar</button><button data-del="${esc(p.id)}">${S.armed===p.id?'Confirmar exclusão':'Apagar'}</button></div>`:''}
+function card(p){
+ const k=byK[p.kind]||byK.ideia,img=imgUrl(p.img),s=sub(p);
+ let inner;
+ if(p.kind==='ideia')inner=`<span class="kind">Ideia, ${esc(fmtDate(p.date))}</span><p class="body">${esc(p.body||p.title)}</p>${p.body?`<p class="note">${esc(p.title)}</p>`:''}`;
+ else if(p.kind==='feito')inner=`<span class="date">${esc(fmtDate(p.date))}</span><h3>${esc(p.title)}</h3>${s?`<p class="meta">${s}</p>`:''}${p.body?`<p class="body">${esc(p.body)}</p>`:''}`;
+ else inner=`<span class="kind">${k.one}, ${esc(fmtDate(p.date))}</span><h3>${esc(p.title)}</h3>${s?`<p class="meta">${s}</p>`:''}${stars(p.rating)}${p.body?`<p class="body">${esc(p.body)}</p>`:''}`;
+ return`<article class="card ${k.k}">${img?`<img src="${img}" alt="${esc(p.title)}" loading="lazy">`:''}<div class="in">${inner}${tools(p)}</div></article>`;
+}
+function feat(p){
+ const k=byK[p.kind]||byK.ideia,img=imgUrl(p.img),s=sub(p);
+ return`<article class="feat"><div class="pic">${img?`<img src="${img}" alt="${esc(p.title)}">`:icon(k.k)}</div><div class="txt"><span class="kind">${k.one}, ${esc(fmtDate(p.date))}</span><h3>${esc(p.title)}</h3>${s?`<p class="meta">${s}</p>`:''}${stars(p.rating)}${p.body?`<p class="body">${esc(p.body.length>420?p.body.slice(0,420)+'…':p.body)}</p>`:''}<a class="btn hot" style="justify-self:start;margin-top:6px" href="#${k.v}">Ver ${k.name.toLowerCase()}</a>${tools(p)}</div></article>`;
+}
+function empty(title,txt,k){return`<div class="empty">${k?icon(k):'<img src="img/baleia.webp" alt="">'}<div><h3>${title}</h3><p>${txt}</p>${S.owner?`<p style="margin-top:16px"><button class="btn hot" data-new="${k||''}">Publicar a primeira</button></p>`:''}</div></div>`}
+function loadingNote(){return S.failed?'<p class="note" style="margin-bottom:20px">Sem conexão com o servidor agora. Tente de novo daqui a pouco.</p>':!S.loaded?'<p class="note" style="margin-bottom:20px">Carregando…</p>':''}
+function head(t,p,right){return`<div class="title"><div><h2>${t}</h2>${p?`<p>${p}</p>`:''}</div>${right||''}</div>`}
+const ORN=`<div class="orn" aria-hidden="true"><svg><use href="#sprig"/></svg></div>`;
+function mosaic(){return`<div class="mosaic">${KINDS.map(k=>`<a class="tile t-${k.k}" href="#${k.v}"><img src="${TILE[k.k]}" alt="" loading="lazy"><span class="count">${count(k.k)} ${count(k.k)===1?'publicação':'publicações'}</span><div class="txt"><h3>${k.name}</h3><p>${k.intro}</p></div><span class="go" aria-hidden="true">→</span></a>`).join('')}</div>`}
+function render(){
+ nav();const v=view(),el=$('view');
+ if(v==='financas'){el.innerHTML=`<section class="band fin" style="background:var(--band) var(--grain)"><div class="wrap">${finView()}</div></section>`;return}
+ if(v==='conta'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${accountView()}</div></section>`;return}
+ if(v==='colecoes'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${head('Coleções','Cada seção guarda um tipo de coisa.',`<span class="side">${S.posts.length} ${S.posts.length===1?'publicação':'publicações'} no total</span>`)}${mosaic()}</div></section>`;return}
+ if(v==='inicio'){
+  const list=S.posts,top=list.find(p=>p.img)||list[0],rest=list.filter(p=>p!==top).slice(0,12);
+  el.innerHTML=`<section class="band" id="caminhos" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">
+   ${head('Escolha um caminho','Cada seção guarda um tipo de coisa. Entre pelo que estiver com vontade de ver.',`<span class="side">${S.posts.length} ${S.posts.length===1?'publicação':'publicações'} no total</span>`)}
+   ${mosaic()}
+  </div></section>
+  <section class="band dark" id="galeria"><div class="wrap">
+   ${head('Últimas publicações','O que entrou por último, de todos os tipos. A mais recente fica em destaque.')}
+   ${loadingNote()}${top?feat(top)+(rest.length?`<div class="grid">${rest.map(card).join('')}</div>`:''):S.loaded?empty('Ainda não há publicações','Quando você publicar uma foto, um livro, um filme, algo que fez ou uma ideia, a mais nova aparece aqui em destaque.'):''}
+  </div></section>`;
+  return;
+ }
+ const k=byV[v],list=S.posts.filter(p=>p.kind===k.k);
+ el.innerHTML=`<section class="band" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">${head(k.name,k.intro,S.owner?`<button class="btn hot" data-new="${k.k}">Nova: ${k.one.toLowerCase()}</button>`:`<span class="side">${list.length} ${list.length===1?'publicação':'publicações'}</span>`)}${loadingNote()}${list.length?feat(list[0])+(list.length>1?`<div class="grid">${list.slice(1).map(card).join('')}</div>`:''):S.loaded?empty('Nada em '+k.name.toLowerCase()+' ainda',k.intro,k.k):''}</div></section>`;
+}
+
+/* ---------- account ---------- */
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function installBox(){
+ if(standalone)return`<div class="box"><h3>App instalado</h3><p class="note">Você está usando o Acervo como app.</p></div>`;
+ if(S.install)return`<div class="box"><h3>Instalar no celular</h3><p class="note" style="margin-bottom:14px">Coloca o Acervo na tela inicial, com ícone próprio e em tela cheia.</p><button class="btn hot" id="installBtn">Instalar app</button></div>`;
+ return`<div class="box"><h3>Instalar no celular</h3><p>${isIOS?'No Safari, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>.':'No Chrome, abra o menu ⋮ e toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.'}</p></div>`;
+}
+function accountView(){
+ if(S.user)return`${head('Conta',S.owner?'Você é o dono deste acervo: pode publicar e ver as finanças.':'Esta conta não tem permissão para publicar.')}
+  <div class="cols"><div class="box"><h3>Sessão</h3><p style="margin-bottom:14px">${esc(S.user.email)}</p><button class="btn" id="logout" style="color:var(--ink)">Sair</button></div>${installBox()}</div>`;
+ const signup=!S.hasOwner;
+ return`${head(signup?'Criar sua conta':'Entrar',signup?'Ainda não existe um dono. A primeira conta criada vira a dona do acervo e o cadastro se fecha em seguida.':'Entre para publicar e ver suas finanças. Visitantes podem ver as publicações sem entrar.')}
+  <div class="cols"><div class="box"><form class="add" id="authForm">
+   <label class="full">E-mail<input id="a-email" type="email" autocomplete="email" required></label>
+   <label class="full">Senha<input id="a-pass" type="password" autocomplete="${signup?'new-password':'current-password'}" minlength="6" required></label>
+   <button class="btn hot full" id="authBtn">${signup?'Criar conta':'Entrar'}</button>
+   <p class="status full" id="astatus"></p>
+  </form></div>${installBox()}</div>`;
+}
+
+/* ---------- finance ---------- */
+function finView(){
+ const [y,m]=S.month.split('-').map(Number),rows=S.fin.filter(r=>(r.date||'').startsWith(S.month));
+ const inc=rows.filter(r=>r.type==='in').reduce((a,r)=>a+r.value,0),out=rows.filter(r=>r.type==='out').reduce((a,r)=>a+r.value,0),bal=inc-out;
+ const cats={};rows.filter(r=>r.type==='out').forEach(r=>cats[r.cat||'Outros']=(cats[r.cat||'Outros']||0)+r.value);
+ const cl=Object.entries(cats).sort((a,b)=>b[1]-a[1]),max=cl[0]?.[1]||1;
+ const list=S.ftype==='in'?CATS_IN:CATS_OUT;
+ return`<div class="title"><div><h2>Finanças</h2><p>Só você vê esta parte. Entradas e saídas do mês, por categoria.</p><div class="month" style="margin-top:18px"><button id="mPrev" aria-label="Mês anterior">←</button><b>${MONTHS[m-1]} ${y}</b><button id="mNext" aria-label="Próximo mês">→</button></div></div><img class="lighthouse" src="img/farol.webp" alt=""></div>
+ <div class="fin-top"><div class="fig"><span>Entradas</span><b>${brl(inc)}</b></div><div class="fig"><span>Saídas</span><b>${brl(out)}</b></div><div class="fig main"><span>Saldo do mês</span><b class="${bal<0?'neg':''}">${brl(bal)}</b></div></div>
+ <div class="cols">
+  <div style="display:grid;gap:24px;align-content:start">
+   <div class="box"><h3>Novo lançamento</h3>
+    <form class="add" id="fform">
+     <div class="seg full" role="group" aria-label="Tipo"><button type="button" data-ft="out" aria-pressed="${S.ftype==='out'}">Saída</button><button type="button" data-ft="in" aria-pressed="${S.ftype==='in'}">Entrada</button></div>
+     <label>Valor (R$)<input id="fv" inputmode="decimal" required placeholder="0,00"></label>
+     <label>Data<input id="fd" type="date" required value="${S.month===today().slice(0,7)?today():S.month+'-01'}"></label>
+     <label class="full">Categoria<select id="fc">${list.map(c=>`<option>${c}</option>`).join('')}</select></label>
+     <label class="full">Descrição<input id="fdesc" maxlength="120" placeholder="${S.ftype==='in'?'Ex.: bolsa de pesquisa':'Ex.: mercado da semana'}"></label>
+     <button class="btn hot full">Adicionar</button>
+    </form></div>
+   <div class="box"><h3>Para onde foi o dinheiro</h3>${cl.length?cl.map(([c,v])=>`<div class="bar"><span>${esc(c)}</span><i style="width:${(v/max*100).toFixed(1)}%"></i><em>${brl(v)}</em></div>`).join(''):'<p class="note">Sem saídas neste mês.</p>'}</div>
+  </div>
+  <div class="box"><h3>Lançamentos de ${MONTHS[m-1]}</h3>${rows.length?`<table class="stack"><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(String(r.date).slice(8,10)+'/'+String(r.date).slice(5,7))}</td><td>${esc(r.descr||'—')}</td><td>${esc(r.cat)}</td><td class="v ${r.type==='out'?'neg':''}">${r.type==='out'?'−':'+'} ${brl(r.value)}</td><td class="x"><button data-fdel="${esc(r.id)}">${S.armed===r.id?'Confirmar':'Apagar'}</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">Nenhum lançamento neste mês. Use o formulário ao lado para registrar o primeiro.</p>'}</div>
+ </div>`;
+}
+function shiftMonth(d){let [y,m]=S.month.split('-').map(Number);m+=d;if(m<1){m=12;y--}if(m>12){m=1;y++}S.month=y+'-'+pad(m);render()}
+
+/* ---------- dialog ---------- */
+function setKind(k){S.kind=k;const K=byK[k];
+ $('kinds').innerHTML=KINDS.map(x=>`<button type="button" data-k="${x.k}" aria-pressed="${x.k===k}">${x.one}</button>`).join('');
+ $('f-meta-t').textContent=K.meta;$('f-body-t').textContent=K.body;$('rateRow').hidden=!K.rate;
+ $('f-img-t').textContent=k==='foto'?'Foto':'Imagem (opcional)';$('f-title').placeholder=k==='ideia'?'Um nome curto para a ideia':'';
+}
+function setRate(n){S.rating=n;$('rate').innerHTML=[1,2,3,4,5].map(i=>`<button type="button" data-r="${i}" class="${i<=n?'on':''}" aria-label="${i} de 5">★</button>`).join('')}
+function openDlg(kind,p){
+ if(!S.owner){location.hash='conta';return}
+ S.edit=p||null;$('pform').reset();setKind(p?.kind||kind||(byV[view()]?.k)||'foto');setRate(p?.rating||0);
+ $('dlgTitle').textContent=p?'Editar publicação':'Nova publicação';$('save').textContent=p?'Salvar':'Publicar';
+ $('f-title').value=p?.title||'';$('f-meta').value=p?.meta||'';$('f-date').value=p?.date||today();$('f-body').value=p?.body||'';$('fstatus').textContent='';
+ $('dlg').showModal();
+}
+async function shrink(file){
+ try{const bmp=await createImageBitmap(file);const sc=Math.min(1,2000/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.86));}catch(e){return file}
+}
+async function savePost(e){
+ e.preventDefault();const st=$('fstatus'),btn=$('save');
+ const file=$('f-img').files[0];
+ if(S.kind==='foto'&&!file&&!S.edit?.img){st.textContent='Escolha a foto para publicar.';return}
+ btn.disabled=true;
+ try{
+  let img=S.edit?.img||'';
+  if(file){st.textContent='Enviando imagem…';const blob=await shrink(file);const name=crypto.randomUUID()+'.jpg';
+   const {error}=await sb.storage.from('midia').upload(name,blob,{contentType:'image/jpeg',cacheControl:'31536000'});if(error)throw error;
+   if(S.edit?.img)sb.storage.from('midia').remove([S.edit.img]);img=name}
+  st.textContent='Salvando…';
+  const row={kind:S.kind,title:$('f-title').value.trim(),meta:$('f-meta').value.trim(),date:$('f-date').value,body:$('f-body').value.trim(),rating:byK[S.kind].rate?S.rating:0,img};
+  const {error}=S.edit?await sb.from('posts').update(row).eq('id',S.edit.id):await sb.from('posts').insert(row);
+  if(error)throw error;
+  $('dlg').close();location.hash=byK[S.kind].v;toast(S.edit?'Publicação atualizada.':'Publicado.');await loadPosts();
+ }catch(err){st.textContent='Não foi possível salvar: '+(err?.message||'erro desconhecido')}
+ finally{btn.disabled=false}
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.id==='newBtn'||t.dataset.new!==undefined){openDlg(t.dataset.new||null);return}
+ if(t.dataset.k){setKind(t.dataset.k);return}
+ if(t.dataset.r){setRate(+t.dataset.r===S.rating?0:+t.dataset.r);return}
+ if(t.id==='cancel'){$('dlg').close();return}
+ if(t.id==='logout'){await sb.auth.signOut();toast('Você saiu.');return}
+ if(t.id==='installBtn'){S.install?.prompt();const r=await S.install?.userChoice;S.install=null;render();if(r?.outcome==='accepted')toast('Acervo instalado.');return}
+ if(t.dataset.edit){openDlg(null,S.posts.find(p=>p.id===t.dataset.edit));return}
+ if(t.dataset.del||t.dataset.fdel){
+  const id=t.dataset.del||t.dataset.fdel;
+  if(S.armed!==id){S.armed=id;render();setTimeout(()=>{if(S.armed===id){S.armed=null;render()}},4000);return}
+  S.armed=null;
+  if(t.dataset.del){const p=S.posts.find(x=>x.id===id);const {error}=await sb.from('posts').delete().eq('id',id);if(error){toast('Não foi possível apagar.');return}if(p?.img)sb.storage.from('midia').remove([p.img]);toast('Publicação apagada.');loadPosts()}
+  else{const {error}=await sb.from('finances').delete().eq('id',id);if(error){toast('Não foi possível apagar.');return}S.fin=S.fin.filter(r=>r.id!==id);render()}
+  return;
+ }
+ if(t.dataset.ft){S.ftype=t.dataset.ft;render();return}
+ if(t.id==='mPrev')shiftMonth(-1);if(t.id==='mNext')shiftMonth(1);
+});
+document.addEventListener('submit',async e=>{
+ if(e.target.id==='pform')return savePost(e);
+ if(e.target.id==='authForm'){
+  e.preventDefault();const st=$('astatus'),btn=$('authBtn'),email=$('a-email').value.trim(),password=$('a-pass').value;btn.disabled=true;st.textContent='Aguarde…';
+  try{
+   if(!S.hasOwner){const {error}=await sb.auth.signUp({email,password});if(error)throw error}
+   const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;
+   toast('Bem-vindo de volta.');location.hash='inicio';
+  }catch(err){const m=String(err?.message||'');st.textContent=/Invalid login/i.test(m)?'E-mail ou senha incorretos.':/Cadastro fechado/i.test(m)?'O cadastro está fechado: este acervo já tem dono.':'Não foi possível entrar: '+m}
+  finally{btn.disabled=false}
+  return;
+ }
+ if(e.target.id!=='fform')return;e.preventDefault();
+ const v=parseFloat($('fv').value.replace(/\./g,'').replace(',','.'));
+ if(!(v>0)){$('fv').focus();return}
+ const r={type:S.ftype,value:Math.round(v*100)/100,date:$('fd').value,cat:$('fc').value,descr:$('fdesc').value.trim()};
+ S.month=r.date.slice(0,7);
+ const {data,error}=await sb.from('finances').insert(r).select().single();
+ if(error){toast('Não foi possível salvar o lançamento.');return}
+ S.fin.unshift({...data,value:Number(data.value)});S.fin.sort((a,b)=>b.date.localeCompare(a.date));render();toast('Lançamento salvo.');
+});
+addEventListener('hashchange',()=>{render();const h=location.hash.slice(1);if(h==='galeria'||h==='caminhos')return;scrollTo({top:0})});
+document.querySelector('.hero .go').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();$(a.getAttribute('href').slice(1))?.scrollIntoView({behavior:'smooth'})});
+addEventListener('beforeinstallprompt',e=>{S.install=e;if(view()==='conta')render()});
+addEventListener('online',loadPosts);
+addEventListener('appinstalled',()=>{S.install=null;toast('Acervo instalado.');if(view()==='conta')render()});
+
+/* ---------- boot ---------- */
+render();
+if(sb){
+ sb.auth.onAuthStateChange((_ev,session)=>{setTimeout(()=>refreshSession(session),0)});
+ sb.auth.getSession().then(({data})=>refreshSession(data.session));
+ loadPosts();
+}else{S.failed=true;render()}
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
