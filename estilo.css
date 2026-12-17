@@ -620,3 +620,45 @@ nav.subnav.fx-tabs a[aria-current=page]{background:#25344F;color:#FFFCEF}
  .fx-goals td:first-child{min-width:120px;max-width:140px}.fx-goals .btn-dot{width:30px;height:30px}.fx-goals th,.fx-goals td{padding:6px 3px}
 }
 @media(max-width:600px){.fx-ex li>.fx-x{justify-self:end}}
+
+/* ---------- Fotos como mural ---------- */
+.mural-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
+.mural-h b{font:800 clamp(26px,3vw,34px) Fraunces,Georgia,serif;color:#25344F}
+.mural-h span{font:400 14px Poppins,system-ui,sans-serif;color:var(--soft)}
+.mural{columns:4 230px;column-gap:26px;padding:34px clamp(16px,3vw,34px) 14px;border-radius:18px;
+ background:#c9a77a radial-gradient(#0000 0 1px,#5a3b2208 1px 3px) ,linear-gradient(135deg,#d4b48a,#bf9a6c);
+ background-size:6px 6px,auto;box-shadow:inset 0 0 0 10px #8a6440,inset 0 0 0 12px #6d4c30,inset 0 6px 30px #0000004d}
+.ph{break-inside:avoid;margin:0 0 30px;background:#FFFCEF;padding:10px 10px 12px;transform:rotate(var(--r));box-shadow:0 2px 3px #0000002e,0 12px 24px -12px #0000006b;position:relative;transition:transform .2s,box-shadow .2s}
+.ph::before{content:"";position:absolute;top:-9px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff9 0 2px,var(--pin) 3px);box-shadow:0 3px 4px #0006;z-index:2}
+.ph.tape::before{width:84px;height:24px;margin-left:-42px;top:-12px;border-radius:2px;background:#f3ead1c4;box-shadow:0 1px 2px #0002;transform:rotate(-3deg)}
+.ph:hover,.ph:focus-within{transform:rotate(0) scale(1.03);box-shadow:0 4px 8px #0003,0 22px 40px -14px #0008;z-index:3}
+.ph-open{display:block;width:100%;padding:0;border:0;background:#e9dcc0;cursor:zoom-in;position:relative}
+.ph-open img{display:block;width:100%;height:auto}
+.ph-blank{display:grid;place-items:center;aspect-ratio:4/3;color:#6F4D38}.ph-blank svg{width:40%}
+.ph-new{position:absolute;top:8px;right:8px;background:#A63D40;color:#fff;font:700 11px Figtree,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;padding:3px 9px;border-radius:999px}
+.ph figcaption{padding:10px 4px 0;display:grid;gap:2px}
+.ph figcaption b{font:600 16px Fraunces,Georgia,serif;color:#25344F;line-height:1.2}
+.ph figcaption span{font:400 12.5px Poppins,system-ui,sans-serif;color:#6F4D38}
+@media(max-width:600px){.mural{columns:2;column-gap:14px;padding:24px 12px 6px;box-shadow:inset 0 0 0 6px #8a6440,inset 0 4px 20px #0000004d}.ph{padding:6px 6px 8px;margin-bottom:22px}.ph figcaption b{font-size:13px}.ph figcaption span{font-size:11px}}
+/* foto ampliada */
+dialog.lb{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;outline:0;padding:0;background:#141b28f2;color:#FFFCEF}
+dialog.lb::backdrop{background:#000a}
+.lb-fig{height:100%;margin:0;display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:center}
+.lb-fig>img,.lb-fig>.ph-blank{max-width:100%;max-height:100dvh;justify-self:center;object-fit:contain;padding:24px 70px;box-sizing:border-box;max-height:100dvh}
+.lb-fig figcaption{align-self:stretch;background:#FFFCEF;color:#25344F;padding:70px 28px 28px;display:grid;align-content:start;gap:10px;overflow:auto}
+.lb-n{font:600 12px Figtree,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:#A63D40}
+.lb-fig h3{font:800 30px/1.1 Fraunces,Georgia,serif}
+.lb-m{font:400 14px Poppins,system-ui,sans-serif;color:#6F4D38}
+.lb-b{font:400 16px/1.6 Figtree,system-ui,sans-serif;white-space:pre-line}
+.lb-tools{display:flex;gap:8px;margin-top:10px}.lb-tools .btn{min-height:40px;padding:8px 16px;font-size:14px}
+.lb-x,.lb-nav{position:absolute;z-index:2;border:0;border-radius:50%;background:#ffffff1f;color:#fff;width:48px;height:48px;font:300 32px/1 Figtree,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center}
+.lb-x:hover,.lb-nav:hover{background:#ffffff3d}
+.lb-x{top:14px;right:354px}
+.lb-nav{top:50%;margin-top:-24px}.lb-nav.l{left:14px}.lb-nav.r{right:354px}
+@media(max-width:900px){
+ .lb-fig{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;align-items:center}
+ .lb-fig>img,.lb-fig>.ph-blank{padding:60px 10px 10px;max-height:70dvh}
+ .lb-fig figcaption{padding:18px 20px 24px;max-height:30dvh}
+ .lb-fig h3{font-size:22px}
+ .lb-x{right:12px;top:10px}.lb-nav{top:35%}.lb-nav.r{right:8px}.lb-nav.l{left:8px}.lb-nav{width:42px;height:42px;background:#0006}
+}

@@ -122,6 +122,31 @@ function bookshelf(list){
  <p class="note shelf-hint">${list.length} ${list.length===1?'livro':'livros'} na estante. Toque numa lombada para tirar o livro e ver a capa.</p>
  ${detail(sel,'Na mão')}`;
 }
+function photoWall(list){
+ const pins=['#A63D40','#2F7FA8','#C77D22','#3E7C59','#25344F'];
+ const it=(p,i)=>{const h=hashN(p.id||p.title),img=imgUrl(p.img),rot=((h%7)-3)*.7,tape=h%3===0;
+  return`<figure class="ph${tape?' tape':''}" style="--r:${rot}deg;--pin:${pins[(h>>3)%pins.length]}">
+   <button class="ph-open" data-photo="${esc(p.id)}" aria-label="Abrir a foto ${esc(p.title)}">${img?`<img src="${img}" alt="${esc(p.title)}" loading="lazy">`:`<span class="ph-blank">${icon('foto')}</span>`}${i===0?'<span class="ph-new">nova</span>':''}</button>
+   <figcaption><b>${esc(p.title)}</b><span>${[p.meta,fmtDate(p.date)].filter(Boolean).map(esc).join(' · ')}</span></figcaption></figure>`};
+ return`<div class="mural-h"><b>Mural</b><span>${list.length} ${list.length===1?'foto':'fotos'} · toque numa foto para abrir</span></div>
+ <div class="mural">${list.map(it).join('')}</div>`;
+}
+/* foto ampliada */
+function photoBox(id){
+ const list=S.posts.filter(p=>p.kind==='foto'),i=list.findIndex(p=>p.id===id),p=list[i];if(!p)return;
+ let d=$('lb');if(!d){d=document.createElement('dialog');d.id='lb';d.className='lb';document.body.appendChild(d);
+  d.addEventListener('click',e=>{if(e.target===d)d.close()});
+  d.addEventListener('keydown',e=>{if(e.key==='ArrowRight')d.querySelector('[data-lbgo="1"]')?.click();if(e.key==='ArrowLeft')d.querySelector('[data-lbgo="-1"]')?.click()});
+  let x0=null;d.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});d.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50)d.querySelector(`[data-lbgo="${dx<0?1:-1}"]`)?.click()})}
+ const img=imgUrl(p.img),prev=list[i-1],next=list[i+1];
+ d.innerHTML=`<button class="lb-x" data-lbclose aria-label="Fechar">×</button>
+  ${prev?`<button class="lb-nav l" data-lbgo="-1" data-photo="${esc(prev.id)}" aria-label="Foto anterior">‹</button>`:''}
+  ${next?`<button class="lb-nav r" data-lbgo="1" data-photo="${esc(next.id)}" aria-label="Próxima foto">›</button>`:''}
+  <figure class="lb-fig">${img?`<img src="${img}" alt="${esc(p.title)}">`:`<span class="ph-blank">${icon('foto')}</span>`}
+   <figcaption><span class="lb-n">${i+1} de ${list.length}</span><h3>${esc(p.title)}</h3><p class="lb-m">${[p.meta,fmtDate(p.date)].filter(Boolean).map(esc).join(' · ')}</p>${p.body?`<p class="lb-b">${esc(p.body)}</p>`:''}
+   ${S.owner?`<div class="lb-tools"><button class="btn" data-lbedit="${esc(p.id)}">Editar</button><button class="btn" data-del="${esc(p.id)}">${S.armed===p.id?'Confirmar exclusão':'Apagar'}</button></div>`:''}</figcaption></figure>`;
+ if(!d.open)d.showModal();
+}
 function postersWall(list){
  const sel=pickOf('filme',list);
  const card=(p,i)=>{const img=imgUrl(p.img),c=POSTER[hashN(p.id||p.title)%POSTER.length];
@@ -151,7 +176,7 @@ function render(){
   return;
  }
  const k=byV[v],list=S.posts.filter(p=>p.kind===k.k);
- el.innerHTML=`<section class="band" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">${head(k.name,k.intro,S.owner?`<button class="btn hot" data-new="${k.k}">Nova: ${k.one.toLowerCase()}</button>`:`<span class="side">${list.length} ${list.length===1?'publicação':'publicações'}</span>`)}${loadingNote()}${list.length?(k.k==='livro'?bookshelf(list):k.k==='filme'?postersWall(list):feat(list[0])+(list.length>1?`<div class="grid">${list.slice(1).map(card).join('')}</div>`:'')):S.loaded?empty('Nada em '+k.name.toLowerCase()+' ainda',k.intro,k.k):''}</div></section>`;
+ el.innerHTML=`<section class="band" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">${head(k.name,k.intro,S.owner?`<button class="btn hot" data-new="${k.k}">Nova: ${k.one.toLowerCase()}</button>`:`<span class="side">${list.length} ${list.length===1?'publicação':'publicações'}</span>`)}${loadingNote()}${list.length?(k.k==='livro'?bookshelf(list):k.k==='filme'?postersWall(list):k.k==='foto'?photoWall(list):feat(list[0])+(list.length>1?`<div class="grid">${list.slice(1).map(card).join('')}</div>`:'')):S.loaded?empty('Nada em '+k.name.toLowerCase()+' ainda',k.intro,k.k):''}</div></section>`;
 }
 
 /* ---------- account ---------- */
@@ -647,6 +672,9 @@ document.addEventListener('click',async e=>{
  if(t.dataset.lk!==undefined){chooseLookup(+t.dataset.lk);return}
  if(t.id==='lk-go'){runLookup();return}
  if(t.id==='lk-clear'){S.cover=null;S.coverChanged=true;showPick();$('lk-st').textContent='Capa retirada.';return}
+ if(t.dataset.photo){photoBox(t.dataset.photo);return}
+ if(t.dataset.lbclose!==undefined){$('lb').close();return}
+ if(t.dataset.lbedit){$('lb').close();openDlg(null,S.posts.find(p=>p.id===t.dataset.lbedit));return}
  if(t.dataset.pick){S.pick[t.dataset.pk]=t.dataset.pick;render();$('detail')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'});return}
  if(t.id==='newBtn'||t.dataset.new!==undefined){openDlg(t.dataset.new||null);return}
  if(t.dataset.k){setKind(t.dataset.k);return}
@@ -657,8 +685,9 @@ document.addEventListener('click',async e=>{
  if(t.dataset.edit){openDlg(null,S.posts.find(p=>p.id===t.dataset.edit));return}
  if(t.dataset.del||t.dataset.fdel){
   const id=t.dataset.del||t.dataset.fdel;
-  if(S.armed!==id){S.armed=id;render();setTimeout(()=>{if(S.armed===id){S.armed=null;render()}},4000);return}
-  S.armed=null;
+  const lbOpen=()=>$('lb')?.open&&t.dataset.del;
+  if(S.armed!==id){S.armed=id;render();if(lbOpen())photoBox(id);setTimeout(()=>{if(S.armed===id){S.armed=null;render();if(lbOpen())photoBox(id)}},4000);return}
+  S.armed=null;if(lbOpen())$('lb').close();
   if(t.dataset.del){const p=S.posts.find(x=>x.id===id);const {error}=await sb.from('posts').delete().eq('id',id);if(error){toast('Não foi possível apagar.');return}if(isStored(p?.img))sb.storage.from('midia').remove([p.img]);toast('Publicação apagada.');loadPosts()}
   else{const {error}=await sb.from('finances').delete().eq('id',id);if(error){toast('Não foi possível apagar.');return}S.fin=S.fin.filter(r=>r.id!==id);render()}
   return;
