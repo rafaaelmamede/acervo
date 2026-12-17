@@ -662,3 +662,11 @@ dialog.lb::backdrop{background:#000a}
  .lb-fig h3{font-size:22px}
  .lb-x{right:12px;top:10px}.lb-nav{top:35%}.lb-nav.r{right:8px}.lb-nav.l{left:8px}.lb-nav{width:42px;height:42px;background:#0006}
 }
+
+/* ---------- estante: lombadas iguais e encostadas ---------- */
+.bookcase{grid-template-columns:repeat(auto-fill,42px);justify-content:start;column-gap:0;padding:0 22px}
+.spine{--h:196px!important;--w:42px!important;width:42px;height:196px;justify-self:stretch;border-radius:2px 2px 1px 1px;
+ box-shadow:inset 1px 0 0 #ffffff26,inset -1px 0 0 #0000004d,inset 0 -3px 0 #0003}
+.spine .sp-t{max-height:150px}
+.bookend{margin-left:2px}
+@media(max-width:600px){.bookcase{grid-template-columns:repeat(auto-fill,38px);padding:0 10px}.spine{--h:172px!important;width:38px;height:172px}.spine .sp-t{max-height:128px;font-size:11.5px}}
