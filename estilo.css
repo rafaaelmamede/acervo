@@ -530,3 +530,18 @@ footer .status{color:#D5B893!important}
 .fx-quick label{align-self:end}
 @media(max-width:1100px){.fx-quick .fx-seg{width:auto}}
 .fx-quick input,.fx-quick select{height:46px;box-sizing:border-box}
+
+/* ---------- Poppins no lugar da Fraunces itálica (rótulos, notas e anotações) ---------- */
+.title p,.title .side,.tile .count,.note,.fig span,label,th,.status,.card.feito .date,.meta,.cal-h,.cartaz-h span,.pp-blank i,.poster .pm,.tile p em,.fo-blank i,.lk-res i,.shelf-hint,.lookup>label{
+ font-family:Poppins,system-ui,sans-serif;font-style:normal;font-variation-settings:normal;letter-spacing:0}
+label,th,.fig span,.cal-h{font-weight:500}
+label{font-size:14px}
+.note,.status,.meta,.title p,.title .side,.poster .pm,.lk-res i,.shelf-hint{font-weight:400}
+.note,.status{font-size:15px}
+.title p{font-size:16px}
+.meta{font-size:14px}
+.card.feito .date{font-weight:600;font-size:16px}
+.tile .count{font-size:12px;font-weight:500}
+.tile p em{font-weight:600;opacity:.9}
+.poster .pm{font-size:13px}
+.cartaz-h span{font-size:14px}
