@@ -932,7 +932,8 @@ const CRIAS=[{img:'gnomo',modo:'baixo',w:[92,120]},{img:'tomate',modo:'lado',w:[
 let criaT=null;
 function criaClear(){clearTimeout(criaT);document.querySelectorAll('.cria').forEach(c=>c.remove())}
 function criaSpawn(f){
- if(document.hidden||$('dlg')?.open||$('lb')?.open)return;
+ if(document.hidden||$('dlg')?.open||$('lb')?.open){criaNext(5000);return}
+ if(document.querySelector('.cria')){criaNext(4000);return}
  const c=CRIAS.find(x=>x.img===f)||CRIAS[Math.floor(Math.random()*CRIAS.length)],reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const el=document.createElement('div');el.className='cria cria-'+c.modo;el.setAttribute('aria-hidden','true');
  const w=Math.round(c.w[0]+Math.random()*(c.w[1]-c.w[0]))*(innerWidth<600?.8:1);el.style.setProperty('--w',w+'px');
@@ -945,14 +946,17 @@ function criaSpawn(f){
   const from=ltr?`calc(-1 * var(--w) - 20px)`:`calc(100vw + 20px)`,to=ltr?`calc(100vw + 20px)`:`calc(-1 * var(--w) - 20px)`;
   enter=[{left:from},{left:to}]}
  document.body.appendChild(el);
+ new MutationObserver((_,o)=>{if(!el.isConnected){o.disconnect();criaNext(5000+Math.random()*5000)}}).observe(document.body,{childList:true});
  const bye=()=>{if(!el.isConnected)return;if(!exit||reduce){el.remove();return}el.querySelector('img').getAnimations().forEach(a=>a.cancel());el.animate(exit,{duration:500,easing:'ease-in',fill:'forwards'}).finished.then(()=>el.remove())};
  el.addEventListener('click',()=>{el.classList.add('pulo');setTimeout(bye,350)});
  if(reduce){setTimeout(()=>el.remove(),6000);el.style.transform=enter[enter.length-1].transform||'';if(c.modo==='anda')el.style.left='70%';return}
- if(c.modo==='anda'){el.animate(enter,{duration:9000+Math.random()*3000,easing:'linear',fill:'forwards'}).finished.then(()=>el.remove()).catch(()=>{});return}
+ if(c.modo==='anda'){el.animate(enter,{duration:7000+Math.random()*2000,easing:'linear',fill:'forwards'}).finished.then(()=>el.remove()).catch(()=>{});return}
  el.animate(enter,{duration:900,easing:'cubic-bezier(.3,.7,.3,1.2)',fill:'forwards'});
  setTimeout(bye,900+stay);
 }
-function criaSchedule(){criaClear();const f=new URLSearchParams(location.search).get('cria');if(f||Math.random()<.6)criaT=setTimeout(()=>criaSpawn(f),f?600:2000+Math.random()*7000)}
+/* toda troca de página traz uma criatura em 1–3 s; enquanto a pessoa fica na página, volta outra a cada 5–10 s depois que a anterior sai */
+function criaNext(ms){clearTimeout(criaT);criaT=setTimeout(()=>{criaSpawn(new URLSearchParams(location.search).get('cria'))},ms)}
+function criaSchedule(){criaClear();criaNext(1000+Math.random()*2000)}
 addEventListener('hashchange',criaSchedule);
 
 /* ---------- boot ---------- */
