@@ -7,11 +7,11 @@
  * - Banco, login e demais APIs do Supabase: passam direto pela rede.
  * Ao mudar a lista de arquivos, ou ao trocar o ?v= de app.js/estilo.css, troque VERSAO.
  */
-const VERSAO = 'acervo-v19';
+const VERSAO = 'acervo-v20';
 const ARQUIVOS = [
   './',
-  './estilo.css?v=19',
-  './app.js?v=19',
+  './estilo.css?v=20',
+  './app.js?v=20',
   './vendor/supabase.js',
   './manifest.json',
   './icons/icon-192.png',
@@ -81,4 +81,14 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(salvaEAtualiza(req));
   }
   // Todo o resto (banco e login do Supabase) segue direto pela rede.
+});
+
+// Toque num aviso: abre (ou traz para a frente) o Acervo na página do aviso.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+    for (const c of cs) { if ('focus' in c) { c.navigate(url).catch(() => {}); return c.focus(); } }
+    return self.clients.openWindow(url);
+  }));
 });

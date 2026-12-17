@@ -56,7 +56,7 @@ async function loadOwner(){
 async function loadFin(){
  if(!S.owner)return;
  const {data,error}=await sb.from('finances').select('*').order('date',{ascending:false}).order('created_at',{ascending:false});
- if(!error){S.fin=data.map(r=>({...r,value:Number(r.value)}));if(view()==='financas')render()}
+ if(!error){S.fin=data.map(r=>({...r,value:Number(r.value)}));if(view()==='financas')render();updBell()}
 }
 async function refreshSession(session){
  S.user=session?.user||null;await loadOwner();if(S.owner){loadFin();loadRotina()}else{S.fin=[];S.rotLoaded=false}render();
@@ -67,7 +67,7 @@ function view(){const h=location.hash.slice(1);if(h==='financas')return S.owner?
 function nav(){
  const v=view(),items=[['inicio','Início'],...KINDS.map(k=>[k.v,k.name])];if(S.owner)items.push(['rotina','Rotina'],['financas','Finanças']);items.push(['conta',S.user?'Conta':'Entrar']);
  $('nav').innerHTML=items.map(([h,t])=>`<a href="#${h}"${h===v||(h==='rotina'&&ROT.includes(v))?' aria-current="page"':''}>${t}</a>`).join('');
- $('newBtn').hidden=!S.owner;
+ $('newBtn').hidden=!S.owner;if(typeof updBell==='function')queueMicrotask(updBell);
  const tabs=[['inicio','Início','i-home'],['colecoes','Coleções','i-grid']];
  if(S.owner)tabs.push(['+','Publicar','']);
  if(S.owner)tabs.push(['rotina','Rotina','i-cal'],['financas','Finanças','i-coin']);
@@ -122,18 +122,19 @@ function bookshelf(list){
  <p class="note shelf-hint">${list.length} ${list.length===1?'livro':'livros'} na estante. Toque numa lombada para tirar o livro e ver a capa.</p>
  ${detail(sel,'Na mão')}`;
 }
-function photoWall(list){
+function photoWall(all){
+ const a=curAlbum(),list=photoList();
  const pins=['#A63D40','#2F7FA8','#C77D22','#3E7C59','#25344F'];
  const it=(p,i)=>{const h=hashN(p.id||p.title),img=imgUrl(p.img),rot=((h%7)-3)*.7,tape=h%3===0;
   return`<figure class="ph${tape?' tape':''}" style="--r:${rot}deg;--pin:${pins[(h>>3)%pins.length]}">
    <button class="ph-open" data-photo="${esc(p.id)}" aria-label="Abrir a foto ${esc(p.title)}">${img?`<img src="${img}" alt="${esc(p.title)}" loading="lazy">`:`<span class="ph-blank">${icon('foto')}</span>`}${i===0?'<span class="ph-new">nova</span>':''}</button>
    <figcaption><b>${esc(p.title)}</b><span>${[p.meta,fmtDate(p.date)].filter(Boolean).map(esc).join(' · ')}</span></figcaption></figure>`};
- return`<div class="mural-h"><b>Mural</b><span>${list.length} ${list.length===1?'foto':'fotos'} · toque numa foto para abrir</span></div>
- <div class="mural">${list.map(it).join('')}</div>`;
+ return`${albumShelf(all)}${albumHead(a)}<div class="mural-h"><b>${a?esc(a.name):'Mural'}</b><span>${list.length} ${list.length===1?'foto':'fotos'}${list.length?' · toque numa foto para abrir':''}</span></div>
+ ${list.length?`<div class="mural">${list.map(it).join('')}</div>`:`<div class="mural mural-vazio"><p>${a?'Este álbum ainda está vazio.'+(S.owner?' Use "Adicionar foto" ou edite uma foto do mural e escolha este álbum.':''):'Nenhuma foto ainda.'}</p></div>`}`;
 }
 /* foto ampliada */
 function photoBox(id){
- const list=S.posts.filter(p=>p.kind==='foto'),i=list.findIndex(p=>p.id===id),p=list[i];if(!p)return;
+ let list=photoList();if(!list.some(p=>p.id===id))list=S.posts.filter(p=>p.kind==='foto');const i=list.findIndex(p=>p.id===id),p=list[i];if(!p)return;
  let d=$('lb');if(!d){d=document.createElement('dialog');d.id='lb';d.className='lb';document.body.appendChild(d);
   d.addEventListener('click',e=>{if(e.target===d)d.close()});
   d.addEventListener('keydown',e=>{if(e.key==='ArrowRight')d.querySelector('[data-lbgo="1"]')?.click();if(e.key==='ArrowLeft')d.querySelector('[data-lbgo="-1"]')?.click()});
@@ -143,7 +144,7 @@ function photoBox(id){
   ${prev?`<button class="lb-nav l" data-lbgo="-1" data-photo="${esc(prev.id)}" aria-label="Foto anterior">‹</button>`:''}
   ${next?`<button class="lb-nav r" data-lbgo="1" data-photo="${esc(next.id)}" aria-label="Próxima foto">›</button>`:''}
   <figure class="lb-fig">${img?`<img src="${img}" alt="${esc(p.title)}">`:`<span class="ph-blank">${icon('foto')}</span>`}
-   <figcaption><span class="lb-n">${i+1} de ${list.length}</span><h3>${esc(p.title)}</h3><p class="lb-m">${[p.meta,fmtDate(p.date)].filter(Boolean).map(esc).join(' · ')}</p>${p.body?`<p class="lb-b">${esc(p.body)}</p>`:''}
+   <figcaption><span class="lb-n">${i+1} de ${list.length}</span><h3>${esc(p.title)}</h3><p class="lb-m">${[p.meta,fmtDate(p.date)].filter(Boolean).map(esc).join(' · ')}</p>${(al=>al?`<p class="lb-al">Álbum: <b>${esc(al.name)}</b></p>`:'')(S.albums.find(x=>x.id===p.album_id))}${p.body?`<p class="lb-b">${esc(p.body)}</p>`:''}
    ${S.owner?`<div class="lb-tools"><button class="btn" data-lbedit="${esc(p.id)}">Editar</button><button class="btn" data-del="${esc(p.id)}">${S.armed===p.id?'Confirmar exclusão':'Apagar'}</button></div>`:''}</figcaption></figure>`;
  if(!d.open)d.showModal();
 }
@@ -306,6 +307,7 @@ async function loadRotina(){
  if(g.error||s.error||m.error||c.error||e.error){toast('Não foi possível carregar a rotina.');return}
  S.gym=g.data;S.sessions=s.data;S.goals=m.data;S.checks=c.data;S.events=e.data;S.rotLoaded=true;
  if(ROT.includes(view()))render();
+ updBell();
 }
 function rotNav(v){return`<nav class="subnav fx-tabs" aria-label="Rotina">${[['academia','Academia'],['metas','Metas diárias'],['agenda','Agenda']].map(([h,t])=>`<a href="#${h}"${h===v?' aria-current="page"':''}>${t}</a>`).join('')}</nav>`}
 const ROT_INFO={academia:['Academia','Ficha de cada treino, séries do dia e meta da semana.'],metas:['Metas diárias','O que você quer fazer todo dia. Toque no círculo para marcar.'],agenda:['Agenda','Compromissos do mês, com os treinos e as metas de cada dia.']};
@@ -629,7 +631,7 @@ function setKind(k){S.kind=k;const K=byK[k];
  $('kinds').innerHTML=KINDS.map(x=>`<button type="button" data-k="${x.k}" aria-pressed="${x.k===k}">${x.one}</button>`).join('');
  $('f-meta-t').textContent=K.meta;$('f-body-t').textContent=K.body;$('rateRow').hidden=!K.rate;
  $('f-img-t').textContent=k==='foto'?'Foto':k==='livro'||k==='filme'?'Ou envie a sua própria imagem (opcional)':'Imagem (opcional)';
- const lk=k==='livro'||k==='filme';$('lookup').hidden=!lk;if(lk){$('lk-t').textContent=k==='livro'?'Pesquisar livro':'Pesquisar filme';$('lk-q').placeholder=k==='livro'?'Comece a digitar o título ou o autor':'Comece a digitar o título do filme';$('lk-res').innerHTML='';$('lk-st').textContent=''}$('f-title').placeholder=k==='ideia'?'Um nome curto para a ideia':'';
+ $('albumRow').hidden=k!=='foto';const lk=k==='livro'||k==='filme';$('lookup').hidden=!lk;if(lk){$('lk-t').textContent=k==='livro'?'Pesquisar livro':'Pesquisar filme';$('lk-q').placeholder=k==='livro'?'Comece a digitar o título ou o autor':'Comece a digitar o título do filme';$('lk-res').innerHTML='';$('lk-st').textContent=''}$('f-title').placeholder=k==='ideia'?'Um nome curto para a ideia':'';
 }
 function setRate(n){S.rating=n;$('rate').innerHTML=[1,2,3,4,5].map(i=>`<button type="button" data-r="${i}" class="${i<=n?'on':''}" aria-label="${i} de 5">★</button>`).join('')}
 function openDlg(kind,p){
@@ -637,6 +639,7 @@ function openDlg(kind,p){
  S.edit=p||null;$('pform').reset();S.cover=p&&COVER_URL.test(p.img||'')?p.img:null;S.coverChanged=false;S.lk=[];setKind(p?.kind||kind||(byV[view()]?.k)||'foto');setRate(p?.rating||0);
  $('dlgTitle').textContent=p?'Editar publicação':'Nova publicação';$('save').textContent=p?'Salvar':'Publicar';
  $('f-title').value=clean(p?.title);$('f-meta').value=clean(p?.meta);$('f-date').value=p?.date||today();$('f-body').value=p?.body||'';$('fstatus').textContent='';
+ fillAlbums(p?p.album_id:(view()==='fotos'?S.album:''));
  showPick();if(!p)$('lk-pick').hidden=true;
  $('dlg').showModal();
 }
@@ -657,10 +660,11 @@ async function savePost(e){
    if(isStored(S.edit?.img))sb.storage.from('midia').remove([S.edit.img]);img=name}
   else if(S.coverChanged){if(isStored(img))sb.storage.from('midia').remove([img]);img=S.cover||''}
   st.textContent='Salvando…';
-  const row={kind:S.kind,title:clean($('f-title').value).trim(),meta:clean($('f-meta').value).trim(),date:$('f-date').value,body:$('f-body').value.trim(),rating:byK[S.kind].rate?S.rating:0,img};
+  const album_id=await albumForPost();
+  const row={album_id,kind:S.kind,title:clean($('f-title').value).trim(),meta:clean($('f-meta').value).trim(),date:$('f-date').value,body:$('f-body').value.trim(),rating:byK[S.kind].rate?S.rating:0,img};
   const {error}=S.edit?await sb.from('posts').update(row).eq('id',S.edit.id):await sb.from('posts').insert(row);
   if(error)throw error;
-  $('dlg').close();S.pick[S.kind]=S.edit?S.edit.id:null;location.hash=byK[S.kind].v;toast(S.edit?'Publicação atualizada.':'Publicado.');await loadPosts();
+  $('dlg').close();S.pick[S.kind]=S.edit?S.edit.id:null;location.hash=byK[S.kind].v;toast(S.edit?'Publicação atualizada.':'Publicado.');if(S.kind==='foto'&&album_id){S.album=album_id;LS('album',album_id);loadAlbums()}await loadPosts();
  }catch(err){st.textContent='Não foi possível salvar: '+(err?.message||'erro desconhecido')}
  finally{btn.disabled=false}
 }
@@ -727,12 +731,139 @@ addEventListener('beforeinstallprompt',e=>{S.install=e;if(view()==='conta')rende
 addEventListener('online',loadPosts);
 addEventListener('appinstalled',()=>{S.install=null;toast('Acervo instalado.');if(view()==='conta')render()});
 
+
+/* ---------- álbuns de fotos ---------- */
+S.albums=[];S.albLoaded=false;S.album=LS('album')||'';
+async function loadAlbums(){if(!sb)return;const {data,error}=await sb.from('albums').select('*').order('created_at',{ascending:false});if(!error){S.albums=data;S.albLoaded=true;if(view()==='fotos')render()}}
+function curAlbum(){const a=S.albums.find(x=>x.id===S.album);if(S.album&&!a&&S.albLoaded){S.album='';LS('album','')}return a}
+function photoList(){const a=curAlbum(),all=S.posts.filter(p=>p.kind==='foto');return a?all.filter(p=>p.album_id===a.id):all}
+function albumShelf(all){
+ const stack=ps=>{const im=ps.map(p=>imgUrl(p.img)).filter(Boolean).slice(0,3);return`<span class="alb-stack">${im.length?im.map((s,i)=>`<img src="${s}" alt="" loading="lazy" style="--i:${i}">`).reverse().join(''):`<span class="alb-empty">${icon('foto')}</span>`}</span>`};
+ const card=(id,name,ps,extra='')=>`<button class="alb${(S.album||'')===id?' on':''}" data-alb="${esc(id)}" aria-pressed="${(S.album||'')===id}">${stack(ps)}<b>${esc(name)}</b><span>${ps.length} ${ps.length===1?'foto':'fotos'}${extra}</span></button>`;
+ return`<div class="albums" role="group" aria-label="Álbuns">${card('','Todas as fotos',all)}${S.albums.map(a=>card(a.id,a.name,all.filter(p=>p.album_id===a.id))).join('')}${S.owner?`<button class="alb alb-new" data-albnew><span class="alb-stack"><span class="alb-plus">+</span></span><b>Novo álbum</b><span>agrupe suas fotos</span></button>`:''}</div>`;
+}
+function albumHead(a,n){
+ if(!a)return'';
+ return`<div class="alb-head"><div><span class="alb-k">Álbum</span><h3>${esc(a.name)}</h3>${a.about?`<p>${esc(a.about)}</p>`:''}</div>
+  ${S.owner?`<div class="alb-tools"><button class="btn hot" data-new="foto">Adicionar foto</button><button class="btn" data-albedit="${esc(a.id)}">Editar álbum</button><button class="btn" data-albdel="${esc(a.id)}">${S.armed===a.id?'Confirmar (as fotos ficam)':'Apagar álbum'}</button></div>`:''}</div>`;
+}
+function albumDlg(a){
+ let d=$('adlg');if(!d){d=document.createElement('dialog');d.id='adlg';document.body.appendChild(d)}
+ d.innerHTML=`<form id="aform"><h3>${a?'Editar álbum':'Novo álbum'}</h3>
+  <label>Nome<input id="a-name" required maxlength="80" value="${esc(a?.name||'')}" placeholder="Ex.: Viagem a Barreirinhas"></label>
+  <label>Descrição (opcional)<textarea id="a-about" maxlength="400" rows="3">${esc(a?.about||'')}</textarea></label>
+  <p class="status" id="a-st"></p>
+  <div class="act"><button type="button" class="btn" data-aclose>Cancelar</button><button class="btn hot">${a?'Salvar':'Criar álbum'}</button></div></form>`;
+ d.dataset.id=a?.id||'';d.showModal();$('a-name').focus();
+}
+async function saveAlbum(e){
+ e.preventDefault();const d=$('adlg'),id=d.dataset.id,btn=e.target.querySelector('button:not([type=button])');btn.disabled=true;
+ const row={name:clean($('a-name').value).trim(),about:$('a-about').value.trim()};
+ const {data,error}=id?await sb.from('albums').update(row).eq('id',id).select().single():await sb.from('albums').insert(row).select().single();
+ if(error){$('a-st').textContent='Não foi possível salvar.';btn.disabled=false;return}
+ d.close();S.album=data.id;LS('album',S.album);toast(id?'Álbum atualizado.':'Álbum criado. Agora adicione fotos a ele.');location.hash='fotos';await loadAlbums();render();
+}
+function fillAlbums(sel){
+ $('f-album').innerHTML=`<option value="">Sem álbum</option>${S.albums.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}<option value="__new">+ Criar novo álbum…</option>`;
+ $('f-album').value=sel&&S.albums.some(a=>a.id===sel)?sel:'';$('f-album-new-l').hidden=true;
+}
+async function albumForPost(){
+ if(S.kind!=='foto')return null;
+ const v=$('f-album').value;if(v!=='__new')return v||null;
+ const name=clean($('f-album-new').value).trim();if(!name)return null;
+ const {data,error}=await sb.from('albums').insert({name}).select().single();if(error)throw error;S.albums.unshift(data);return data.id;
+}
+document.addEventListener('change',e=>{if(e.target.id==='f-album'){const n=e.target.value==='__new';$('f-album-new-l').hidden=!n;if(n)$('f-album-new').focus()}});
+document.addEventListener('submit',e=>{if(e.target.id==='aform')saveAlbum(e)});
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.alb!==undefined){S.album=t.dataset.alb;LS('album',S.album);render();return}
+ if(t.dataset.albnew!==undefined){albumDlg();return}
+ if(t.dataset.aclose!==undefined){$('adlg').close();return}
+ if(t.dataset.albedit){albumDlg(S.albums.find(a=>a.id===t.dataset.albedit));return}
+ if(t.dataset.albdel){const id=t.dataset.albdel;
+  if(S.armed!==id){S.armed=id;render();setTimeout(()=>{if(S.armed===id){S.armed=null;render()}},4000);return}
+  S.armed=null;const {error}=await sb.from('albums').delete().eq('id',id);if(error){toast('Não foi possível apagar o álbum.');return}
+  S.album='';LS('album','');toast('Álbum apagado. As fotos continuam no mural.');await loadAlbums();loadPosts();return}
+});
+
+/* ---------- notificações ---------- */
+const NREAD=()=>new Set(LS('nread')||[]);
+function notes(){
+ if(!S.owner)return[];
+ const t=today(),tm=addDays(t,1),out=[],now=new Date(),hm=pad(now.getHours())+':'+pad(now.getMinutes());
+ if(S.rotLoaded){
+  const ev=S.events.filter(e=>!e.done).sort((a,b)=>(a.date+(a.time||'99')).localeCompare(b.date+(b.time||'99')));
+  ev.filter(e=>e.date<t&&e.date>=addDays(t,-7)).forEach(e=>out.push({id:'late-'+e.id,k:'late',t:'Compromisso atrasado',b:`${e.title} · ${fmtDate(e.date)}${e.time?' às '+e.time:''}`,go:'agenda',day:e.date}));
+  ev.filter(e=>e.date===t).forEach(e=>out.push({id:'today-'+e.id,k:'ev',t:e.time&&e.time<=hm?'Agora há pouco':'Hoje'+(e.time?' às '+e.time:''),b:e.title+(e.notes?' · '+e.notes:''),go:'agenda',day:t,time:e.time,ev:e}));
+  ev.filter(e=>e.date===tm).forEach(e=>out.push({id:'tom-'+e.id,k:'ev2',t:'Amanhã'+(e.time?' às '+e.time:''),b:e.title,go:'agenda',day:tm}));
+  const G=S.goals.length,done=S.goals.filter(g=>checked(g.id,t)).length;
+  if(G&&done<G)out.push({id:'goals-'+t,k:'goal',t:`Metas de hoje: ${done} de ${G}`,b:`Faltam ${G-done}: ${S.goals.filter(g=>!checked(g.id,t)).map(g=>g.name).slice(0,3).join(', ')}${G-done>3?'…':''}`,go:'metas'});
+  const ini=weekStart(t),nW=new Set(S.sessions.filter(x=>x.date>=ini).map(x=>x.date)).size,left=S.weekGoal-nW,daysLeft=7-Math.round((parseD(t)-parseD(ini))/864e5);
+  if(left>0&&daysLeft<=left+1)out.push({id:'gym-'+ini+'-'+nW,k:'gym',t:left===1?'Falta 1 treino na semana':`Faltam ${left} treinos na semana`,b:`${nW} de ${S.weekGoal} feitos · ${daysLeft} ${daysLeft===1?'dia restante':'dias restantes'}`,go:'academia'});
+ }
+ if(S.fin.length){const ym=t.slice(0,7),{inc:i,out:o}=monthSum(ym);
+  if(o>i&&o>0)out.push({id:'fin-'+ym+'-'+Math.round(o),k:'fin',t:'Saídas acima das entradas',b:`${MONTHS[Number(ym.slice(5))-1]}: ${brl(o)} de saídas para ${brl(i)} de entradas`,go:'financas'})}
+ return out;
+}
+const N_STYLE={late:['#A63D40','!'],ev:['#25344F','i-cal'],ev2:['#2F7FA8','i-cal'],goal:['#3E7C59','✓'],gym:['#C77D22','i-gym'],fin:['#A63D40','i-coin']};
+const nIc=k=>{const [c,g]=N_STYLE[k];return`<span class="n-ic" style="background:${c}" aria-hidden="true">${g.startsWith('i-')?`<svg><use href="#${g}"/></svg>`:g}</span>`};
+function updBell(){
+ const b=$('bell');if(!b)return;b.hidden=!S.owner;if(!S.owner){$('npanel').hidden=true;return}
+ const rd=NREAD(),n=notes().filter(x=>!rd.has(x.id)).length;
+ b.querySelector('.n-badge').textContent=n>9?'9+':n;b.classList.toggle('has',n>0);b.setAttribute('aria-label',n?`Notificações, ${n} novas`:'Notificações');
+ try{n?navigator.setAppBadge?.(n):navigator.clearAppBadge?.()}catch(e){}
+ if(!$('npanel').hidden)drawPanel();
+ devicePush();
+}
+function drawPanel(){
+ const rd=NREAD(),list=notes(),P=$('npanel');
+ const perm='Notification' in window?Notification.permission:'none',on=perm==='granted'&&LS('npush')!==false;
+ P.innerHTML=`<div class="n-head"><b>Notificações</b>${list.some(x=>!rd.has(x.id))?'<button class="mini" data-nall>Marcar como lidas</button>':''}</div>
+  ${list.length?`<ul class="n-list">${list.map(x=>`<li class="${rd.has(x.id)?'':'new'}"><button data-ngo="${x.go}" data-nid="${esc(x.id)}" data-nday="${x.day||''}">${nIc(x.k)}<span><b>${esc(x.t)}</b><span>${esc(x.b)}</span></span></button></li>`).join('')}</ul>`
+   :`<p class="n-empty">Tudo em dia. Nada pendente por aqui.</p>`}
+  <div class="n-foot">${perm==='none'?'<span>Este navegador não mostra avisos no aparelho.</span>'
+   :perm==='denied'?'<span>Avisos no aparelho bloqueados. Libere nas configurações do navegador para este site.</span>'
+   :on?'<span>Avisos no aparelho <b>ligados</b>: compromissos 15 min antes, atrasos e metas à noite.</span><button class="mini" data-npush="off">Desligar</button>'
+   :'<span>Receba avisos no celular ou no computador.</span><button class="btn hot" data-npush="on">Ativar avisos</button>'}</div>`;
+}
+function markRead(ids){const s=NREAD();ids.forEach(i=>s.add(i));LS('nread',[...s].slice(-300));updBell()}
+async function showDevice(id,title,body,url){
+ const sent=new Set(LS('nsent')||[]);if(sent.has(id))return;sent.add(id);LS('nsent',[...sent].slice(-300));
+ const opt={body,tag:id,icon:'icons/icon-192.png',badge:'icons/icon-192.png',data:{url}};
+ try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.showNotification(title,opt);else new Notification(title,opt)}catch(e){}
+}
+function devicePush(){
+ if(!('Notification' in window)||Notification.permission!=='granted'||LS('npush')===false||!S.owner||!S.rotLoaded)return;
+ const now=new Date(),t=today(),mins=now.getHours()*60+now.getMinutes();
+ for(const x of notes()){
+  if(x.k==='late')showDevice('d-'+x.id,x.t,x.b,'./#agenda');
+  if(x.k==='ev'&&x.time){const [h,m]=x.time.split(':').map(Number),d=h*60+m-mins;if(d<=15&&d>=-5)showDevice('d-soon-'+x.id,d>0?`Daqui a ${d} min`:'Agora',x.ev.title+(x.ev.notes?' · '+x.ev.notes:''),'./#agenda')}
+  if(x.k==='ev'&&!x.time&&now.getHours()>=8)showDevice('d-'+x.id,'Hoje',x.b,'./#agenda');
+  if(x.k==='goal'&&now.getHours()>=20)showDevice('d-'+x.id,x.t,x.b,'./#metas');
+ }
+}
+document.addEventListener('click',async e=>{
+ const P=$('npanel');
+ const t=e.target.closest('button');
+ if(t?.id==='bell'){P.hidden=!P.hidden;if(!P.hidden)drawPanel();t.setAttribute('aria-expanded',!P.hidden);return}
+ if(!P.hidden&&!e.target.closest('#npanel')&&!e.target.closest('#bell')){P.hidden=true;$('bell').setAttribute('aria-expanded','false')}
+ if(!t)return;
+ if(t.dataset.nall!==undefined){markRead(notes().map(x=>x.id));return}
+ if(t.dataset.ngo){markRead([t.dataset.nid]);P.hidden=true;if(t.dataset.nday&&S.cal){S.cal.sel=t.dataset.nday;S.cal.month=t.dataset.nday.slice(0,7)}if(location.hash==='#'+t.dataset.ngo)render();else location.hash=t.dataset.ngo;return}
+ if(t.dataset.npush==='on'){const r=await Notification.requestPermission();LS('npush',r==='granted');drawPanel();if(r==='granted'){showDevice('d-hello-'+Date.now(),'Avisos ligados','O Acervo vai avisar dos seus compromissos e metas.','./#agenda');devicePush()}return}
+ if(t.dataset.npush==='off'){LS('npush',false);drawPanel();toast('Avisos no aparelho desligados.');return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('npanel').hidden){$('npanel').hidden=true;$('bell').focus()}});
+setInterval(()=>{if(S.owner)updBell()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.owner)updBell()});
+
 /* ---------- boot ---------- */
 render();
 if(sb){
  sb.auth.onAuthStateChange((_ev,session)=>{setTimeout(()=>refreshSession(session),0)});
  sb.auth.getSession().then(({data})=>refreshSession(data.session));
- loadPosts();
+ loadPosts();loadAlbums();
 }else{S.failed=true;render()}
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }

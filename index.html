@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..900,0..100,0..1;1,9..144,400..700,0..100,0..1&family=Figtree:wght@400;500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=19">
+<link rel="stylesheet" href="estilo.css?v=20">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -26,13 +26,17 @@
  <symbol id="i-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/></g></symbol>
  <symbol id="i-coin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.4 0-2.6-.6-3.1-1.6M12 6.5V8M12 16v1.5"/></g></symbol>
  <symbol id="i-cal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14.5l2.2 2.2L16 13"/></g></symbol>
+ <symbol id="i-bell" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></g></symbol>
+ <symbol id="i-gym" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 7v10M17 7v10M4 9.5v5M20 9.5v5M7 12h10"/></g></symbol>
  <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6" stroke-linecap="round"/></g></symbol>
 </svg>
 <header>
  <div class="wrap">
   <a class="brand" href="#inicio"><svg aria-hidden="true"><use href="#sprig"/></svg>Acervo</a>
   <nav class="scroll" id="nav"></nav>
+  <button class="bell" id="bell" hidden aria-label="Notificações" aria-expanded="false" aria-controls="npanel"><svg aria-hidden="true"><use href="#i-bell"/></svg><span class="n-badge"></span></button>
   <button class="btn" id="newBtn" hidden>Publicar</button>
+  <div class="npanel" id="npanel" hidden role="region" aria-label="Notificações"></div>
  </div>
 </header>
 
@@ -71,6 +75,7 @@
    <label><span id="f-meta-t">Autor</span><input id="f-meta" maxlength="120"></label>
    <label>Data<input id="f-date" type="date" required></label>
   </div>
+  <div id="albumRow" hidden><label>Álbum<select id="f-album"></select></label><label id="f-album-new-l" hidden>Nome do novo álbum<input id="f-album-new" maxlength="80" placeholder="Ex.: Férias 2026"></label></div>
   <div id="rateRow"><label>Nota</label><div class="rate" id="rate"></div></div>
   <label><span id="f-body-t">Opinião</span><textarea id="f-body" maxlength="6000"></textarea></label>
   <label><span id="f-img-t">Imagem (opcional)</span><input id="f-img" type="file" accept="image/*"></label>
@@ -81,6 +86,6 @@
 <p class="toast" id="toast" role="status" hidden></p>
 
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>
