@@ -919,3 +919,21 @@ dialog.lb::backdrop{background:#000a}
 .ext a{color:var(--ink);border:1px solid var(--hair);border-radius:99px;padding:4px 11px;text-decoration:none;background:#fffaf0aa}
 .ext a:hover{border-color:var(--ink)}
 .lk-tipo{font-style:normal;font-weight:600;color:#632024}
+
+/* ---------- faixa do farol (acima do rodapé), dia e noite ---------- */
+.farol{--fh:clamp(240px,40vw,560px);position:relative;height:var(--fh);overflow:hidden;background:#20344a;
+ -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 36px);mask-image:linear-gradient(to bottom,transparent 0,#000 36px)}
+.f-in{position:absolute;left:50%;top:0;width:max(100%,calc(var(--fh) * 1.78));aspect-ratio:16/9;transform:translate(-50%,-2%)}
+.f-in img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity 1.6s ease}
+.f-noite{opacity:0}
+.noite .f-noite{opacity:1}.noite .f-dia{opacity:0}
+.f-luz{position:absolute;left:26.6%;top:9.6%;width:9%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#ffe9a8cc 0,#ffd97a55 30%,transparent 68%);mix-blend-mode:screen;opacity:0;pointer-events:none}
+.f-facho{position:absolute;left:28%;top:9.6%;width:30%;height:7%;transform:translateY(-50%);background:linear-gradient(90deg,#fff2c066,transparent);clip-path:polygon(0 38%,100% 0,100% 100%,0 62%);mix-blend-mode:screen;opacity:0;pointer-events:none;filter:blur(3px)}
+.noite .f-luz{opacity:1}.noite .f-facho{opacity:.6}
+@media(prefers-reduced-motion:no-preference){
+ .noite .f-luz{animation:farolLuz 3.2s ease-in-out infinite}
+ .noite .f-facho{animation:farolFacho 6s ease-in-out infinite}
+}
+@keyframes farolLuz{0%,100%{opacity:.55;scale:.9}50%{opacity:1;scale:1.12}}
+@keyframes farolFacho{0%,100%{opacity:.25}50%{opacity:.75}}
+@media(max-width:760px){.farol{--fh:230px}}

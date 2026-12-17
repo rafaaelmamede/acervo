@@ -7,11 +7,11 @@
  * - Banco, login e demais APIs do Supabase: passam direto pela rede.
  * Ao mudar a lista de arquivos, ou ao trocar o ?v= de app.js/estilo.css, troque VERSAO.
  */
-const VERSAO = 'acervo-v34';
+const VERSAO = 'acervo-v36';
 const ARQUIVOS = [
   './',
-  './estilo.css?v=34',
-  './app.js?v=34',
+  './estilo.css?v=36',
+  './app.js?v=36',
   './vendor/supabase.js',
   './manifest.json',
   './icons/icon-192.png',
@@ -23,7 +23,7 @@ const ARQUIVOS = [
   './img/navio.webp', './img/gaivota.webp', './img/baleia.webp', './img/farol.webp',
   './img/foto-ipe.webp', './img/livro-tolkien.webp', './img/filme-seven.webp',
   './img/sol.webp', './img/lua.webp', './img/gnomo.webp', './img/goblin.webp', './img/tomate.webp',
-  './img/raposa.webp', './img/sapo.webp', './img/garfo.webp'
+  './img/raposa.webp', './img/sapo.webp', './img/garfo.webp', './img/farol-dia.webp', './img/farol-noite.webp'
 ];
 const CDN = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 const ESPERA_REDE_MS = 4000;
