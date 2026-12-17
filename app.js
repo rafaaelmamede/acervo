@@ -263,7 +263,7 @@ function shiftMonth(d){let [y,m]=S.month.split('-').map(Number);m+=d;if(m<1){m=1
 /* ---------- rotina: academia, metas diárias e agenda (só o dono) ---------- */
 const ROT=['academia','metas','agenda'];
 const DOW=['seg','ter','qua','qui','sex','sáb','dom'];
-const GOAL_COLORS=['#632024','#617891','#6F4D38','#D5B893','#4E6E42'];
+const GOAL_COLORS=['#A63D40','#2F7FA8','#3E7C59','#C77D22','#6B4C8A','#25344F'];
 const isoD=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const addDays=(s,n)=>{const d=parseD(s);d.setDate(d.getDate()+n);return isoD(d)};
@@ -282,73 +282,111 @@ async function loadRotina(){
  S.gym=g.data;S.sessions=s.data;S.goals=m.data;S.checks=c.data;S.events=e.data;S.rotLoaded=true;
  if(ROT.includes(view()))render();
 }
-function rotNav(v){return`<nav class="subnav" aria-label="Rotina">${[['academia','Academia'],['metas','Metas diárias'],['agenda','Agenda']].map(([h,t])=>`<a href="#${h}"${h===v?' aria-current="page"':''}>${t}</a>`).join('')}</nav>`}
+function rotNav(v){return`<nav class="subnav fx-tabs" aria-label="Rotina">${[['academia','Academia'],['metas','Metas diárias'],['agenda','Agenda']].map(([h,t])=>`<a href="#${h}"${h===v?' aria-current="page"':''}>${t}</a>`).join('')}</nav>`}
+const ROT_INFO={academia:['Academia','Ficha de cada treino, séries do dia e meta da semana.'],metas:['Metas diárias','O que você quer fazer todo dia. Toque no círculo para marcar.'],agenda:['Agenda','Compromissos do mês, com os treinos e as metas de cada dia.']};
 function rotView(v){
  if(S.rot!==v){S.rot=v;LS('rot',v)}
+ const [t,p]=ROT_INFO[v];
  const body=!S.rotLoaded?'<p class="note">Carregando…</p>':v==='academia'?gymView():v==='metas'?goalsView():agendaView();
- return rotNav(v)+body;
+ return`<div class="fx-head"><div><h2>${t}</h2><p class="note">${p}</p></div>${rotNav(v)}</div>`+body;
 }
-const delBtn=(tbl,id,txt='Apagar')=>`<button class="mini" data-rdel="${tbl}:${esc(id)}">${S.armed===id?'Confirmar':txt}</button>`;
+const delBtn=(tbl,id,txt='Apagar')=>`<button class="mini fx-x" data-rdel="${tbl}:${esc(id)}" aria-label="Apagar">${S.armed===id?'Confirmar':txt}</button>`;
+const ringKpi=(pct,label,sub,color='#3E7C59')=>`<div class="fx-kpi rate"><div class="fx-ring" style="--p:${Math.max(0,Math.min(100,pct))};--rc:${color}"><span>${Math.round(pct)}%</span></div><div><span class="fx-k">${label}</span><p class="fx-d">${sub}</p></div></div>`;
+const kpi=(cls,label,val,sub)=>`<div class="fx-kpi ${cls}"><span class="fx-k">${label}</span><b>${val}</b>${sub?`<span class="fx-d">${sub}</span>`:''}</div>`;
+/* barras simples (valores por período) com linha de meta opcional */
+function miniBars(items,{color='#25344F',goal=null,fmt=v=>v,maxV=null,cur=-1}={}){
+ const narrow=innerWidth<600,W=narrow?340:600,H=narrow?180:200,L=34,B=26,T=14,n=items.length,cw=(W-L-6)/n,bw=Math.min(narrow?16:30,cw*.6);
+ const max=Math.max(1,maxV??0,goal||0,...items.map(i=>i.v)),y=v=>T+(H-T-B)*(1-v/max);
+ return`<svg class="fx-svg" viewBox="0 0 ${W} ${H}" role="img">
+  ${[0,max/2,max].map(v=>`<line x1="${L}" x2="${W-4}" y1="${y(v)}" y2="${y(v)}" class="fx-grid"/><text x="${L-6}" y="${y(v)+4}" class="fx-ax" text-anchor="end">${fmt(Math.round(v*10)/10)}</text>`).join('')}
+  ${goal?`<line x1="${L}" x2="${W-4}" y1="${y(goal)}" y2="${y(goal)}" class="fx-goal"/><text x="${W-6}" y="${y(goal)-5}" class="fx-ax fx-goalt" text-anchor="end">meta ${fmt(goal)}</text>`:''}
+  ${items.map((it,i)=>{const cx=L+cw*i+cw/2,on=i===(cur<0?n-1:cur);return`<g${on?' class="cur"':''}><rect x="${cx-bw/2}" y="${y(it.v)}" width="${bw}" height="${Math.max(it.v?2:0,H-B-y(it.v))}" rx="4" fill="${it.c||color}"><title>${esc(it.t||it.l)}: ${fmt(it.v)}</title></rect><text x="${cx}" y="${H-8}" class="fx-ax${on?' fx-cur':''}" text-anchor="middle">${esc(it.l)}</text></g>`}).join('')}
+ </svg>`;
+}
 
 /* academia */
 function setCount(id){if(S.sets.date!==today())S.sets={date:today(),c:{}};return S.sets.c[id]||0}
-function weekDots(dates,color){const ini=weekStart(today());return`<div class="week7">${DOW.map((d,i)=>{const day=addDays(ini,i);return`<div class="${day===today()?'today':''}"><span class="dot${dates.has(day)?' on':''}" style="--c:${color}"></span>${d}</div>`}).join('')}</div>`}
+function weekDots(dates,color){const ini=weekStart(today());return`<div class="week7 fx-week">${DOW.map((d,i)=>{const day=addDays(ini,i);return`<div class="${day===today()?'today':''}"><span class="dot${dates.has(day)?' on':''}" style="--c:${color}"></span>${d}</div>`}).join('')}</div>`}
 function gymView(){
  const ws=[...new Set(S.gym.map(e=>e.workout))].sort();
  if(ws.length&&!ws.includes(S.workout)){S.workout=ws[0];LS('workout',S.workout)}
  const exs=S.gym.filter(e=>e.workout===S.workout);
  const done=exs.reduce((a,e)=>a+Math.min(setCount(e.id),e.sets),0),total=exs.reduce((a,e)=>a+e.sets,0);
- const ini=weekStart(today()),dates=new Set(S.sessions.map(x=>x.date)),nWeek=new Set(S.sessions.filter(x=>x.date>=ini).map(x=>x.date)).size;
- const hist=[...S.sessions].reverse().slice(0,8);
- return`${head('Academia','Monte a ficha de cada treino, conte as séries e acompanhe a meta da semana.')}
- <div class="cols rot-cols">
-  <div class="box"><h3>Treino de hoje</h3>
-   <div class="kinds" role="group" aria-label="Treino">${(ws.length?ws:[S.workout]).map(k=>`<button type="button" data-wk="${esc(k)}" aria-pressed="${k===S.workout}">Treino ${esc(k)}</button>`).join('')}</div>
-   <div class="prog"><span>${done} de ${total} séries</span><span>${total?Math.round(done/total*100):0}%</span></div>
-   <div class="meter"><i style="width:${total?done/total*100:0}%"></i></div>
-   ${exs.length?exs.map(e=>{const n=setCount(e.id);return`<div class="ex${n>=e.sets?' ok':''}"><div class="ex-t"><b>${esc(e.name)}</b><span class="meta">${e.sets} × ${esc(e.reps||'–')}${e.load?' · '+esc(e.load):''}</span>
-     <span class="pips">${Array.from({length:e.sets},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span></div>
-     <div class="counter"><button class="round" data-set="${esc(e.id)}" data-n="-1" aria-label="Tirar uma série de ${esc(e.name)}">−</button><span class="n">${n}<small>/${e.sets}</small></span><button class="round hot" data-set="${esc(e.id)}" data-n="1" aria-label="Contar uma série de ${esc(e.name)}">+</button>${delBtn('gym_exercises',e.id,'×')}</div></div>`}).join(''):'<p class="note">Este treino ainda não tem exercícios. Adicione o primeiro abaixo.</p>'}
-   ${exs.length?`<p style="text-align:end;margin-top:16px"><button class="btn hot" id="finishWk">Concluir treino ${esc(S.workout)}</button></p>`:''}
-   <form class="add" id="gform" style="margin-top:22px;border-top:1px solid var(--hair);padding-top:18px">
-    <label class="full">Exercício<input id="g-name" required maxlength="80" placeholder="Ex.: Supino reto"></label>
-    <label>Séries<input id="g-sets" type="number" min="1" max="20" value="3" required></label>
-    <label>Repetições<input id="g-reps" maxlength="20" placeholder="12"></label>
-    <label>Carga<input id="g-load" maxlength="30" placeholder="20 kg"></label>
-    <label>Treino<input id="g-wk" maxlength="12" value="${esc(S.workout)}" required></label>
-    <button class="btn full">Adicionar exercício</button>
-   </form>
-  </div>
-  <div class="box"><h3>Semana</h3>
-   ${weekDots(dates,'#632024')}
-   <p class="big"><b>${nWeek}</b> de ${S.weekGoal} treinos ${nWeek>=S.weekGoal?'<span class="chip">meta batida!</span>':''}</p>
-   <div class="meter"><i style="width:${Math.min(100,nWeek/S.weekGoal*100)}%"></i></div>
-   <label style="margin-top:14px">Meta semanal<select id="weekGoal">${[1,2,3,4,5,6,7].map(n=>`<option ${n==S.weekGoal?'selected':''}>${n}</option>`).join('')}</select></label>
-   <h3 style="margin-top:24px">Últimos treinos</h3>
-   ${hist.length?`<ul class="rlist">${hist.map(x=>`<li><span><b>Treino ${esc(x.workout)}</b><span class="meta">${fmtDate(x.date)} · ${x.sets_done} séries</span></span>${delBtn('gym_sessions',x.id)}</li>`).join('')}</ul>`:'<p class="note">Nenhum treino registrado ainda.</p>'}
-  </div>
- </div>`;
+ const t=today(),ini=weekStart(t),dates=new Set(S.sessions.map(x=>x.date)),nWeek=new Set(S.sessions.filter(x=>x.date>=ini).map(x=>x.date)).size;
+ const hist=[...S.sessions].reverse().slice(0,8),last=hist[0];
+ const monthN=new Set(S.sessions.filter(x=>x.date.startsWith(t.slice(0,7))).map(x=>x.date)).size;
+ const weeks=[...Array(8)].map((_,i)=>{const w=addDays(ini,(i-7)*7),e=addDays(w,6);return{l:ddmm(w),t:'Semana de '+ddmm(w),v:new Set(S.sessions.filter(x=>x.date>=w&&x.date<=e).map(x=>x.date)).size}});
+ return`<section class="fx-card fx-top"><header><h3>Novo exercício</h3><span class="fx-d">entra na ficha do treino escolhido</span></header>
+  <form class="fx-quick fx-q5" id="gform">
+   <label class="fx-desc">Exercício<input id="g-name" required maxlength="80" placeholder="Ex.: Supino reto"></label>
+   <label>Séries<input id="g-sets" type="number" min="1" max="20" value="3" required></label>
+   <label>Repetições<input id="g-reps" maxlength="20" placeholder="12"></label>
+   <label>Carga<input id="g-load" maxlength="30" placeholder="20 kg"></label>
+   <label>Treino<input id="g-wk" maxlength="12" value="${esc(S.workout)}" required></label>
+   <button class="btn hot fx-add">Adicionar exercício</button>
+  </form></section>
+ <div class="fx-kpis rot-kpis">
+  ${ringKpi(total?done/total*100:0,'Treino de hoje',`${done} de ${total} séries`,'#A63D40')}
+  ${ringKpi(Math.min(100,nWeek/S.weekGoal*100),'Meta da semana',`${nWeek} de ${S.weekGoal} treinos${nWeek>=S.weekGoal?' · batida!':''}`)}
+  ${kpi('bal','Treinos no mês',monthN,`${S.sessions.length} no total`)}
+  ${kpi('in','Último treino',last?'Treino '+esc(last.workout):'—',last?fmtDate(last.date):'nenhum ainda')}
+ </div>
+ <div class="fx-row">
+  <section class="fx-card fx-wide"><header><h3>Treino ${esc(S.workout)}</h3>
+   <div class="fx-pills" role="group" aria-label="Treino">${(ws.length?ws:[S.workout]).map(k=>`<button type="button" data-wk="${esc(k)}" aria-pressed="${k===S.workout}">${esc(k)}</button>`).join('')}</div></header>
+   <div class="fx-prog"><div class="meter"><i style="width:${total?done/total*100:0}%"></i></div><span>${total?Math.round(done/total*100):0}%</span></div>
+   ${exs.length?`<ul class="fx-list fx-ex">${exs.map((e,i)=>{const n=setCount(e.id),ok=n>=e.sets;return`<li class="${ok?'ok':''}"><span class="fx-ic" style="background:${ok?'#3E7C59':'#25344F'}" aria-hidden="true">${ok?'✓':i+1}</span>
+     <div class="fx-t"><b>${esc(e.name)}</b><span>${e.sets} × ${esc(e.reps||'–')}${e.load?' · '+esc(e.load):''}</span><span class="pips">${Array.from({length:e.sets},(_,k)=>`<i class="${k<n?'on':''}"></i>`).join('')}</span></div>
+     <div class="counter"><button class="round" data-set="${esc(e.id)}" data-n="-1" aria-label="Tirar uma série de ${esc(e.name)}">−</button><span class="n">${n}<small>/${e.sets}</small></span><button class="round hot" data-set="${esc(e.id)}" data-n="1" aria-label="Contar uma série de ${esc(e.name)}">+</button></div>${delBtn('gym_exercises',e.id,'×')}</li>`}).join('')}</ul>
+     <p class="fx-end"><button class="btn hot fx-add" id="finishWk">Concluir treino ${esc(S.workout)}</button></p>`:'<p class="note">Este treino ainda não tem exercícios. Adicione o primeiro no topo.</p>'}
+  </section>
+  <section class="fx-card"><header><h3>Semana</h3>
+   <label class="fx-inline">Meta<select id="weekGoal">${[1,2,3,4,5,6,7].map(n=>`<option ${n==S.weekGoal?'selected':''}>${n}</option>`).join('')}</select></label></header>
+   ${weekDots(dates,'#A63D40')}
+   <h3 class="fx-sub">Treinos por semana</h3>
+   ${miniBars(weeks,{color:'#A63D40',goal:S.weekGoal})}
+  </section>
+ </div>
+ <section class="fx-card"><header><h3>Últimos treinos</h3></header>
+  ${hist.length?`<ul class="fx-list">${hist.map(x=>`<li><span class="fx-ic" style="background:#A63D40" aria-hidden="true">${esc(String(x.workout).slice(0,2))}</span><div class="fx-t"><b>Treino ${esc(x.workout)}</b><span>${fmtDate(x.date)}</span></div><b class="fx-v">${x.sets_done} séries</b>${delBtn('gym_sessions',x.id,'×')}</li>`).join('')}</ul>`:'<p class="note">Nenhum treino registrado ainda. Conte as séries e toque em "Concluir treino".</p>'}
+ </section>`;
 }
 
 /* metas diárias */
 function checked(goal,day){return S.checks.find(c=>c.goal_id===goal&&c.date===day)}
 function goalsView(){
- const t=today(),ini=S.goalWeek,days=DOW.map((d,i)=>[d,addDays(ini,i)]);
- const doneToday=S.goals.filter(g=>checked(g.id,t)).length;
- return`${head('Metas diárias','O que você quer fazer todo dia. Toque no círculo para marcar.')}
- <div class="fin-top"><div class="fig main"><span>Hoje</span><b>${doneToday} de ${S.goals.length}</b></div><div class="fig"><span>Sequência</span><b>${streak()} ${streak()===1?'dia':'dias'}</b></div><div class="fig"><span>Nesta semana</span><b>${(n=>n+(n===1?' marca':' marcas'))(S.checks.filter(c=>c.date>=weekStart(t)&&c.date<=t).length)}</b></div></div>
- <div class="box">
-  <div class="month" style="margin-bottom:14px"><button id="gPrev" aria-label="Semana anterior">←</button><b>${ddmm(ini)} a ${ddmm(addDays(ini,6))}</b><button id="gNext" aria-label="Próxima semana">→</button></div>
-  ${S.goals.length?`<div class="scrollx"><table class="goals"><thead><tr><th>Meta</th>${days.map(([d,day])=>`<th class="${day===t?'today':''}">${d}<br>${day.slice(8)}</th>`).join('')}<th></th></tr></thead><tbody>
-  ${S.goals.map(g=>`<tr><td><b>${esc(g.name)}</b><span class="meta">${days.filter(([,day])=>checked(g.id,day)).length}/7 na semana</span></td>
-   ${days.map(([d,day])=>{const on=!!checked(g.id,day);return`<td><button class="dot btn-dot${on?' on':''}" style="--c:${esc(g.color)}" data-chk="${esc(g.id)}" data-day="${day}" ${day>t?'disabled':''} aria-pressed="${on}" aria-label="${esc(g.name)}, ${d} ${ddmm(day)}"></button></td>`}).join('')}
-   <td>${delBtn('daily_goals',g.id,'×')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Cadastre a primeira meta para começar a marcar os dias.</p>'}
-  <form class="add" id="mform" style="margin-top:20px;border-top:1px solid var(--hair);padding-top:18px">
-   <label class="full">Nova meta<input id="m-name" required maxlength="60" placeholder="Ex.: Beber 2 L de água, ler 20 páginas"></label>
-   <div class="full colors" role="radiogroup" aria-label="Cor">${GOAL_COLORS.map((c,i)=>`<label class="swatch"><input type="radio" name="m-color" value="${c}" ${i?'':'checked'}><span style="--c:${c}"></span></label>`).join('')}</div>
-   <button class="btn full">Adicionar meta</button>
-  </form>
- </div>`;
+ const t=today(),ini=S.goalWeek,days=DOW.map((d,i)=>[d,addDays(ini,i)]),G=S.goals.length;
+ const doneToday=S.goals.filter(g=>checked(g.id,t)).length,wk=weekStart(t),elapsed=Math.round((parseD(t)-parseD(wk))/864e5)+1;
+ const wkMarks=S.checks.filter(c=>c.date>=wk&&c.date<=t).length,wkPct=G?wkMarks/(G*elapsed)*100:0;
+ const last14=[...Array(14)].map((_,i)=>{const d=addDays(t,i-13),n=S.checks.filter(c=>c.date===d).length;return{l:d.slice(8),t:fmtDate(d),v:G?Math.round(n/G*100):0}});
+ const d30=addDays(t,-29);
+ return`<section class="fx-card fx-top"><header><h3>Nova meta</h3><span class="fx-d">escolha uma cor para reconhecer a meta</span></header>
+  <form class="fx-quick fx-qg" id="mform">
+   <label class="fx-desc">Meta<input id="m-name" required maxlength="60" placeholder="Ex.: Beber 2 L de água, ler 20 páginas"></label>
+   <div class="colors" role="radiogroup" aria-label="Cor">${GOAL_COLORS.map((c,i)=>`<label class="swatch"><input type="radio" name="m-color" value="${c}" ${i?'':'checked'}><span style="--c:${c}"></span></label>`).join('')}</div>
+   <button class="btn hot fx-add">Adicionar meta</button>
+  </form></section>
+ <div class="fx-kpis rot-kpis">
+  ${ringKpi(G?doneToday/G*100:0,'Hoje',`${doneToday} de ${G} metas`)}
+  ${kpi('bal','Sequência',`${streak()} ${streak()===1?'dia':'dias'}`,'com todas as metas')}
+  ${ringKpi(wkPct,'Nesta semana',`${wkMarks} ${wkMarks===1?'marca':'marcas'}`,'#2F7FA8')}
+  ${kpi('in','Metas ativas',G,G?'toque nos círculos para marcar':'crie a primeira no topo')}
+ </div>
+ <div class="fx-row">
+  <section class="fx-card fx-wide"><header><h3>Semana</h3>
+   <div class="fx-month fx-month-sm"><button id="gPrev" aria-label="Semana anterior">‹</button><b>${ddmm(ini)} a ${ddmm(addDays(ini,6))}</b><button id="gNext" aria-label="Próxima semana">›</button></div></header>
+   ${G?`<div class="scrollx"><table class="goals fx-goals"><thead><tr><th>Meta</th>${days.map(([d,day])=>`<th class="${day===t?'today':''}">${d}<br>${day.slice(8)}</th>`).join('')}<th></th></tr></thead><tbody>
+   ${S.goals.map(g=>`<tr><td><span class="fx-gn"><i style="background:${esc(g.color)}"></i><b>${esc(g.name)}</b></span><span class="meta">${days.filter(([,day])=>checked(g.id,day)).length}/7 na semana</span></td>
+    ${days.map(([d,day])=>{const on=!!checked(g.id,day);return`<td><button class="dot btn-dot${on?' on':''}" style="--c:${esc(g.color)}" data-chk="${esc(g.id)}" data-day="${day}" ${day>t?'disabled':''} aria-pressed="${on}" aria-label="${esc(g.name)}, ${d} ${ddmm(day)}"></button></td>`}).join('')}
+    <td>${delBtn('daily_goals',g.id,'×')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Cadastre a primeira meta no topo para começar a marcar os dias.</p>'}
+  </section>
+  <section class="fx-card"><header><h3>Últimos 30 dias</h3></header>
+   ${G?`<ul class="fx-legend fx-bars">${S.goals.map(g=>{const n=S.checks.filter(c=>c.goal_id===g.id&&c.date>=d30&&c.date<=t).length,p=Math.round(n/30*100);return`<li><span><i style="background:${esc(g.color)}"></i>${esc(g.name)}</span><em>${n}/30</em><span class="fx-track"><b style="width:${p}%;background:${esc(g.color)}"></b></span></li>`}).join('')}</ul>`:'<p class="note">Sem metas ainda.</p>'}
+  </section>
+ </div>
+ <section class="fx-card"><header><h3>Cumprimento nos últimos 14 dias</h3><span class="fx-d">% das metas marcadas em cada dia</span></header>
+  ${miniBars(last14,{color:'#3E7C59',maxV:100,fmt:v=>v+'%'})}
+ </section>`;
 }
 function streak(){if(!S.goals.length)return 0;const full=d=>S.goals.every(g=>checked(g.id,d));let d=today(),n=0;if(!full(d))d=addDays(d,-1);while(full(d)&&n<3650){n++;d=addDays(d,-1)}return n}
 
@@ -360,26 +398,38 @@ function agendaView(){
  const cells=Array.from({length:42},(_,i)=>addDays(start,i));
  const weeks=cells[35].slice(0,7)===S.cal.month?6:5;
  const day=evs(sel),gd=gyms(sel),gn=goalsOn(sel);
- return`${head('Agenda','Compromissos do mês, com os treinos e as metas de cada dia.')}
- <div class="cols rot-cols">
-  <div class="box">
-   <div class="month" style="margin-bottom:14px"><button id="cPrev" aria-label="Mês anterior">←</button><b>${MONTHS[m-1]} ${y}</b><button id="cNext" aria-label="Próximo mês">→</button></div>
-   <div class="cal" role="grid">${DOW.map(d=>`<span class="cal-h">${d}</span>`).join('')}
+ const in7=addDays(t,7),next=S.events.filter(e=>e.date>=t&&!e.done).sort((a,b)=>(a.date+(a.time||'99')).localeCompare(b.date+(b.time||'99')));
+ const ym=S.cal.month,mEv=S.events.filter(e=>e.date.startsWith(ym)).length,mGym=new Set(S.sessions.filter(x=>x.date.startsWith(ym)).map(x=>x.date)).size,mGoal=S.checks.filter(c=>c.date.startsWith(ym)).length;
+ const dIc=d=>`<span class="fx-ic fx-date" aria-hidden="true"><b>${Number(d.slice(8))}</b>${MONTHS[Number(d.slice(5,7))-1].slice(0,3)}</span>`;
+ return`<section class="fx-card fx-top"><header><h3>Novo compromisso</h3></header>
+  <form class="fx-quick fx-qe" id="eform">
+   <label class="fx-desc">Compromisso<input id="e-title" required maxlength="120" placeholder="Ex.: Consulta, aula, aniversário"></label>
+   <label>Data<input id="e-date" type="date" required value="${sel}"></label>
+   <label>Hora<input id="e-time" type="time"></label>
+   <label>Observação<input id="e-notes" maxlength="500"></label>
+   <button class="btn hot fx-add">Adicionar à agenda</button>
+  </form></section>
+ <div class="fx-kpis rot-kpis">
+  ${kpi('bal','Hoje',evs(t).length,evs(t).length===1?'compromisso':'compromissos')}
+  ${kpi('out','Próximos 7 dias',next.filter(e=>e.date<=in7).length,'compromissos pendentes')}
+  ${kpi('in','Treinos em '+MONTHS[m-1],mGym,mGym===1?'dia de treino':'dias de treino')}
+  ${kpi('mid','Metas em '+MONTHS[m-1],mGoal,`${mEv} ${mEv===1?'compromisso':'compromissos'} no mês`)}
+ </div>
+ <div class="fx-row">
+  <section class="fx-card fx-wide"><header><h3>Calendário</h3>
+   <div class="fx-month fx-month-sm"><button id="cPrev" aria-label="Mês anterior">‹</button><b>${MONTHS[m-1]} <span>${y}</span></b><button id="cNext" aria-label="Próximo mês">›</button></div></header>
+   <div class="cal fx-cal" role="grid">${DOW.map(d=>`<span class="cal-h">${d}</span>`).join('')}
    ${cells.slice(0,weeks*7).map(d=>{const e=evs(d).length,g=gyms(d).length,k=goalsOn(d);return`<button class="cal-d${d.slice(0,7)!==S.cal.month?' out':''}${d===t?' today':''}${d===sel?' sel':''}" data-cday="${d}" aria-label="${fmtDate(d)}${e?', '+e+' compromisso(s)':''}"><span>${Number(d.slice(8))}</span><i class="marks">${e?'<em class="m-ev"></em>'.repeat(Math.min(e,3)):''}${g?'<em class="m-gym"></em>':''}${k?'<em class="m-goal"></em>':''}</i></button>`}).join('')}</div>
    <p class="legend"><span><em class="m-ev"></em>compromisso</span><span><em class="m-gym"></em>treino</span><span><em class="m-goal"></em>meta cumprida</span></p>
-  </div>
-  <div class="box"><h3>${sel===t?'Hoje, ':''}${fmtDate(sel)}</h3>
-   ${day.length?`<ul class="rlist">${day.map(e=>`<li class="${e.done?'done':''}"><label class="tick"><input type="checkbox" data-evdone="${esc(e.id)}" ${e.done?'checked':''} aria-label="Concluído"></label><span><b>${e.time?esc(e.time)+' · ':''}${esc(e.title)}</b>${e.notes?`<span class="meta">${esc(e.notes)}</span>`:''}</span>${delBtn('events',e.id,'×')}</li>`).join('')}</ul>`:'<p class="note">Nenhum compromisso neste dia.</p>'}
-   ${gd.length||gn?`<p class="note" style="margin-top:12px">${gd.map(x=>'Treino '+esc(x.workout)+' feito').join(' · ')}${gd.length&&gn?' · ':''}${gn?gn+' meta(s) cumprida(s)':''}</p>`:''}
-   <form class="add" id="eform" style="margin-top:18px;border-top:1px solid var(--hair);padding-top:18px">
-    <label class="full">Compromisso<input id="e-title" required maxlength="120" placeholder="Ex.: Consulta, aula, aniversário"></label>
-    <label>Data<input id="e-date" type="date" required value="${sel}"></label>
-    <label>Hora<input id="e-time" type="time"></label>
-    <label class="full">Observação<input id="e-notes" maxlength="500"></label>
-    <button class="btn hot full">Adicionar à agenda</button>
-   </form>
-  </div>
- </div>`;
+  </section>
+  <section class="fx-card"><header><h3>${sel===t?'Hoje, ':''}${fmtDate(sel)}</h3></header>
+   ${day.length?`<ul class="fx-list fx-evs">${day.map(e=>`<li class="${e.done?'done':''}"><label class="tick"><input type="checkbox" data-evdone="${esc(e.id)}" ${e.done?'checked':''} aria-label="Concluído"></label><div class="fx-t"><b>${e.time?esc(e.time)+' · ':''}${esc(e.title)}</b>${e.notes?`<span>${esc(e.notes)}</span>`:''}</div>${delBtn('events',e.id,'×')}</li>`).join('')}</ul>`:'<p class="note">Nenhum compromisso neste dia.</p>'}
+   ${gd.length||gn?`<div class="fx-chips">${gd.map(x=>`<span class="fx-chip gym">Treino ${esc(x.workout)} feito</span>`).join('')}${gn?`<span class="fx-chip goal">${gn} meta${gn>1?'s':''} cumprida${gn>1?'s':''}</span>`:''}</div>`:''}
+  </section>
+ </div>
+ <section class="fx-card"><header><h3>Próximos compromissos</h3></header>
+  ${next.length?`<ul class="fx-list">${next.slice(0,8).map(e=>`<li>${dIc(e.date)}<div class="fx-t"><b>${esc(e.title)}</b><span>${e.date===t?'Hoje':fmtDate(e.date)}${e.time?' · '+esc(e.time):''}${e.notes?' · '+esc(e.notes):''}</span></div><span></span>${delBtn('events',e.id,'×')}</li>`).join('')}</ul>`:'<p class="note">Nada pendente pela frente.</p>'}
+ </section>`;
 }
 
 /* ações da rotina (retorna true se tratou o clique) */
