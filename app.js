@@ -22,7 +22,9 @@ const CATS_OUT=['Moradia','Alimentação','Transporte','Saúde','Educação','La
 const CATS_IN=['Salário','Bolsa','Freelance','Presente','Outros'];
 const MONTHS=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CTRL=/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\ufeff]/g;
+const clean=s=>String(s??'').replace(CTRL,'');
+const esc=s=>clean(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const fmtDate=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return y?d+' de '+MONTHS[m-1]+' de '+y:''};
@@ -94,7 +96,11 @@ function empty(title,txt,k){return`<div class="empty">${k?icon(k):'<img src="img
 function loadingNote(){return S.failed?'<p class="note" style="margin-bottom:20px">Sem conexão com o servidor agora. Tente de novo daqui a pouco.</p>':!S.loaded?'<p class="note" style="margin-bottom:20px">Carregando…</p>':''}
 function head(t,p,right){return`<div class="title"><div><h2>${t}</h2>${p?`<p>${p}</p>`:''}</div>${right||''}</div>`}
 const ORN=`<div class="orn" aria-hidden="true"><svg><use href="#sprig"/></svg></div>`;
-function mosaic(){return`<div class="mosaic">${KINDS.map(k=>`<a class="tile t-${k.k}" href="#${k.v}"><img src="${TILE[k.k]}" alt="" loading="lazy"><span class="count">${count(k.k)} ${count(k.k)===1?'publicação':'publicações'}</span><div class="txt"><h3>${k.name}</h3><p>${k.intro}</p></div><span class="go" aria-hidden="true">→</span></a>`).join('')}</div>`}
+function mosaic(){return`<div class="mosaic">${KINDS.map(k=>{
+ const mine=S.posts.filter(p=>p.kind===k.k),last=mine[0],withImg=mine.find(p=>imgUrl(p.img)),src=withImg?imgUrl(withImg.img):TILE[k.k];
+ const short=t=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>70?t.slice(0,68).trimEnd()+'…':t};
+ const line=last?(k.k==='ideia'&&last.body?`“${esc(short(last.body))}”`:`<em>Novo:</em> ${esc(short(last.title))}`):esc(k.intro);
+ return`<a class="tile t-${k.k}${withImg?' live':''}" href="#${k.v}"><img src="${src}" alt="" loading="lazy" referrerpolicy="no-referrer"><span class="count">${count(k.k)} ${count(k.k)===1?'publicação':'publicações'}</span><div class="txt"><h3>${k.name}</h3><p>${line}</p></div><span class="go" aria-hidden="true">→</span></a>`}).join('')}</div>`}
 /* ---------- estante (livros) e cartazes (filmes) ---------- */
 const hashN=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h};
 const SPINE=['#632024','#25344F','#6F4D38','#617891','#4E6E42','#7a3b2e','#3b3355','#8c6a3f','#2f4a46'];
@@ -433,7 +439,7 @@ async function runLookup(){
 runLookup.n=0;
 function chooseLookup(i){
  const x=S.lk[i];if(!x)return;
- $('f-title').value=x.title.slice(0,140);$('f-meta').value=[x.author,x.year].filter(Boolean).join(', ').slice(0,120);
+ $('f-title').value=clean(x.title).slice(0,140);$('f-meta').value=clean([x.author,x.year].filter(Boolean).join(', ')).slice(0,120);
  if(x.cover&&imgUrl(x.cover)){S.cover=x.cover;S.coverChanged=true}
  showPick();$('lk-res').innerHTML='';$('lk-st').textContent=x.cover?'Capa e dados preenchidos. Confira e publique.':'Dados preenchidos. Este resultado não tem capa.';
 }
@@ -450,7 +456,7 @@ function openDlg(kind,p){
  if(!S.owner){location.hash='conta';return}
  S.edit=p||null;$('pform').reset();S.cover=p&&COVER_URL.test(p.img||'')?p.img:null;S.coverChanged=false;S.lk=[];setKind(p?.kind||kind||(byV[view()]?.k)||'foto');setRate(p?.rating||0);
  $('dlgTitle').textContent=p?'Editar publicação':'Nova publicação';$('save').textContent=p?'Salvar':'Publicar';
- $('f-title').value=p?.title||'';$('f-meta').value=p?.meta||'';$('f-date').value=p?.date||today();$('f-body').value=p?.body||'';$('fstatus').textContent='';
+ $('f-title').value=clean(p?.title);$('f-meta').value=clean(p?.meta);$('f-date').value=p?.date||today();$('f-body').value=p?.body||'';$('fstatus').textContent='';
  showPick();if(!p)$('lk-pick').hidden=true;
  $('dlg').showModal();
 }
@@ -471,7 +477,7 @@ async function savePost(e){
    if(isStored(S.edit?.img))sb.storage.from('midia').remove([S.edit.img]);img=name}
   else if(S.coverChanged){if(isStored(img))sb.storage.from('midia').remove([img]);img=S.cover||''}
   st.textContent='Salvando…';
-  const row={kind:S.kind,title:$('f-title').value.trim(),meta:$('f-meta').value.trim(),date:$('f-date').value,body:$('f-body').value.trim(),rating:byK[S.kind].rate?S.rating:0,img};
+  const row={kind:S.kind,title:clean($('f-title').value).trim(),meta:clean($('f-meta').value).trim(),date:$('f-date').value,body:$('f-body').value.trim(),rating:byK[S.kind].rate?S.rating:0,img};
   const {error}=S.edit?await sb.from('posts').update(row).eq('id',S.edit.id):await sb.from('posts').insert(row);
   if(error)throw error;
   $('dlg').close();S.pick[S.kind]=S.edit?S.edit.id:null;location.hash=byK[S.kind].v;toast(S.edit?'Publicação atualizada.':'Publicado.');await loadPosts();
