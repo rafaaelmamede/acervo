@@ -367,51 +367,34 @@ nav.subnav a[aria-current=page]{text-decoration:none;color:#25344F}
 .poster .ps{color:var(--acc);font-size:14px;letter-spacing:2px;margin-top:-6px}
 @media(max-width:600px){.posters{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.cartaz{padding:18px 14px}.pp-blank{padding:10px}.pp-blank b{font-size:15px;hyphens:manual}}
 
-/* ---------- tema bege (paleta do site da Carla) ---------- */
+/* ---------- fundo bege, mantendo o azul e o vermelho do Acervo ---------- */
 :root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light;
 --bg:#F7F1D6;--band:#EFE6C4;--paper:#FFFCEF;
---ink:#3A2328;--soft:#6E555A;--rule:#C9AE86;--hair:#3a232822;--acc:#9E3046;
+--ink:#25344F;--soft:#6F4D38;--rule:#b39a76;--hair:#25344f22;--acc:#632024;
 --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .43 0 0 0 0 .30 0 0 0 0 .07 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
-.pap,.cat,.card,.feat,.box,.fig,dialog,.dark .card{--ink:#3A2328;--soft:#6E555A;--rule:#C9AE86;--hair:#3a232822;--acc:#9E3046;--bg:#FFFCEF;color:var(--ink)}
+.pap,.cat,.card,.feat,.box,.fig,dialog,.dark .card{--ink:#25344F;--soft:#6F4D38;--rule:#6F4D38;--hair:#6f4d3833;--acc:#632024;--bg:#FFFCEF;color:var(--ink)}
 .dark{background:var(--band) var(--grain)}
-header{background:#FFFCEFf2;color:#3A2328;border-bottom:1px solid #E6DAB4;backdrop-filter:blur(8px)}
-nav a{color:#6E555A}
-nav a:hover,nav a[aria-current=page]{color:#74202F}
-header .btn{color:#3A2328}
-.btn.hot{background:#9E3046;border-color:#9E3046;color:#FFFCEF}
-.btn.hot:hover{background:#74202F;border-color:#74202F}
-.tile{background:#74202F}
-.tile .count{background:#FFFCEF;color:#3A2328}
-.tile:hover .go{background:#FFFCEF;color:#3A2328}
-.t-feito{background:#4E6E42}.t-ideia{background:#9E3046}
-.feat{background:var(--paper) var(--grain);color:#3A2328;border-color:#C9AE86;outline-color:#C9AE86}
-.feat .pic{background:#E6DAB4;color:#3A2328}
-.feat .txt{--soft:#6E555A;--acc:#9E3046}
-.feat .tools{color:#3A2328}
-.dark .card{background:var(--paper) var(--grain);border-color:#C9AE86}
-.fig.main{background:#9E3046;color:#FFFCEF;border-color:#9E3046}.fig.main span{color:#F1D3D3}
-.bar i{background:#2F7FA8}
-dialog::backdrop{background:#3a2328a6}
+.feat,.dark .card{background:var(--paper) var(--grain)}
+.feat .pic{background:#E6DAB4}
 .lookup{background:#F7F1D6}
 .lk-res button:hover,.lk-res button:focus-visible{background:#fff}
 .lk-res img,.lk-noimg{background:#E6DAB4}
-.toast{background:#3A2328;color:#FFFCEF}
-.subnav a{border-color:#C9AE86}
-.subnav a[aria-current=page],nav.subnav a[aria-current=page]{background:#9E3046;color:#FFFCEF;border-color:#9E3046}
-.round.hot{color:#FFFCEF}
-.chip{background:#4E6E42;color:#FFFCEF}
-.m-ev{background:#9E3046}.m-gym{background:#2F7FA8}
-.cal-d.sel .m-ev{background:#F1D3D3}
-footer.dark{background:#3A2328;color:#F7F1D6}
-footer .status{color:#E6DAB4!important}
+.toast{background:#25344F;color:#f3e8d2}
+.subnav a{border-color:#b39a76}
+.subnav a[aria-current=page],nav.subnav a[aria-current=page]{background:#25344F;color:#f3e8d2;border-color:#25344F}
+footer.dark{background:#1b2639 var(--grain);color:#ecdcc0}
+footer .status{color:#D5B893!important}
 .detail.cover .pic{background:#E6DAB4}
-.detail.cover .pic img{filter:drop-shadow(6px 8px 10px #3a232866)}
-.bookcase{box-shadow:inset 0 0 40px #000a,0 24px 40px -24px #3a2328aa}
-.ship>img:not(.gull){filter:sepia(.12) saturate(.92) drop-shadow(0 20px 30px #3a232840)}
-.whale{filter:sepia(.1) drop-shadow(0 8px 14px #3a232840)}
-@media(max-width:760px){
- .tabbar{background:#FFFCEFf5;border-top:1px solid #E6DAB4}
- .tabbar a{color:#6E555A}
- .tabbar a[aria-current=page],.tabbar a:hover{color:#9E3046}
- .fab{background:#9E3046;color:#FFFCEF;box-shadow:0 10px 24px -8px #3a2328aa}
-}
+.detail.cover .pic img{filter:drop-shadow(6px 8px 10px #25344f66)}
+.ship>img:not(.gull){filter:sepia(.12) saturate(.92) drop-shadow(0 20px 30px #25344f40)}
+.whale{filter:sepia(.1) drop-shadow(0 8px 14px #25344f40)}
+.bookcase{box-shadow:inset 0 0 40px #000a,0 24px 40px -24px #25344faa}
+.poster .pp{box-shadow:0 10px 20px -12px #25344faa}
+
+/* lombada com as cores da capa */
+.sp-bg{position:absolute;inset:-3px;background:var(--img) 30% 50%/auto 100%;filter:blur(1.5px) saturate(1.15) brightness(.82);z-index:0}
+.spine.cv{background:var(--c)}
+.spine.cv::before,.spine.cv::after{z-index:1}
+.spine.cv .sp-shade{position:absolute;inset:0;background:linear-gradient(90deg,#0006,#0000 18%,#fff2 46%,#0000 70%,#0007);z-index:1}
+.spine.cv .sp-t,.spine.cv .sp-r{z-index:2;text-shadow:0 1px 3px #000c}
+.sp-new{position:absolute;top:-1px;left:50%;transform:translateX(-50%);width:10px;height:10px;border-radius:50%;background:#D5B893;box-shadow:0 0 0 2px #632024;z-index:3}

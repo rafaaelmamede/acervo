@@ -98,7 +98,7 @@ function mosaic(){return`<div class="mosaic">${KINDS.map(k=>`<a class="tile t-${
 /* ---------- estante (livros) e cartazes (filmes) ---------- */
 const hashN=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h};
 const SPINE=['#632024','#25344F','#6F4D38','#617891','#4E6E42','#7a3b2e','#3b3355','#8c6a3f','#2f4a46'];
-const POSTER=['#9E3046','#2F7FA8','#C77D22','#4E6E42','#74202F','#6E555A'];
+const POSTER=['#632024','#25344F','#6F4D38','#3b3355','#2f4a46','#7a3b2e'];
 S.pick={};
 function pickOf(kind,list){const id=S.pick[kind];return list.find(p=>p.id===id)||list[0]}
 function detail(p,label){
@@ -106,17 +106,14 @@ function detail(p,label){
  return`<article class="feat detail${img&&(p.kind==='livro'||p.kind==='filme')?' cover':''}" id="detail"><div class="pic">${img?`<img src="${img}" alt="${esc(p.title)}">`:icon(k.k)}</div><div class="txt"><span class="kind">${label}, ${esc(fmtDate(p.date))}</span><h3>${esc(p.title)}</h3>${s?`<p class="meta">${s}</p>`:''}${stars(p.rating)}${p.body?`<p class="body">${esc(p.body)}</p>`:'<p class="note">Sem opinião escrita ainda.</p>'}${tools(p)}</div></article>`;
 }
 function bookshelf(list){
- const sel=pickOf('livro',list),face=list[0];
- const spine=p=>{const h=hashN(p.id||p.title),c=SPINE[h%SPINE.length],ht=150+h%56,w=34+(h>>4)%14,deco=(h>>8)%3;
-  return`<button class="spine d${deco}${p===sel?' on':''}" style="--c:${c};--h:${ht}px;--w:${w}px" data-pick="${esc(p.id)}" data-pk="livro" aria-pressed="${p===sel}" aria-label="${esc(p.title)}${p.meta?', de '+esc(p.meta):''}"><span class="sp-t">${esc(p.title)}</span>${p.rating?`<span class="sp-r">${'★'.repeat(p.rating)}</span>`:''}</button>`};
- const mini=p=>`<button class="minicover${p===sel?' on':''}" data-pick="${esc(p.id)}" data-pk="livro" aria-pressed="${p===sel}" aria-label="${esc(p.title)}${p.meta?', de '+esc(p.meta):''}"><img src="${imgUrl(p.img)}" alt="" referrerpolicy="no-referrer">${p.rating?`<span class="mc-r">${p.rating}★</span>`:''}</button>`;
- const faceImg=imgUrl(face.img);
+ const sel=pickOf('livro',list);
+ const spine=(p,i)=>{const h=hashN(p.id||p.title),c=SPINE[h%SPINE.length],ht=150+h%56,w=34+(h>>4)%14,deco=(h>>8)%3,img=imgUrl(p.img);
+  return`<button class="spine d${deco}${img?' cv':''}${p===sel?' on':''}" style="--c:${c};--h:${ht}px;--w:${w}px${img?`;--img:url('${img}')`:''}" data-pick="${esc(p.id)}" data-pk="livro" aria-pressed="${p===sel}" aria-label="${esc(p.title)}${p.meta?', de '+esc(p.meta):''}${i===0?' (mais recente)':''}">${img?'<span class="sp-bg" aria-hidden="true"></span><span class="sp-shade" aria-hidden="true"></span>':''}${i===0?'<span class="sp-new" aria-hidden="true"></span>':''}<span class="sp-t">${esc(p.title)}</span>${p.rating?`<span class="sp-r">${'★'.repeat(p.rating)}</span>`:''}</button>`};
  return`<div class="bookcase" role="group" aria-label="Estante de livros">
-  <button class="faceout${face===sel?' on':''}" data-pick="${esc(face.id)}" data-pk="livro" aria-label="${esc(face.title)} (mais recente)">${faceImg?`<img src="${faceImg}" alt="">`:`<span class="fo-blank" style="--c:${SPINE[hashN(face.id)%SPINE.length]}"><b>${esc(face.title)}</b><i>${esc(face.meta||'')}</i></span>`}<span class="fo-tag">novo na estante</span></button>
-  ${list.slice(1).map(p=>imgUrl(p.img)?mini(p):spine(p)).join('')}
+  ${list.map(spine).join('')}
   <span class="bookend" aria-hidden="true"></span>
  </div>
- <p class="note shelf-hint">${list.length} ${list.length===1?'livro':'livros'} na estante. Toque numa lombada para tirar o livro.</p>
+ <p class="note shelf-hint">${list.length} ${list.length===1?'livro':'livros'} na estante. Toque numa lombada para tirar o livro e ver a capa.</p>
  ${detail(sel,'Na mão')}`;
 }
 function postersWall(list){
