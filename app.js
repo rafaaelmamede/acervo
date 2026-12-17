@@ -372,73 +372,119 @@ async function rotChange(e){
  if(t.dataset.evdone){const ev=S.events.find(x=>x.id===t.dataset.evdone);const {error}=await sb.from('events').update({done:t.checked}).eq('id',ev.id);if(error){toast('Não foi possível salvar.');t.checked=!t.checked;return}ev.done=t.checked;render()}
 }
 
-/* ---------- busca de livros (Open Library + Google Books) e filmes (Wikidata + Wikipédia) ---------- */
+/* ---------- busca de livros (Open Library + Wikidata [+ Google Books com chave]) e filmes (TMDB com chave, senão Wikidata) ---------- */
 const enc=encodeURIComponent;
-const uniqNames=a=>{const seen=new Set();return(a||[]).filter(n=>{const k=String(n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'');if(seen.has(k))return false;seen.add(k);return true}).slice(0,2).join(', ')};
+const uniqNames=a=>{const seen=new Set();return(a||[]).filter(n=>{const k=String(n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'');if(!k||seen.has(k))return false;seen.add(k);return true}).slice(0,2).join(', ')};
 const getJSON=(u,ms=9000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).then(r=>r.ok?r.json():null).catch(()=>null).finally(()=>clearTimeout(t))};
-async function searchBooks(q){
- const [gb,ol]=await Promise.all([
-  getJSON('https://www.googleapis.com/books/v1/volumes?maxResults=10&printType=books&q='+enc(q)),
-  getJSON('https://openlibrary.org/search.json?limit=20&lang=pt&fields=title,author_name,first_publish_year,cover_i&q='+enc(q))]);
- const out=[],seen=new Set(),add=r=>{const k=(r.title+'|'+r.author).toLowerCase();if(r.title&&!seen.has(k)){seen.add(k);out.push(r)}};
- for(const it of gb?.items||[]){const v=it.volumeInfo||{},th=v.imageLinks?.thumbnail||v.imageLinks?.smallThumbnail||'';
-  add({title:v.title,author:uniqNames(v.authors),year:(v.publishedDate||'').slice(0,4),
-   cover:th?th.replace(/^http:/,'https:').replace('&edge=curl',''):'',thumb:th?th.replace(/^http:/,'https:'):'',src:'Google Books'})}
- for(const d of ol?.docs||[])add({title:d.title,author:uniqNames(d.author_name),year:d.first_publish_year?String(d.first_publish_year):'',
-  cover:d.cover_i?`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`:'',thumb:d.cover_i?`https://covers.openlibrary.org/b/id/${d.cover_i}-S.jpg`:'',src:'Open Library'});
- if(!gb&&!ol)throw new Error('offline');
- return rankLk(out,q).slice(0,12);
-}
-const FILM_CLASSES=new Set(['Q11424','Q24869','Q202866','Q506240','Q226730','Q93204','Q20667187','Q17517379','Q24862','Q29168811','Q1054574','Q4765080']);
-async function searchTmdb(q){
- if(!sb||!S.owner)return null;
- try{const {data,error}=await sb.functions.invoke('filmes',{body:{q}});
-  if(error||!Array.isArray(data?.results))return null;
-  return data.results.map(m=>({title:m.title,author:m.director||'',year:m.year||'',cover:m.poster||'',thumb:m.thumb||m.poster||'',src:'TMDB'}));
+const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+/* termo com a última palavra incompleta ("dom casm" -> "dom casm*") para sugerir enquanto digita */
+const partial=q=>{const w=String(q).replace(/[*?"~:()\[\]{}\\\/^!]/g,' ').trim().split(/\s+/).filter(Boolean);if(!w.length)return'';const l=w[w.length-1];if(l.length>=2)w[w.length-1]=l+'*';return w.join(' ')};
+const FILM_CLASSES=['Q11424','Q202866','Q24869','Q506240','Q226730','Q93204','Q20667187','Q17517379','Q24862','Q29168811','Q1054574','Q4765080'];
+const BOOK_CLASSES=['Q7725634','Q47461344','Q571','Q8261'];
+const off={};                        // fontes que não estão configuradas (sem chave): não insistir nesta sessão
+async function viaFunction(name,q){
+ if(!sb||!S.owner||off[name])return null;
+ try{const {data,error}=await sb.functions.invoke(name,{body:{q}});
+  if(error||!Array.isArray(data?.results)){if(error?.context?.status===503||data?.configured===false||/503/.test(String(error?.message||error?.context?.status||'')))off[name]=1;return null}
+  return data.results;
  }catch{return null}
 }
-async function searchFilms(q){
- const t=await searchTmdb(q);if(t)return t;
- return searchWikidata(q);
+async function thumbsOf(wiki,titles){
+ if(!titles.length)return{};
+ const r=await getJSON(`https://${wiki}.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=500&pilicense=any&redirects=1&titles=`+titles.slice(0,50).map(enc).join('|'));
+ const m={};for(const p of Object.values(r?.query?.pages||{}))if(p.thumbnail)m[p.title]=p.thumbnail.source.split('?')[0];
+ for(const n of r?.query?.normalized||[])if(m[n.to])m[n.from]=m[n.to];
+ for(const n of r?.query?.redirects||[])if(m[n.to])m[n.from]=m[n.to];
+ return m;
 }
-async function searchWikidata(q){
- const W='https://www.wikidata.org/w/api.php?format=json&origin=*&';
- const s=await getJSON(W+'action=wbsearchentities&type=item&limit=20&language=pt&uselang=pt&search='+enc(q));
- if(!s)throw new Error('offline');
- const ids=(s.search||[]).map(x=>x.id);if(!ids.length)return[];
- const e=(await getJSON(W+'action=wbgetentities&props=claims|labels|descriptions|sitelinks&languages=pt|en|mul&sitefilter=enwiki|ptwiki&ids='+ids.join('|')))?.entities||{};
+/* Wikidata: busca de texto filtrada pelo tipo (filme ou livro) + busca por começo do nome; devolve título, pessoa, ano e capa */
+async function searchWikidata(q,classes,personProp,wikis,limit=14){
+ const W='https://www.wikidata.org/w/api.php?format=json&origin=*&',set=new Set(classes);
+ const [cs,ws]=await Promise.all([
+  getJSON(W+'action=query&list=search&srlimit=25&srsort=incoming_links_desc&srsearch='+enc(partial(q)+' haswbstatement:'+classes.map(c=>'P31='+c).join('|'))),
+  getJSON(W+'action=wbsearchentities&type=item&limit=20&language=pt&uselang=pt&search='+enc(q))]);
+ if(!cs&&!ws)throw new Error('offline');
+ const csIds=(cs?.query?.search||[]).map(x=>x.title),rankOf=Object.fromEntries(csIds.map((id,i)=>[id,i]));
+ const ids=[...new Set([...csIds,...(ws?.search||[]).map(x=>x.id)])].filter(id=>/^Q\d+$/.test(id)).slice(0,45);
+ if(!ids.length)return[];
+ const e=(await getJSON(W+'action=wbgetentities&props=claims|labels|aliases|sitelinks&languages=pt-br|pt|en|mul&sitefilter=enwiki|ptwiki&ids='+ids.join('|')))?.entities||{};
  const val=(x,p)=>(x.claims?.[p]||[]).map(c=>c.mainsnak?.datavalue?.value).filter(Boolean);
- const films=ids.map(id=>e[id]).filter(x=>x&&(val(x,'P31').some(v=>FILM_CLASSES.has(v.id))||/\bfilme\b/i.test(x.descriptions?.pt?.value||''))).slice(0,8);
- if(!films.length)return[];
- const dirIds=[...new Set(films.flatMap(f=>val(f,'P57').map(v=>v.id)))].slice(0,40);
- const dl=dirIds.length?(await getJSON(W+'action=wbgetentities&props=labels&languages=pt|en|mul&ids='+dirIds.join('|')))?.entities||{}:{};
- const lab=x=>x?.labels?.pt?.value||x?.labels?.mul?.value||x?.labels?.en?.value||'';
- const thumbs=async(wiki,titles)=>{if(!titles.length)return{};const r=await getJSON(`https://${wiki}.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=500&pilicense=any&redirects=1&titles=`+titles.map(enc).join('|'));
-  const m={};for(const p of Object.values(r?.query?.pages||{}))if(p.thumbnail)m[p.title]=p.thumbnail.source.split('?')[0];
-  for(const n of r?.query?.normalized||[])if(m[n.to])m[n.from]=m[n.to];for(const n of r?.query?.redirects||[])if(m[n.to])m[n.from]=m[n.to];return m};
- const en=await thumbs('en',films.map(f=>f.sitelinks?.enwiki?.title).filter(Boolean));
- const ptNeed=films.filter(f=>!en[f.sitelinks?.enwiki?.title]&&f.sitelinks?.ptwiki).map(f=>f.sitelinks.ptwiki.title);
- const pt=await thumbs('pt',ptNeed);
- return films.map(f=>{const cover=en[f.sitelinks?.enwiki?.title]||pt[f.sitelinks?.ptwiki?.title]||'';
-  return{title:lab(f),author:val(f,'P57').map(v=>lab(dl[v.id])).filter(Boolean).slice(0,2).join(', '),year:(val(f,'P577')[0]?.time||'').slice(1,5),cover,thumb:cover,src:'Wikidata'}})
-;
+ const items=ids.map(id=>e[id]).filter(x=>x&&val(x,'P31').some(v=>set.has(v.id))).slice(0,limit+6);
+ if(!items.length)return[];
+ const pIds=[...new Set(items.flatMap(f=>val(f,personProp).map(v=>v.id)))].slice(0,50);
+ const lab=x=>x?.labels?.['pt-br']?.value||x?.labels?.pt?.value||x?.aliases?.['pt-br']?.[0]?.value||x?.aliases?.pt?.[0]?.value||x?.labels?.mul?.value||x?.labels?.en?.value||'';
+ const alt=x=>['pt-br','pt','en','mul'].flatMap(l=>[x?.labels?.[l]?.value,...(x?.aliases?.[l]||[]).map(a=>a.value)]).filter(Boolean).join(' ');
+ const [pl,t1,t2]=await Promise.all([
+  pIds.length?getJSON(W+'action=wbgetentities&props=labels&languages=pt-br|pt|en|mul&ids='+pIds.join('|')).then(r=>r?.entities||{}):{},
+  thumbsOf(wikis[0],items.map(f=>f.sitelinks?.[wikis[0]+'wiki']?.title).filter(Boolean)),
+  thumbsOf(wikis[1],items.map(f=>f.sitelinks?.[wikis[1]+'wiki']?.title).filter(Boolean))]);
+ return items.map(f=>{const cover=t1[f.sitelinks?.[wikis[0]+'wiki']?.title]||t2[f.sitelinks?.[wikis[1]+'wiki']?.title]||'';
+  const r=rankOf[f.id];return{title:lab(f),author:val(f,personProp).map(v=>lab(pl[v.id])).filter(Boolean).slice(0,2).join(', '),year:(val(f,'P577')[0]?.time||'').slice(1,5),cover,thumb:cover,src:'Wikidata',pt:!!(f.labels?.['pt-br']||f.labels?.pt||f.aliases?.['pt-br']||f.aliases?.pt),alt:alt(f),pop:r===undefined?0:Math.max(0,100-r*5)}}).filter(r=>r.title);
 }
-const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-function rankLk(list,q){const nq=norm(q),toks=nq.split(' ').filter(w=>w.length>1);
- return list.map((r,i)=>{const t=norm(r.title),all=t+' '+norm(r.author);let sc=toks.filter(w=>all.split(' ').includes(w)).length;if(t===nq)sc+=4;else if(t.startsWith(nq)||nq.startsWith(t))sc+=2;if(r.cover)sc+=1.5;return[sc,i,r]}).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).map(x=>x[2])}
+async function searchOpenLibrary(q){
+ const r=await getJSON('https://openlibrary.org/search.json?limit=24&lang=pt&fields=title,author_name,first_publish_year,cover_i,edition_count&q='+enc(partial(q)));
+ if(!r)throw new Error('offline');
+ return (r.docs||[]).map(d=>({title:d.title,author:uniqNames(d.author_name),year:d.first_publish_year?String(d.first_publish_year):'',pop:d.edition_count||0,
+  cover:d.cover_i?`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`:'',thumb:d.cover_i?`https://covers.openlibrary.org/b/id/${d.cover_i}-S.jpg`:'',src:'Open Library'}));
+}
+async function searchGoogleBooks(q){
+ const r=await viaFunction('livros',q);if(!r)return null;
+ return r.map(b=>({title:b.title,author:b.author||'',year:b.year||'',cover:b.cover||'',thumb:b.thumb||b.cover||'',src:'Google Books'}));
+}
+async function searchTmdb(q){
+ const r=await viaFunction('filmes',q);if(!r)return null;
+ return r.map(m=>({title:m.title,author:m.director||'',year:m.year||'',cover:m.poster||'',thumb:m.thumb||m.poster||'',src:'TMDB'}));
+}
+function lookupSources(q){
+ if(S.kind==='filme')return[searchTmdb(q).then(r=>r&&r.length?r:searchWikidata(q,FILM_CLASSES,'P57',['en','pt']))];
+ return[searchOpenLibrary(q),searchWikidata(q,BOOK_CLASSES,'P50',['pt','en'],10),searchGoogleBooks(q)];
+}
+function rankLk(list,q){
+ const nq=norm(q),toks=nq.split(' ').filter(w=>w.length>1),last=toks[toks.length-1];
+ const scored=list.map((r,i)=>{const t=norm(r.title),words=(t+' '+norm(r.author)+' '+norm(r.alt)).split(' ');
+  const hit=toks.filter(w=>w===last?words.some(x=>x.startsWith(w)):words.includes(w)).length;
+  let sc=hit*2;if(t===nq)sc+=6;else if(t.startsWith(nq))sc+=4;else if(nq.startsWith(t))sc+=1;
+  if(r.cover)sc+=1.5;if(r.src==='TMDB')sc+=1.5;if(r.pt)sc+=2;sc+=Math.min(2,Math.log10(1+(r.pop||0)));
+  return{sc,i,r,all:hit>=toks.length}}).sort((a,b)=>b.sc-a.sc||a.i-b.i);
+ const full=scored.filter(x=>x.all);
+ return(full.length?full:scored).map(x=>x.r);
+}
+function mergeLk(list){
+ const out=[],seen=new Map();
+ for(const r of list){const k=norm(r.title)+'|'+norm(r.author).split(' ')[0];
+  if(seen.has(k)){const o=seen.get(k);if(!o.cover&&r.cover){o.cover=r.cover;o.thumb=r.thumb}if(!o.year&&r.year)o.year=r.year;continue}
+  const c={...r};seen.set(k,c);out.push(c)}
+ return out;
+}
 S.cover=null;S.coverChanged=false;S.lk=[];
+const lkCache=new Map();
 function showPick(){const u=S.cover?imgUrl(S.cover):'';$('lk-pick').hidden=!u;if(u)$('lk-img').src=u}
+function drawLookup(r,busy){
+ const st=$('lk-st'),ul=$('lk-res');S.lk=r;
+ st.textContent=r.length?`${r.length} sugest${r.length>1?'ões':'ão'}${busy?', buscando mais…':'. Toque para preencher.'}`:busy?'Buscando…':'Nada encontrado. Tente outro termo ou preencha à mão.';
+ ul.innerHTML=r.map((x,i)=>`<li><button type="button" data-lk="${i}">${x.thumb?`<img src="${esc(x.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span class="lk-noimg">sem capa</span>'}<span><b>${esc(x.title)}</b><i>${esc([x.author,x.year].filter(Boolean).join(' · '))}</i></span></button></li>`).join('');
+}
 async function runLookup(){
- const q=$('lk-q').value.trim(),st=$('lk-st'),ul=$('lk-res');if(q.length<2){st.textContent='Digite pelo menos 2 letras.';return}
- const film=S.kind==='filme',my=++runLookup.n;st.textContent='Buscando…';ul.innerHTML='';
- try{const r=film?await searchFilms(q).then(r=>r[0]?.src==='TMDB'?r:rankLk(r,q)):await searchBooks(q);if(my!==runLookup.n)return;S.lk=r;
-  st.textContent=r.length?`${r.length} resultado${r.length>1?'s':''}. Toque para preencher.`:'Nada encontrado. Tente outro termo ou preencha à mão.';
-  ul.innerHTML=r.map((x,i)=>`<li><button type="button" data-lk="${i}">${x.thumb?`<img src="${esc(x.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span class="lk-noimg">sem capa</span>'}<span><b>${esc(x.title)}</b><i>${esc([x.author,x.year].filter(Boolean).join(' · '))}</i></span></button></li>`).join('');
- }catch(e){if(my===runLookup.n)st.textContent='Não foi possível buscar agora. Verifique a internet ou preencha à mão.'}
+ clearTimeout(runLookup.t);
+ const q=$('lk-q').value.trim(),key=S.kind+'|'+norm(q);
+ if(q.length<2){$('lk-st').textContent=q?'Continue digitando…':'';$('lk-res').innerHTML='';S.lk=[];return}
+ const my=++runLookup.n;
+ if(lkCache.has(key)){drawLookup(lkCache.get(key),false);return}
+ $('lk-st').textContent='Buscando…';
+ const parts=lookupSources(q);let acc=[],left=parts.length,ok=false;
+ await Promise.all(parts.map(p=>p.then(r=>{if(r){ok=true;acc=acc.concat(r)}}).catch(()=>{}).finally(()=>{left--;
+  if(my!==runLookup.n)return;
+  const list=rankLk(mergeLk(acc),q).slice(0,15);
+  if(left>0){if(list.length)drawLookup(list,true);return}
+  if(!ok){$('lk-st').textContent='Não foi possível buscar agora. Verifique a internet ou preencha à mão.';$('lk-res').innerHTML='';return}
+  lkCache.set(key,list);drawLookup(list,false)})));
 }
 runLookup.n=0;
+function lookupTyping(){clearTimeout(runLookup.t);const q=$('lk-q').value.trim();
+ if(q.length<3){++runLookup.n;$('lk-res').innerHTML='';$('lk-st').textContent=q?'Continue digitando…':'';return}
+ runLookup.t=setTimeout(runLookup,400)}
 function chooseLookup(i){
- const x=S.lk[i];if(!x)return;
+ const x=S.lk[i];if(!x)return;++runLookup.n;clearTimeout(runLookup.t);
  $('f-title').value=clean(x.title).slice(0,140);$('f-meta').value=clean([x.author,x.year].filter(Boolean).join(', ')).slice(0,120);
  if(x.cover&&imgUrl(x.cover)){S.cover=x.cover;S.coverChanged=true}
  showPick();$('lk-res').innerHTML='';$('lk-st').textContent=x.cover?'Capa e dados preenchidos. Confira e publique.':'Dados preenchidos. Este resultado não tem capa.';
@@ -449,7 +495,7 @@ function setKind(k){S.kind=k;const K=byK[k];
  $('kinds').innerHTML=KINDS.map(x=>`<button type="button" data-k="${x.k}" aria-pressed="${x.k===k}">${x.one}</button>`).join('');
  $('f-meta-t').textContent=K.meta;$('f-body-t').textContent=K.body;$('rateRow').hidden=!K.rate;
  $('f-img-t').textContent=k==='foto'?'Foto':k==='livro'||k==='filme'?'Ou envie a sua própria imagem (opcional)':'Imagem (opcional)';
- const lk=k==='livro'||k==='filme';$('lookup').hidden=!lk;if(lk){$('lk-t').textContent=k==='livro'?'Pesquisar livro':'Pesquisar filme';$('lk-q').placeholder=k==='livro'?'Título, autor ou ISBN':'Título do filme';$('lk-res').innerHTML='';$('lk-st').textContent=''}$('f-title').placeholder=k==='ideia'?'Um nome curto para a ideia':'';
+ const lk=k==='livro'||k==='filme';$('lookup').hidden=!lk;if(lk){$('lk-t').textContent=k==='livro'?'Pesquisar livro':'Pesquisar filme';$('lk-q').placeholder=k==='livro'?'Comece a digitar o título ou o autor':'Comece a digitar o título do filme';$('lk-res').innerHTML='';$('lk-st').textContent=''}$('f-title').placeholder=k==='ideia'?'Um nome curto para a ideia':'';
 }
 function setRate(n){S.rating=n;$('rate').innerHTML=[1,2,3,4,5].map(i=>`<button type="button" data-r="${i}" class="${i<=n?'on':''}" aria-label="${i} de 5">★</button>`).join('')}
 function openDlg(kind,p){
@@ -535,6 +581,7 @@ document.addEventListener('submit',async e=>{
 });
 document.addEventListener('change',rotChange);
 document.addEventListener('keydown',e=>{if(e.target.id==='lk-q'&&e.key==='Enter'){e.preventDefault();runLookup()}});
+document.addEventListener('input',e=>{if(e.target.id==='lk-q')lookupTyping()});
 addEventListener('hashchange',()=>{render();const h=location.hash.slice(1);if(h==='galeria'||h==='caminhos')return;scrollTo({top:0})});
 document.querySelector('.hero .go').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();$(a.getAttribute('href').slice(1))?.scrollIntoView({behavior:'smooth'})});
 addEventListener('beforeinstallprompt',e=>{S.install=e;if(view()==='conta')render()});
