@@ -748,3 +748,44 @@ dialog.lb::backdrop{background:#000a}
 .fb-blank b{font:900 19px/1.05 Fraunces,Georgia,serif}.fb-blank i{font:400 13px Poppins,system-ui,sans-serif;color:#d5b893;font-style:normal}
 .fb-spine .sp-shade{position:absolute;inset:0;background:linear-gradient(90deg,#0006,#0000 18%,#fff2 46%,#0000 70%,#0007);z-index:1}.fb-spine .sp-t,.fb-spine .sp-r{z-index:2;text-shadow:0 1px 3px #000c}.fb-spine .sp-new{display:none}
 .d-blank{position:relative;inset:auto;width:min(170px,46%);aspect-ratio:2/3;height:auto;border-radius:2px 5px 5px 2px;box-shadow:6px 8px 14px -4px #25344f88;align-self:center;justify-self:center}.detail .pic:has(.d-blank){display:grid;place-items:center;min-height:300px}
+
+/* ---------- capa: mar de ponta a ponta ---------- */
+.hero{position:relative;overflow:hidden;isolation:isolate}
+.hero .wrap{position:relative;z-index:2}
+.hero .ship{z-index:2}
+.sea{position:absolute;left:0;right:0;bottom:0;top:var(--sea-top,70%);z-index:1;pointer-events:none;opacity:0;transition:opacity .6s;
+ background:linear-gradient(180deg,#8d97a0 0,#65737f 5%,#46546a 16%,#3a4759 34%,#2e3a4b 60%,#232e3d 85%,#1d2633 100%)}
+.hero.sea-on .sea{opacity:1}
+/* horizonte suave: o mar nasce do bege */
+.sea::before{content:"";position:absolute;left:0;right:0;top:-70px;height:90px;background:linear-gradient(180deg,#0000,#8d97a04d 60%,#8d97a0)}
+.sea .sw{position:absolute;left:-50%;width:200%;height:46px;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30 C75 5 150 5 225 28 S375 55 450 30 S560 8 600 30 V60 H0Z' fill='%23fff'/%3E%3C/svg%3E") repeat-x 0 0/600px 100%;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30 C75 5 150 5 225 28 S375 55 450 30 S560 8 600 30 V60 H0Z' fill='%23fff'/%3E%3C/svg%3E") repeat-x 0 0/600px 100%}
+.sea .s1{top:-14px;background:#77838f;opacity:.9;height:36px}
+.sea .s2{top:18%;background:#3c4a5d;height:54px;-webkit-mask-size:820px 100%;mask-size:820px 100%}
+.sea .s3{top:46%;background:#293446;height:64px;-webkit-mask-size:1000px 100%;mask-size:1000px 100%}
+/* espuma e brilho */
+.sea .foam{position:absolute;inset:0;opacity:.55;
+ background:radial-gradient(ellipse 60px 4px at 12% 22%,#eef0e8cc,#0000 70%),radial-gradient(ellipse 90px 5px at 37% 34%,#eef0e8aa,#0000 70%),radial-gradient(ellipse 70px 4px at 64% 18%,#eef0e8cc,#0000 70%),radial-gradient(ellipse 110px 5px at 86% 40%,#eef0e899,#0000 70%),
+  radial-gradient(ellipse 80px 4px at 22% 58%,#eef0e877,#0000 70%),radial-gradient(ellipse 60px 3px at 52% 66%,#eef0e866,#0000 70%),radial-gradient(ellipse 100px 4px at 78% 74%,#eef0e855,#0000 70%),radial-gradient(ellipse 70px 3px at 8% 84%,#eef0e844,#0000 70%)}
+.sea .glint{position:absolute;inset:0;background:radial-gradient(ellipse 38% 30% at 50% 8%,#f6f1dc40,#0000 70%)}
+/* praia: devolve o bege para o resto da página */
+.sea .shore{position:absolute;left:-50%;width:200%;bottom:-2px;height:42px;background:var(--bg);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30 C75 5 150 5 225 28 S375 55 450 30 S560 8 600 30 V60 H0Z' fill='%23fff'/%3E%3C/svg%3E") repeat-x 0 0/700px 100%;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30 C75 5 150 5 225 28 S375 55 450 30 S560 8 600 30 V60 H0Z' fill='%23fff'/%3E%3C/svg%3E") repeat-x 0 0/700px 100%}
+.sea .shore::before{content:"";position:absolute;inset:-6px 0 auto;height:14px}
+@media(prefers-reduced-motion:no-preference){
+ .sea .s1{animation:m600 14s linear infinite}
+ .sea .s2{animation:m820 20s linear infinite reverse}
+ .sea .s3{animation:m1000 26s linear infinite}
+ .sea .foam{animation:foamB 6s ease-in-out infinite alternate}
+ .sea .shore{animation:m700 34s linear infinite reverse}
+ @keyframes m600{to{-webkit-mask-position:600px 0;mask-position:600px 0}}
+ @keyframes m820{to{-webkit-mask-position:820px 0;mask-position:820px 0}}
+ @keyframes m1000{to{-webkit-mask-position:1000px 0;mask-position:1000px 0}}
+ @keyframes m700{to{-webkit-mask-position:700px 0;mask-position:700px 0}}
+ @keyframes foamB{to{opacity:.3;transform:translateX(14px)}}
+}
+/* botões sobre a água */
+.hero .go{position:relative;z-index:3;padding-bottom:28px}
+.hero .go .btn:not(.hot){color:#f3e8d2;border-color:#f3e8d2aa;background:#1d324066;backdrop-filter:blur(2px)}
+.hero .go .btn:not(.hot):hover{background:#f3e8d2;color:#25344F}
+.hero .go .btn.hot{box-shadow:0 10px 24px -10px #000a}
+
+.hero.sea-on .ship>img:not(.gull){filter:sepia(.12) saturate(.92);-webkit-mask:linear-gradient(180deg,#000 82%,#0000 99%);mask:linear-gradient(180deg,#000 82%,#0000 99%)}
