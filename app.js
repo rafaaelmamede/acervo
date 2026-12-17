@@ -174,31 +174,92 @@ function accountView(){
   </form></div>${installBox()}</div>`;
 }
 
-/* ---------- finance ---------- */
-function finView(){
- const [y,m]=S.month.split('-').map(Number),rows=S.fin.filter(r=>(r.date||'').startsWith(S.month));
- const inc=rows.filter(r=>r.type==='in').reduce((a,r)=>a+r.value,0),out=rows.filter(r=>r.type==='out').reduce((a,r)=>a+r.value,0),bal=inc-out;
- const cats={};rows.filter(r=>r.type==='out').forEach(r=>cats[r.cat||'Outros']=(cats[r.cat||'Outros']||0)+r.value);
- const cl=Object.entries(cats).sort((a,b)=>b[1]-a[1]),max=cl[0]?.[1]||1;
- const list=S.ftype==='in'?CATS_IN:CATS_OUT;
- return`<div class="title"><div><h2>Finanças</h2><p>Só você vê esta parte. Entradas e saídas do mês, por categoria.</p><div class="month" style="margin-top:18px"><button id="mPrev" aria-label="Mês anterior">←</button><b>${MONTHS[m-1]} ${y}</b><button id="mNext" aria-label="Próximo mês">→</button></div></div><img class="lighthouse" src="img/farol.webp" alt=""></div>
- <div class="fin-top"><div class="fig"><span>Entradas</span><b>${brl(inc)}</b></div><div class="fig"><span>Saídas</span><b>${brl(out)}</b></div><div class="fig main"><span>Saldo do mês</span><b class="${bal<0?'neg':''}">${brl(bal)}</b></div></div>
- <div class="cols">
-  <div style="display:grid;gap:24px;align-content:start">
-   <div class="box"><h3>Novo lançamento</h3>
-    <form class="add" id="fform">
-     <div class="seg full" role="group" aria-label="Tipo"><button type="button" data-ft="out" aria-pressed="${S.ftype==='out'}">Saída</button><button type="button" data-ft="in" aria-pressed="${S.ftype==='in'}">Entrada</button></div>
-     <label>Valor (R$)<input id="fv" inputmode="decimal" required placeholder="0,00"></label>
-     <label>Data<input id="fd" type="date" required value="${S.month===today().slice(0,7)?today():S.month+'-01'}"></label>
-     <label class="full">Categoria<select id="fc">${list.map(c=>`<option>${c}</option>`).join('')}</select></label>
-     <label class="full">Descrição<input id="fdesc" maxlength="120" placeholder="${S.ftype==='in'?'Ex.: bolsa de pesquisa':'Ex.: mercado da semana'}"></label>
-     <button class="btn hot full">Adicionar</button>
-    </form></div>
-   <div class="box"><h3>Para onde foi o dinheiro</h3>${cl.length?cl.map(([c,v])=>`<div class="bar"><span>${esc(c)}</span><i style="width:${(v/max*100).toFixed(1)}%"></i><em>${brl(v)}</em></div>`).join(''):'<p class="note">Sem saídas neste mês.</p>'}</div>
-  </div>
-  <div class="box"><h3>Lançamentos de ${MONTHS[m-1]}</h3>${rows.length?`<table class="stack"><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(String(r.date).slice(8,10)+'/'+String(r.date).slice(5,7))}</td><td>${esc(r.descr||'—')}</td><td>${esc(r.cat)}</td><td class="v ${r.type==='out'?'neg':''}">${r.type==='out'?'−':'+'} ${brl(r.value)}</td><td class="x"><button data-fdel="${esc(r.id)}">${S.armed===r.id?'Confirmar':'Apagar'}</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">Nenhum lançamento neste mês. Use o formulário ao lado para registrar o primeiro.</p>'}</div>
- </div>`;
+/* ---------- finance: painel ---------- */
+const CAT_COLOR={'Moradia':'#25344F','Alimentação':'#C77D22','Transporte':'#617891','Saúde':'#3E7C59','Educação':'#6B4C8A','Lazer':'#D1495B','Livros e filmes':'#8C6A3F','Assinaturas':'#2F7FA8','Outros':'#9A8C78',
+ 'Salário':'#3E7C59','Bolsa':'#2F7FA8','Freelance':'#6B4C8A','Presente':'#C77D22'};
+const FIN_IN='#3E7C59',FIN_OUT='#A63D40';
+const brlShort=n=>{const a=Math.abs(n);return(n<0?'−':'')+'R$ '+(a>=1e6?(a/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi':a>=1e3?(a/1e3).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':Math.round(a).toLocaleString('pt-BR'))};
+const ymShift=(ym,d)=>{let [y,m]=ym.split('-').map(Number);m+=d;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return y+'-'+pad(m)};
+function monthSum(ym){const rows=S.fin.filter(r=>(r.date||'').startsWith(ym));const inc=rows.filter(r=>r.type==='in').reduce((a,r)=>a+r.value,0),out=rows.filter(r=>r.type==='out').reduce((a,r)=>a+r.value,0);return{rows,inc,out,bal:inc-out}}
+function delta(cur,prev,goodUp){
+ if(!prev)return cur?'<span class="fx-d">primeiro mês com valores</span>':'<span class="fx-d">sem movimento</span>';
+ const p=(cur-prev)/Math.abs(prev)*100,up=p>=0,good=up===goodUp;
+ return`<span class="fx-d ${Math.abs(p)<.5?'':good?'good':'bad'}">${up?'▲':'▼'} ${Math.abs(p).toLocaleString('pt-BR',{maximumFractionDigits:0})}% <i>vs. mês anterior</i></span>`;
 }
+function barsChart(){
+ const months=[...Array(6)].map((_,i)=>ymShift(S.month,i-5)),data=months.map(ym=>({ym,...monthSum(ym)}));
+ const narrow=innerWidth<600,max=Math.max(1,...data.flatMap(d=>[d.inc,d.out])),W=narrow?340:600,H=narrow?200:230,L=narrow?52:58,B=28,T=14,cw=(W-L-8)/6,bw=Math.min(26,cw/3.2);
+ const y=v=>T+(H-T-B)*(1-v/max),ticks=[0,.5,1].map(f=>max*f);
+ return`<svg class="fx-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Entradas e saídas dos últimos 6 meses">
+  ${ticks.map(v=>`<line x1="${L}" x2="${W-4}" y1="${y(v)}" y2="${y(v)}" class="fx-grid"/><text x="${L-8}" y="${y(v)+4}" class="fx-ax" text-anchor="end">${brlShort(v)}</text>`).join('')}
+  ${data.map((d,i)=>{const cx=L+cw*i+cw/2,[yy,mm]=d.ym.split('-').map(Number),cur=d.ym===S.month;
+   return`<g${cur?' class="cur"':''}><rect x="${cx-bw-2}" y="${y(d.inc)}" width="${bw}" height="${Math.max(0,H-B-y(d.inc))}" rx="4" fill="${FIN_IN}"><title>${MONTHS[mm-1]}: entradas ${brl(d.inc)}</title></rect>
+    <rect x="${cx+2}" y="${y(d.out)}" width="${bw}" height="${Math.max(0,H-B-y(d.out))}" rx="4" fill="${FIN_OUT}"><title>${MONTHS[mm-1]}: saídas ${brl(d.out)}</title></rect>
+    <text x="${cx}" y="${H-8}" class="fx-ax${cur?' fx-cur':''}" text-anchor="middle">${MONTHS[mm-1].slice(0,3)}${mm===1||i===0?' '+String(yy).slice(2):''}</text></g>`}).join('')}
+ </svg>`;
+}
+function donut(cl,total){
+ if(!cl.length)return'<p class="note">Sem saídas neste mês.</p>';
+ const R=62,C=2*Math.PI*R;let acc=0;
+ const segs=cl.map(([c,v])=>{const len=v/total*C,s=`<circle r="${R}" cx="80" cy="80" fill="none" stroke="${CAT_COLOR[c]||'#9A8C78'}" stroke-width="22" stroke-dasharray="${Math.max(0,len-1.5)} ${C}" stroke-dashoffset="${-acc}" transform="rotate(-90 80 80)"><title>${esc(c)}: ${brl(v)}</title></circle>`;acc+=len;return s}).join('');
+ return`<div class="fx-donut"><svg viewBox="0 0 160 160" role="img" aria-label="Saídas por categoria">${segs}<text x="80" y="76" text-anchor="middle" class="fx-dl">gasto</text><text x="80" y="96" text-anchor="middle" class="fx-dv">${brlShort(total)}</text></svg>
+  <ul class="fx-legend">${cl.map(([c,v])=>`<li><i style="background:${CAT_COLOR[c]||'#9A8C78'}"></i><span>${esc(c)}</span><b>${brl(v)}</b><em>${(v/total*100).toLocaleString('pt-BR',{maximumFractionDigits:0})}%</em></li>`).join('')}</ul></div>`;
+}
+function balanceLine(rows){
+ const [y,m]=S.month.split('-').map(Number),days=new Date(y,m,0).getDate(),isCur=S.month===today().slice(0,7),lastDay=isCur?Number(today().slice(8,10)):days;
+ const by=Array(days+1).fill(0);rows.forEach(r=>{const d=Number(String(r.date).slice(8,10));by[d]+=r.type==='in'?r.value:-r.value});
+ const pts=[];let s=0;for(let d=1;d<=lastDay;d++){s+=by[d];pts.push([d,s])}
+ if(!rows.length)return'<p class="note">Os lançamentos do mês aparecem aqui como uma linha do saldo, dia a dia.</p>';
+ const W=innerWidth<600?340:600,H=200,L=innerWidth<600?52:58,B=26,T=12,vals=pts.map(p=>p[1]),mx=Math.max(0,...vals),mn=Math.min(0,...vals),rg=(mx-mn)||1;
+ const X=d=>L+(W-L-10)*(d-1)/Math.max(1,days-1),Y=v=>T+(H-T-B)*(mx-v)/rg;
+ const line=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
+ const area=line+` L${X(pts[pts.length-1][0]).toFixed(1)} ${Y(0).toFixed(1)} L${X(1).toFixed(1)} ${Y(0).toFixed(1)} Z`;
+ const end=pts[pts.length-1],col=end[1]<0?FIN_OUT:'#25344F';
+ return`<svg class="fx-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Saldo acumulado ao longo do mês">
+  <defs><linearGradient id="fxg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+  ${[mx,(mx+mn)/2,mn].filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<line x1="${L}" x2="${W-4}" y1="${Y(v)}" y2="${Y(v)}" class="fx-grid"/><text x="${L-8}" y="${Y(v)+4}" class="fx-ax" text-anchor="end">${brlShort(v)}</text>`).join('')}
+  <line x1="${L}" x2="${W-4}" y1="${Y(0)}" y2="${Y(0)}" class="fx-zero"/>
+  <path d="${area}" fill="url(#fxg)"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="${X(end[0])}" cy="${Y(end[1])}" r="5" fill="${col}" stroke="#FFFCEF" stroke-width="2"><title>Dia ${end[0]}: ${brl(end[1])}</title></circle>
+  ${[1,Math.ceil(days/2),days].map(d=>`<text x="${X(d)}" y="${H-6}" class="fx-ax" text-anchor="middle">${pad(d)}/${pad(m)}</text>`).join('')}
+ </svg>`;
+}
+function finView(){
+ const [y,m]=S.month.split('-').map(Number),cur=monthSum(S.month),prev=monthSum(ymShift(S.month,-1)),{rows,inc,out,bal}=cur;
+ const cats={};rows.filter(r=>r.type==='out').forEach(r=>cats[r.cat||'Outros']=(cats[r.cat||'Outros']||0)+r.value);
+ const cl=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
+ const rate=inc>0?Math.round(bal/inc*100):null,ring=rate===null?0:Math.max(0,Math.min(100,rate));
+ const list=S.ftype==='in'?CATS_IN:CATS_OUT;
+ const ic=c=>`<span class="fx-ic" style="background:${CAT_COLOR[c]||'#9A8C78'}" aria-hidden="true">${esc((c||'?').slice(0,1))}</span>`;
+ return`<div class="fx-head"><div><h2>Finanças</h2><p class="note">Só você vê esta parte.</p></div>
+  <div class="fx-month"><button id="mPrev" aria-label="Mês anterior">‹</button><b>${MONTHS[m-1]} <span>${y}</span></b><button id="mNext" aria-label="Próximo mês">›</button></div></div>
+ <div class="fx-kpis">
+  <div class="fx-kpi in"><span class="fx-k">Entradas</span><b>${brl(inc)}</b>${delta(inc,prev.inc,true)}</div>
+  <div class="fx-kpi out"><span class="fx-k">Saídas</span><b>${brl(out)}</b>${delta(out,prev.out,false)}</div>
+  <div class="fx-kpi bal"><span class="fx-k">Saldo do mês</span><b class="${bal<0?'neg':''}">${brl(bal)}</b><span class="fx-d">${rows.length} ${rows.length===1?'lançamento':'lançamentos'}</span></div>
+  <div class="fx-kpi rate"><div class="fx-ring" style="--p:${ring}"><span>${rate===null?'—':rate+'%'}</span></div><div><span class="fx-k">Guardado</span><p class="fx-d">${rate===null?'sem entradas no mês':rate>=0?'das entradas sobrou':'gastou mais do que entrou'}</p></div></div>
+ </div>
+ <div class="fx-row">
+  <section class="fx-card fx-wide"><header><h3>Últimos 6 meses</h3><span class="fx-keys"><i style="background:${FIN_IN}"></i>Entradas <i style="background:${FIN_OUT}"></i>Saídas</span></header>${barsChart()}</section>
+  <section class="fx-card"><header><h3>Para onde foi o dinheiro</h3></header>${donut(cl,out)}</section>
+ </div>
+ <div class="fx-row">
+  <section class="fx-card fx-wide"><header><h3>Saldo ao longo de ${MONTHS[m-1]}</h3></header>${balanceLine(rows)}</section>
+  <section class="fx-card fx-form"><header><h3>Novo lançamento</h3></header>
+   <form class="add" id="fform">
+    <div class="seg full fx-seg" role="group" aria-label="Tipo"><button type="button" data-ft="out" aria-pressed="${S.ftype==='out'}">− Saída</button><button type="button" data-ft="in" aria-pressed="${S.ftype==='in'}">+ Entrada</button></div>
+    <label>Valor (R$)<input id="fv" inputmode="decimal" required placeholder="0,00"></label>
+    <label>Data<input id="fd" type="date" required value="${S.month===today().slice(0,7)?today():S.month+'-01'}"></label>
+    <label class="full">Categoria<select id="fc">${list.map(c=>`<option>${c}</option>`).join('')}</select></label>
+    <label class="full">Descrição<input id="fdesc" maxlength="120" placeholder="${S.ftype==='in'?'Ex.: bolsa de pesquisa':'Ex.: mercado da semana'}"></label>
+    <button class="btn hot full">Adicionar</button>
+   </form></section>
+ </div>
+ <section class="fx-card"><header><h3>Lançamentos de ${MONTHS[m-1]}</h3><span class="fx-d">${rows.length?`${rows.length} no mês`:''}</span></header>
+  ${rows.length?`<ul class="fx-list">${rows.map(r=>`<li>${ic(r.cat)}<div class="fx-t"><b>${esc(r.descr||r.cat||'—')}</b><span>${esc(r.cat||'')} · ${esc(String(r.date).slice(8,10)+'/'+String(r.date).slice(5,7))}</span></div><b class="fx-v ${r.type}">${r.type==='out'?'−':'+'} ${brl(r.value)}</b><button class="fx-x" data-fdel="${esc(r.id)}" aria-label="Apagar lançamento">${S.armed===r.id?'Confirmar':'×'}</button></li>`).join('')}</ul>`:'<p class="note">Nenhum lançamento neste mês. Use o formulário acima para registrar o primeiro.</p>'}
+ </section>`;
+}
+addEventListener('resize',()=>{clearTimeout(shiftMonth.t);shiftMonth.t=setTimeout(()=>{if(view()==='financas'&&(innerWidth<600)!==shiftMonth.n){shiftMonth.n=innerWidth<600;render()}},250)});shiftMonth.n=innerWidth<600;
 function shiftMonth(d){let [y,m]=S.month.split('-').map(Number);m+=d;if(m<1){m=12;y--}if(m>12){m=1;y++}S.month=y+'-'+pad(m);render()}
 
 /* ---------- rotina: academia, metas diárias e agenda (só o dono) ---------- */
@@ -558,6 +619,7 @@ document.addEventListener('click',async e=>{
  if(t.id==='mPrev')shiftMonth(-1);if(t.id==='mNext')shiftMonth(1);
 });
 document.addEventListener('submit',async e=>{
+ e.preventDefault();
  if(await rotSubmit(e))return;
  if(e.target.id==='pform')return savePost(e);
  if(e.target.id==='authForm'){
