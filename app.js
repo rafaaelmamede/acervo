@@ -95,10 +95,10 @@ function loadingNote(){return S.failed?'<p class="note" style="margin-bottom:20p
 function head(t,p,right){return`<div class="title"><div><h2>${t}</h2>${p?`<p>${p}</p>`:''}</div>${right||''}</div>`}
 const ORN=`<div class="orn" aria-hidden="true"><svg><use href="#sprig"/></svg></div>`;
 function mosaic(){return`<div class="mosaic">${KINDS.map(k=>`<a class="tile t-${k.k}" href="#${k.v}"><img src="${TILE[k.k]}" alt="" loading="lazy"><span class="count">${count(k.k)} ${count(k.k)===1?'publicação':'publicações'}</span><div class="txt"><h3>${k.name}</h3><p>${k.intro}</p></div><span class="go" aria-hidden="true">→</span></a>`).join('')}</div>`}
-/* ---------- estante (livros) e locadora (filmes) ---------- */
+/* ---------- estante (livros) e cartazes (filmes) ---------- */
 const hashN=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h};
 const SPINE=['#632024','#25344F','#6F4D38','#617891','#4E6E42','#7a3b2e','#3b3355','#8c6a3f','#2f4a46'];
-const TAPE=['#632024','#25344F','#6F4D38','#3b3355','#2f4a46','#7a3b2e'];
+const POSTER=['#9E3046','#2F7FA8','#C77D22','#4E6E42','#74202F','#6E555A'];
 S.pick={};
 function pickOf(kind,list){const id=S.pick[kind];return list.find(p=>p.id===id)||list[0]}
 function detail(p,label){
@@ -119,20 +119,15 @@ function bookshelf(list){
  <p class="note shelf-hint">${list.length} ${list.length===1?'livro':'livros'} na estante. Toque numa lombada para tirar o livro.</p>
  ${detail(sel,'Na mão')}`;
 }
-function videostore(list){
+function postersWall(list){
  const sel=pickOf('filme',list);
- const recent=list.slice(0,6),fav=list.filter(p=>p.rating===5),az=[...list].sort((a,b)=>a.title.localeCompare(b.title,'pt'));
- const tape=p=>{const img=imgUrl(p.img),h=hashN(p.id||p.title),c=TAPE[h%TAPE.length];
-  return`<button class="tape${p===sel?' on':''}" data-pick="${esc(p.id)}" data-pk="filme" aria-pressed="${p===sel}" aria-label="${esc(p.title)}${p.meta?', direção de '+esc(p.meta):''}">
-   <span class="box" style="--c:${c}">${img?`<img src="${img}" alt="" loading="lazy">`:`<span class="vhs-blank"><b>${esc(p.title)}</b><i>${esc(p.meta||'')}</i></span>`}<span class="vhs-logo">VHS</span>${p.rating?`<span class="sticker">${p.rating}★</span>`:''}</span>
-   <span class="tape-l">${esc(p.title)}</span></button>`};
- const shelf=(title,items,tag)=>items.length?`<div class="vshelf"><h3 class="vlabel">${title}${tag?`<em>${tag}</em>`:''}</h3><div class="vrow">${items.map(tape).join('')}</div></div>`:'';
- return`<div class="store">
-  <div class="neon" aria-hidden="true"><span>Video</span><b>Locadora</b><small>do Acervo</small></div>
-  <p class="rewind" aria-hidden="true">Seja gentil: rebobine</p>
-  ${shelf('Lançamentos',recent,'chegou agora')}${shelf('Favoritos da casa',fav,'nota 5')}${list.length>recent.length?shelf('Todas as fitas, de A a Z',az):''}
- </div>
- ${detail(sel,'No balcão')}`;
+ const card=(p,i)=>{const img=imgUrl(p.img),c=POSTER[hashN(p.id||p.title)%POSTER.length];
+  return`<button class="poster${p===sel?' on':''}" data-pick="${esc(p.id)}" data-pk="filme" aria-pressed="${p===sel}" aria-label="${esc(p.title)}${p.meta?', direção de '+esc(p.meta):''}">
+   <span class="pp" style="--c:${c}">${img?`<img src="${img}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="pp-blank"><b>${esc(p.title)}</b><i>${esc(p.meta||'')}</i></span>`}${i===0?'<span class="pp-new">novo</span>':''}</span>
+   <span class="pt">${esc(p.title)}</span>${p.meta?`<span class="pm">${esc(p.meta)}</span>`:''}${p.rating?`<span class="ps" aria-label="${p.rating} de 5">${'★'.repeat(p.rating)}${'☆'.repeat(5-p.rating)}</span>`:''}</button>`};
+ return`<div class="cartaz"><div class="cartaz-h"><b>Em cartaz</b><span>${list.length} ${list.length===1?'filme':'filmes'} vistos</span></div>
+  <div class="posters">${list.map(card).join('')}</div></div>
+ ${detail(sel,'Em destaque')}`;
 }
 function render(){
  nav();const v=view(),el=$('view');
@@ -153,7 +148,7 @@ function render(){
   return;
  }
  const k=byV[v],list=S.posts.filter(p=>p.kind===k.k);
- el.innerHTML=`<section class="band" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">${head(k.name,k.intro,S.owner?`<button class="btn hot" data-new="${k.k}">Nova: ${k.one.toLowerCase()}</button>`:`<span class="side">${list.length} ${list.length===1?'publicação':'publicações'}</span>`)}${loadingNote()}${list.length?(k.k==='livro'?bookshelf(list):k.k==='filme'?videostore(list):feat(list[0])+(list.length>1?`<div class="grid">${list.slice(1).map(card).join('')}</div>`:'')):S.loaded?empty('Nada em '+k.name.toLowerCase()+' ainda',k.intro,k.k):''}</div></section>`;
+ el.innerHTML=`<section class="band" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">${head(k.name,k.intro,S.owner?`<button class="btn hot" data-new="${k.k}">Nova: ${k.one.toLowerCase()}</button>`:`<span class="side">${list.length} ${list.length===1?'publicação':'publicações'}</span>`)}${loadingNote()}${list.length?(k.k==='livro'?bookshelf(list):k.k==='filme'?postersWall(list):feat(list[0])+(list.length>1?`<div class="grid">${list.slice(1).map(card).join('')}</div>`:'')):S.loaded?empty('Nada em '+k.name.toLowerCase()+' ainda',k.intro,k.k):''}</div></section>`;
 }
 
 /* ---------- account ---------- */
