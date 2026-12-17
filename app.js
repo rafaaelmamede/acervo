@@ -27,7 +27,9 @@ const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const fmtDate=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return y?d+' de '+MONTHS[m-1]+' de '+y:''};
 const brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n||0);
-const imgUrl=path=>/^[\w.-]+$/.test(String(path||''))?SUPABASE_URL+'/storage/v1/object/public/midia/'+path:'';
+const isStored=p=>/^[\w.-]+$/.test(String(p||''));
+const COVER_URL=/^https:\/\/(covers\.openlibrary\.org|books\.google\.com|books\.googleusercontent\.com|upload\.wikimedia\.org)\/[\w\-./%?=&:+,~()]*$/;
+const imgUrl=path=>isStored(path)?SUPABASE_URL+'/storage/v1/object/public/midia/'+path:COVER_URL.test(String(path||''))?String(path):'';
 const CACHE_KEY='acervo.posts';
 
 let S={posts:[],fin:[],user:null,owner:false,hasOwner:true,loaded:false,failed:false,month:today().slice(0,7),ftype:'out',edit:null,kind:'foto',rating:0,armed:null,install:null,busy:false};
@@ -101,16 +103,17 @@ S.pick={};
 function pickOf(kind,list){const id=S.pick[kind];return list.find(p=>p.id===id)||list[0]}
 function detail(p,label){
  const k=byK[p.kind],img=imgUrl(p.img),s=sub(p);
- return`<article class="feat detail" id="detail"><div class="pic">${img?`<img src="${img}" alt="${esc(p.title)}">`:icon(k.k)}</div><div class="txt"><span class="kind">${label}, ${esc(fmtDate(p.date))}</span><h3>${esc(p.title)}</h3>${s?`<p class="meta">${s}</p>`:''}${stars(p.rating)}${p.body?`<p class="body">${esc(p.body)}</p>`:'<p class="note">Sem opinião escrita ainda.</p>'}${tools(p)}</div></article>`;
+ return`<article class="feat detail${img&&(p.kind==='livro'||p.kind==='filme')?' cover':''}" id="detail"><div class="pic">${img?`<img src="${img}" alt="${esc(p.title)}">`:icon(k.k)}</div><div class="txt"><span class="kind">${label}, ${esc(fmtDate(p.date))}</span><h3>${esc(p.title)}</h3>${s?`<p class="meta">${s}</p>`:''}${stars(p.rating)}${p.body?`<p class="body">${esc(p.body)}</p>`:'<p class="note">Sem opinião escrita ainda.</p>'}${tools(p)}</div></article>`;
 }
 function bookshelf(list){
  const sel=pickOf('livro',list),face=list[0];
  const spine=p=>{const h=hashN(p.id||p.title),c=SPINE[h%SPINE.length],ht=150+h%56,w=34+(h>>4)%14,deco=(h>>8)%3;
   return`<button class="spine d${deco}${p===sel?' on':''}" style="--c:${c};--h:${ht}px;--w:${w}px" data-pick="${esc(p.id)}" data-pk="livro" aria-pressed="${p===sel}" aria-label="${esc(p.title)}${p.meta?', de '+esc(p.meta):''}"><span class="sp-t">${esc(p.title)}</span>${p.rating?`<span class="sp-r">${'★'.repeat(p.rating)}</span>`:''}</button>`};
+ const mini=p=>`<button class="minicover${p===sel?' on':''}" data-pick="${esc(p.id)}" data-pk="livro" aria-pressed="${p===sel}" aria-label="${esc(p.title)}${p.meta?', de '+esc(p.meta):''}"><img src="${imgUrl(p.img)}" alt="" referrerpolicy="no-referrer">${p.rating?`<span class="mc-r">${p.rating}★</span>`:''}</button>`;
  const faceImg=imgUrl(face.img);
  return`<div class="bookcase" role="group" aria-label="Estante de livros">
   <button class="faceout${face===sel?' on':''}" data-pick="${esc(face.id)}" data-pk="livro" aria-label="${esc(face.title)} (mais recente)">${faceImg?`<img src="${faceImg}" alt="">`:`<span class="fo-blank" style="--c:${SPINE[hashN(face.id)%SPINE.length]}"><b>${esc(face.title)}</b><i>${esc(face.meta||'')}</i></span>`}<span class="fo-tag">novo na estante</span></button>
-  ${list.slice(1).map(spine).join('')}
+  ${list.slice(1).map(p=>imgUrl(p.img)?mini(p):spine(p)).join('')}
   <span class="bookend" aria-hidden="true"></span>
  </div>
  <p class="note shelf-hint">${list.length} ${list.length===1?'livro':'livros'} na estante. Toque numa lombada para tirar o livro.</p>
@@ -371,18 +374,81 @@ async function rotChange(e){
  if(t.dataset.evdone){const ev=S.events.find(x=>x.id===t.dataset.evdone);const {error}=await sb.from('events').update({done:t.checked}).eq('id',ev.id);if(error){toast('Não foi possível salvar.');t.checked=!t.checked;return}ev.done=t.checked;render()}
 }
 
+/* ---------- busca de livros (Open Library + Google Books) e filmes (Wikidata + Wikipédia) ---------- */
+const enc=encodeURIComponent;
+const uniqNames=a=>{const seen=new Set();return(a||[]).filter(n=>{const k=String(n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'');if(seen.has(k))return false;seen.add(k);return true}).slice(0,2).join(', ')};
+const getJSON=(u,ms=9000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).then(r=>r.ok?r.json():null).catch(()=>null).finally(()=>clearTimeout(t))};
+async function searchBooks(q){
+ const [gb,ol]=await Promise.all([
+  getJSON('https://www.googleapis.com/books/v1/volumes?maxResults=10&printType=books&q='+enc(q)),
+  getJSON('https://openlibrary.org/search.json?limit=20&lang=pt&fields=title,author_name,first_publish_year,cover_i&q='+enc(q))]);
+ const out=[],seen=new Set(),add=r=>{const k=(r.title+'|'+r.author).toLowerCase();if(r.title&&!seen.has(k)){seen.add(k);out.push(r)}};
+ for(const it of gb?.items||[]){const v=it.volumeInfo||{},th=v.imageLinks?.thumbnail||v.imageLinks?.smallThumbnail||'';
+  add({title:v.title,author:uniqNames(v.authors),year:(v.publishedDate||'').slice(0,4),
+   cover:th?th.replace(/^http:/,'https:').replace('&edge=curl',''):'',thumb:th?th.replace(/^http:/,'https:'):'',src:'Google Books'})}
+ for(const d of ol?.docs||[])add({title:d.title,author:uniqNames(d.author_name),year:d.first_publish_year?String(d.first_publish_year):'',
+  cover:d.cover_i?`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`:'',thumb:d.cover_i?`https://covers.openlibrary.org/b/id/${d.cover_i}-S.jpg`:'',src:'Open Library'});
+ if(!gb&&!ol)throw new Error('offline');
+ return rankLk(out,q).slice(0,12);
+}
+const FILM_CLASSES=new Set(['Q11424','Q24869','Q202866','Q506240','Q226730','Q93204','Q20667187','Q17517379','Q24862','Q29168811','Q1054574','Q4765080']);
+async function searchFilms(q){
+ const W='https://www.wikidata.org/w/api.php?format=json&origin=*&';
+ const s=await getJSON(W+'action=wbsearchentities&type=item&limit=20&language=pt&uselang=pt&search='+enc(q));
+ if(!s)throw new Error('offline');
+ const ids=(s.search||[]).map(x=>x.id);if(!ids.length)return[];
+ const e=(await getJSON(W+'action=wbgetentities&props=claims|labels|descriptions|sitelinks&languages=pt|en|mul&sitefilter=enwiki|ptwiki&ids='+ids.join('|')))?.entities||{};
+ const val=(x,p)=>(x.claims?.[p]||[]).map(c=>c.mainsnak?.datavalue?.value).filter(Boolean);
+ const films=ids.map(id=>e[id]).filter(x=>x&&(val(x,'P31').some(v=>FILM_CLASSES.has(v.id))||/\bfilme\b/i.test(x.descriptions?.pt?.value||''))).slice(0,8);
+ if(!films.length)return[];
+ const dirIds=[...new Set(films.flatMap(f=>val(f,'P57').map(v=>v.id)))].slice(0,40);
+ const dl=dirIds.length?(await getJSON(W+'action=wbgetentities&props=labels&languages=pt|en|mul&ids='+dirIds.join('|')))?.entities||{}:{};
+ const lab=x=>x?.labels?.pt?.value||x?.labels?.mul?.value||x?.labels?.en?.value||'';
+ const thumbs=async(wiki,titles)=>{if(!titles.length)return{};const r=await getJSON(`https://${wiki}.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=500&pilicense=any&redirects=1&titles=`+titles.map(enc).join('|'));
+  const m={};for(const p of Object.values(r?.query?.pages||{}))if(p.thumbnail)m[p.title]=p.thumbnail.source.split('?')[0];
+  for(const n of r?.query?.normalized||[])if(m[n.to])m[n.from]=m[n.to];for(const n of r?.query?.redirects||[])if(m[n.to])m[n.from]=m[n.to];return m};
+ const en=await thumbs('en',films.map(f=>f.sitelinks?.enwiki?.title).filter(Boolean));
+ const ptNeed=films.filter(f=>!en[f.sitelinks?.enwiki?.title]&&f.sitelinks?.ptwiki).map(f=>f.sitelinks.ptwiki.title);
+ const pt=await thumbs('pt',ptNeed);
+ return films.map(f=>{const cover=en[f.sitelinks?.enwiki?.title]||pt[f.sitelinks?.ptwiki?.title]||'';
+  return{title:lab(f),author:val(f,'P57').map(v=>lab(dl[v.id])).filter(Boolean).slice(0,2).join(', '),year:(val(f,'P577')[0]?.time||'').slice(1,5),cover,thumb:cover,src:'Wikidata'}})
+;
+}
+const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+function rankLk(list,q){const nq=norm(q),toks=nq.split(' ').filter(w=>w.length>1);
+ return list.map((r,i)=>{const t=norm(r.title),all=t+' '+norm(r.author);let sc=toks.filter(w=>all.split(' ').includes(w)).length;if(t===nq)sc+=4;else if(t.startsWith(nq)||nq.startsWith(t))sc+=2;if(r.cover)sc+=1.5;return[sc,i,r]}).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).map(x=>x[2])}
+S.cover=null;S.coverChanged=false;S.lk=[];
+function showPick(){const u=S.cover?imgUrl(S.cover):'';$('lk-pick').hidden=!u;if(u)$('lk-img').src=u}
+async function runLookup(){
+ const q=$('lk-q').value.trim(),st=$('lk-st'),ul=$('lk-res');if(q.length<2){st.textContent='Digite pelo menos 2 letras.';return}
+ const film=S.kind==='filme',my=++runLookup.n;st.textContent='Buscando…';ul.innerHTML='';
+ try{const r=film?rankLk(await searchFilms(q),q):await searchBooks(q);if(my!==runLookup.n)return;S.lk=r;
+  st.textContent=r.length?`${r.length} resultado${r.length>1?'s':''}. Toque para preencher.`:'Nada encontrado. Tente outro termo ou preencha à mão.';
+  ul.innerHTML=r.map((x,i)=>`<li><button type="button" data-lk="${i}">${x.thumb?`<img src="${esc(x.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span class="lk-noimg">sem capa</span>'}<span><b>${esc(x.title)}</b><i>${esc([x.author,x.year].filter(Boolean).join(' · '))}</i></span></button></li>`).join('');
+ }catch(e){if(my===runLookup.n)st.textContent='Não foi possível buscar agora. Verifique a internet ou preencha à mão.'}
+}
+runLookup.n=0;
+function chooseLookup(i){
+ const x=S.lk[i];if(!x)return;
+ $('f-title').value=x.title.slice(0,140);$('f-meta').value=[x.author,x.year].filter(Boolean).join(', ').slice(0,120);
+ if(x.cover&&imgUrl(x.cover)){S.cover=x.cover;S.coverChanged=true}
+ showPick();$('lk-res').innerHTML='';$('lk-st').textContent=x.cover?'Capa e dados preenchidos. Confira e publique.':'Dados preenchidos. Este resultado não tem capa.';
+}
+
 /* ---------- dialog ---------- */
 function setKind(k){S.kind=k;const K=byK[k];
  $('kinds').innerHTML=KINDS.map(x=>`<button type="button" data-k="${x.k}" aria-pressed="${x.k===k}">${x.one}</button>`).join('');
  $('f-meta-t').textContent=K.meta;$('f-body-t').textContent=K.body;$('rateRow').hidden=!K.rate;
- $('f-img-t').textContent=k==='foto'?'Foto':'Imagem (opcional)';$('f-title').placeholder=k==='ideia'?'Um nome curto para a ideia':'';
+ $('f-img-t').textContent=k==='foto'?'Foto':k==='livro'||k==='filme'?'Ou envie a sua própria imagem (opcional)':'Imagem (opcional)';
+ const lk=k==='livro'||k==='filme';$('lookup').hidden=!lk;if(lk){$('lk-t').textContent=k==='livro'?'Pesquisar livro':'Pesquisar filme';$('lk-q').placeholder=k==='livro'?'Título, autor ou ISBN':'Título do filme';$('lk-res').innerHTML='';$('lk-st').textContent=''}$('f-title').placeholder=k==='ideia'?'Um nome curto para a ideia':'';
 }
 function setRate(n){S.rating=n;$('rate').innerHTML=[1,2,3,4,5].map(i=>`<button type="button" data-r="${i}" class="${i<=n?'on':''}" aria-label="${i} de 5">★</button>`).join('')}
 function openDlg(kind,p){
  if(!S.owner){location.hash='conta';return}
- S.edit=p||null;$('pform').reset();setKind(p?.kind||kind||(byV[view()]?.k)||'foto');setRate(p?.rating||0);
+ S.edit=p||null;$('pform').reset();S.cover=p&&COVER_URL.test(p.img||'')?p.img:null;S.coverChanged=false;S.lk=[];setKind(p?.kind||kind||(byV[view()]?.k)||'foto');setRate(p?.rating||0);
  $('dlgTitle').textContent=p?'Editar publicação':'Nova publicação';$('save').textContent=p?'Salvar':'Publicar';
  $('f-title').value=p?.title||'';$('f-meta').value=p?.meta||'';$('f-date').value=p?.date||today();$('f-body').value=p?.body||'';$('fstatus').textContent='';
+ showPick();if(!p)$('lk-pick').hidden=true;
  $('dlg').showModal();
 }
 async function shrink(file){
@@ -399,7 +465,8 @@ async function savePost(e){
   let img=S.edit?.img||'';
   if(file){st.textContent='Enviando imagem…';const blob=await shrink(file);const name=crypto.randomUUID()+'.jpg';
    const {error}=await sb.storage.from('midia').upload(name,blob,{contentType:'image/jpeg',cacheControl:'31536000'});if(error)throw error;
-   if(S.edit?.img)sb.storage.from('midia').remove([S.edit.img]);img=name}
+   if(isStored(S.edit?.img))sb.storage.from('midia').remove([S.edit.img]);img=name}
+  else if(S.coverChanged){if(isStored(img))sb.storage.from('midia').remove([img]);img=S.cover||''}
   st.textContent='Salvando…';
   const row={kind:S.kind,title:$('f-title').value.trim(),meta:$('f-meta').value.trim(),date:$('f-date').value,body:$('f-body').value.trim(),rating:byK[S.kind].rate?S.rating:0,img};
   const {error}=S.edit?await sb.from('posts').update(row).eq('id',S.edit.id):await sb.from('posts').insert(row);
@@ -413,6 +480,9 @@ async function savePost(e){
 document.addEventListener('click',async e=>{
  const t=e.target.closest('button');if(!t)return;
  if(await rotClick(t))return;
+ if(t.dataset.lk!==undefined){chooseLookup(+t.dataset.lk);return}
+ if(t.id==='lk-go'){runLookup();return}
+ if(t.id==='lk-clear'){S.cover=null;S.coverChanged=true;showPick();$('lk-st').textContent='Capa retirada.';return}
  if(t.dataset.pick){S.pick[t.dataset.pk]=t.dataset.pick;render();$('detail')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'});return}
  if(t.id==='newBtn'||t.dataset.new!==undefined){openDlg(t.dataset.new||null);return}
  if(t.dataset.k){setKind(t.dataset.k);return}
@@ -425,7 +495,7 @@ document.addEventListener('click',async e=>{
   const id=t.dataset.del||t.dataset.fdel;
   if(S.armed!==id){S.armed=id;render();setTimeout(()=>{if(S.armed===id){S.armed=null;render()}},4000);return}
   S.armed=null;
-  if(t.dataset.del){const p=S.posts.find(x=>x.id===id);const {error}=await sb.from('posts').delete().eq('id',id);if(error){toast('Não foi possível apagar.');return}if(p?.img)sb.storage.from('midia').remove([p.img]);toast('Publicação apagada.');loadPosts()}
+  if(t.dataset.del){const p=S.posts.find(x=>x.id===id);const {error}=await sb.from('posts').delete().eq('id',id);if(error){toast('Não foi possível apagar.');return}if(isStored(p?.img))sb.storage.from('midia').remove([p.img]);toast('Publicação apagada.');loadPosts()}
   else{const {error}=await sb.from('finances').delete().eq('id',id);if(error){toast('Não foi possível apagar.');return}S.fin=S.fin.filter(r=>r.id!==id);render()}
   return;
  }
@@ -455,6 +525,7 @@ document.addEventListener('submit',async e=>{
  S.fin.unshift({...data,value:Number(data.value)});S.fin.sort((a,b)=>b.date.localeCompare(a.date));render();toast('Lançamento salvo.');
 });
 document.addEventListener('change',rotChange);
+document.addEventListener('keydown',e=>{if(e.target.id==='lk-q'&&e.key==='Enter'){e.preventDefault();runLookup()}});
 addEventListener('hashchange',()=>{render();const h=location.hash.slice(1);if(h==='galeria'||h==='caminhos')return;scrollTo({top:0})});
 document.querySelector('.hero .go').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();$(a.getAttribute('href').slice(1))?.scrollIntoView({behavior:'smooth'})});
 addEventListener('beforeinstallprompt',e=>{S.install=e;if(view()==='conta')render()});

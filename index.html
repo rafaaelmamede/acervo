@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..900,0..100,0..1;1,9..144,400..700,0..100,0..1&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=6">
+<link rel="stylesheet" href="estilo.css?v=7">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -59,6 +59,13 @@
  <form id="pform" method="dialog">
   <h3 id="dlgTitle">Nova publicação</h3>
   <div class="kinds" id="kinds" role="group" aria-label="Tipo"></div>
+  <div class="lookup" id="lookup" hidden>
+   <label for="lk-q" id="lk-t">Pesquisar livro</label>
+   <div class="lk-row"><input id="lk-q" type="search" autocomplete="off" enterkeyhint="search"><button type="button" class="btn" id="lk-go">Buscar</button></div>
+   <p class="status" id="lk-st" role="status"></p>
+   <ul class="lk-res" id="lk-res"></ul>
+   <div class="lk-pick" id="lk-pick" hidden><img id="lk-img" alt="Capa escolhida" referrerpolicy="no-referrer"><span><b>Capa escolhida</b><span class="note">Ela aparece na estante ou na locadora.</span><button type="button" class="mini" id="lk-clear">Tirar capa</button></span></div>
+  </div>
   <label>Título<input id="f-title" required maxlength="140"></label>
   <div class="row">
    <label><span id="f-meta-t">Autor</span><input id="f-meta" maxlength="120"></label>
@@ -74,6 +81,6 @@
 <p class="toast" id="toast" role="status" hidden></p>
 
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

@@ -350,3 +350,33 @@ nav.subnav a[aria-current=page]{text-decoration:none;color:#25344F}
 .vhs-blank{align-content:start;padding:48px 10px 10px}
 .vhs-blank b{margin-top:0}
 @media(max-width:600px){.sticker{width:28px;height:28px;font-size:10px;top:4px;right:4px}.vhs-blank{padding:34px 6px 6px;gap:3px}.vhs-blank b{font-size:13px}.vhs-blank i{display:none}.tape-l{font-size:12px}}
+
+/* ---------- busca de livros e filmes no formulário ---------- */
+.lookup{display:grid;gap:6px;border:1px solid var(--rule);padding:14px;background:#ebdcc066}
+.lookup>label{font-size:16px}
+.lk-row{display:flex;gap:8px}
+.lk-row input{flex:1}
+.lk-row .btn{color:var(--ink);flex:none}
+.lk-res{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:320px;overflow-y:auto}
+.lk-res:empty{display:none}
+.lk-res button{width:100%;display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;align-items:center;text-align:start;background:var(--paper);border:1px solid var(--hair);padding:6px;cursor:pointer;color:var(--ink);min-height:44px}
+.lk-res button:hover,.lk-res button:focus-visible{border-color:var(--acc);background:#fff8ec}
+.lk-res img,.lk-noimg{width:46px;height:68px;object-fit:cover;background:#d5b89366;display:grid;place-items:center;font-size:10px;text-align:center;color:var(--soft)}
+.lk-res b{display:block;font-family:Fraunces,Georgia,serif;font-weight:800;font-size:16px;line-height:1.15}
+.lk-res i{display:block;font-size:14px;color:var(--soft)}
+.lk-pick{display:grid;grid-template-columns:70px minmax(0,1fr);gap:12px;align-items:center}
+.lk-pick img{width:70px;height:104px;object-fit:cover;box-shadow:3px 3px 8px #0005}
+.lk-pick>span{display:grid;gap:4px;justify-items:start}
+.lk-pick .mini{color:var(--ink)}
+
+/* capa em miniatura na estante */
+.minicover{grid-column:span 2;justify-self:center;width:92px;height:138px;border:0;padding:0;position:relative;cursor:pointer;background:#0003;box-shadow:4px 4px 10px -3px #000c;transition:transform .25s}
+.minicover img{width:100%;height:100%;object-fit:cover;border-radius:1px 3px 3px 1px;display:block}
+.minicover::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0005 0 4px,#fff1 6px,#0000 14px);pointer-events:none}
+.minicover:hover{transform:translateY(-8px)}
+.minicover.on{transform:translateY(-14px);box-shadow:0 0 0 2px #f3e8d2,0 10px 18px -6px #000}
+.minicover:focus-visible{outline:3px solid #e0a39b;outline-offset:3px}
+.mc-r{position:absolute;right:-6px;bottom:8px;background:#D5B893;color:#632024;font:800 11px/1 Figtree,system-ui,sans-serif;padding:4px 6px;box-shadow:1px 2px 4px #0007}
+@media(max-width:600px){.minicover{width:80px;height:120px}}
+.detail.cover .pic{background:#2b1e16;min-height:320px}
+.detail.cover .pic img{object-fit:contain;padding:18px;filter:none;filter:drop-shadow(6px 8px 10px #000a)}
