@@ -14,7 +14,7 @@ const TILE={foto:'img/foto-ipe.webp',livro:'img/livro-tolkien.webp',filme:'img/f
 const KINDS=[
  {k:'foto',v:'fotos',name:'Fotos',one:'Foto',meta:'Lugar',body:'Legenda',intro:'O que vi pelo caminho.'},
  {k:'livro',v:'livros',name:'Livros',one:'Livro',meta:'Autor',body:'Opinião',rate:1,intro:'O que li e o que achei.'},
- {k:'filme',v:'filmes',name:'Filmes',one:'Filme',meta:'Direção',body:'Opinião',rate:1,intro:'O que vi e o que ficou.'},
+ {k:'filme',v:'filmes',name:'Filmes',one:'Filme ou série',meta:'Direção ou criação',body:'Opinião',rate:1,intro:'Filmes, séries, novelas, animes e documentários: o que vi e o que ficou.'},
  {k:'feito',v:'feitos',name:'Feitos',one:'Feito',meta:'Onde ou com quem',body:'Como foi',intro:'Coisas que fiz, construí ou terminei.'},
  {k:'ideia',v:'ideias',name:'Ideias',one:'Ideia',meta:'Assunto',body:'A ideia',intro:'Pensamentos para não esquecer.'}];
 const byK=Object.fromEntries(KINDS.map(x=>[x.k,x])),byV=Object.fromEntries(KINDS.map(x=>[x.v,x]));
@@ -30,9 +30,25 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+
 const fmtDate=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return y?d+' de '+MONTHS[m-1]+' de '+y:''};
 const brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n||0);
 const isStored=p=>/^[\w.-]+$/.test(String(p||''));
-const COVER_URL=/^https:\/\/(covers\.openlibrary\.org|books\.google\.com|books\.googleusercontent\.com|(?:upload|thumb)\.wikimedia\.org|image\.tmdb\.org)\/[\w\-./%?=&:+,~()]*$/;
+const COVER_URL=/^https:\/\/(covers\.openlibrary\.org|books\.google\.com|books\.googleusercontent\.com|(?:upload|thumb)\.wikimedia\.org|image\.tmdb\.org|static\.tvmaze\.com|s4\.anilist\.co)\/[\w\-./%?=&:+,~()]*$/;
 const imgUrl=path=>isStored(path)?SUPABASE_URL+'/storage/v1/object/public/midia/'+path:COVER_URL.test(String(path||''))?String(path):'';
 const CACHE_KEY='acervo.posts';
+const MEDIA={filme:'Filme',serie:'Série',novela:'Novela',anime:'Anime',documentario:'Documentário',minisserie:'Minissérie',desenho:'Desenho',reality:'Reality',outro:'Outro'};
+const MEDIA_PL={filme:'Filmes',serie:'Séries',novela:'Novelas',anime:'Animes',documentario:'Documentários',minisserie:'Minisséries',desenho:'Desenhos',reality:'Realities',outro:'Outros'};
+const mediaOf=p=>MEDIA[p?.media]?p.media:'filme';
+const kindLabel=p=>p.kind==='filme'?MEDIA[mediaOf(p)]:(byK[p.kind]||byK.ideia).one;
+const LINK_OK={imdb:/^tt\d{5,10}$/,lb:/^[a-z0-9-]{1,90}$/,rt:/^(m|tv)\/[a-z0-9_-]{1,90}$/i,tmdb:/^(movie|tv)\/\d{1,9}$/,tvmaze:/^\d{1,9}$/,anilist:/^\d{1,9}$/,mal:/^\d{1,9}$/};
+const cleanLinks=l=>Object.fromEntries(Object.entries(l||{}).filter(([k,v])=>LINK_OK[k]&&LINK_OK[k].test(String(v))).map(([k,v])=>[k,String(v)]));
+function extLinks(p){
+ const L=cleanLinks(p.links),q=encodeURIComponent(p.title||''),m=mediaOf(p),a=[];
+ a.push(['IMDb',L.imdb?`https://www.imdb.com/title/${L.imdb}/`:`https://www.imdb.com/find/?q=${q}`]);
+ if(m==='filme'||m==='documentario'||L.lb)a.push(['Letterboxd',L.lb?`https://letterboxd.com/film/${L.lb}/`:`https://letterboxd.com/search/${q}/`]);
+ a.push(['Rotten Tomatoes',L.rt?`https://www.rottentomatoes.com/${L.rt}`:`https://www.rottentomatoes.com/search?search=${q}`]);
+ if(L.mal)a.push(['MyAnimeList',`https://myanimelist.net/anime/${L.mal}`]);else if(L.anilist)a.push(['AniList',`https://anilist.co/anime/${L.anilist}`]);
+ if(L.tvmaze)a.push(['TVmaze',`https://www.tvmaze.com/shows/${L.tvmaze}`]);
+ if(L.tmdb)a.push(['TMDB',`https://www.themoviedb.org/${L.tmdb}`]);
+ return`<p class="ext">Ver em ${a.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${n}</a>`).join('')}</p>`;
+}
 
 let S={posts:[],fin:[],user:null,owner:false,hasOwner:true,loaded:false,failed:false,month:today().slice(0,7),ftype:'out',edit:null,kind:'foto',rating:0,armed:null,install:null,busy:false};
 try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(Array.isArray(c)){S.posts=c;S.loaded=true}}catch(e){}
@@ -85,12 +101,12 @@ function card(p){
  let inner;
  if(p.kind==='ideia')inner=`<span class="kind">Ideia, ${esc(fmtDate(p.date))}</span><p class="body">${esc(p.body||p.title)}</p>${p.body?`<p class="note">${esc(p.title)}</p>`:''}`;
  else if(p.kind==='feito')inner=`<span class="date">${esc(fmtDate(p.date))}</span><h3>${esc(p.title)}</h3>${s?`<p class="meta">${s}</p>`:''}${p.body?`<p class="body">${esc(p.body)}</p>`:''}`;
- else inner=`<span class="kind">${k.one}, ${esc(fmtDate(p.date))}</span><h3>${esc(p.title)}</h3>${s?`<p class="meta">${s}</p>`:''}${stars(p.rating)}${p.body?`<p class="body">${esc(p.body)}</p>`:''}`;
+ else inner=`<span class="kind">${kindLabel(p)}, ${esc(fmtDate(p.date))}</span><h3>${esc(p.title)}</h3>${s?`<p class="meta">${s}</p>`:''}${stars(p.rating)}${p.body?`<p class="body">${esc(p.body)}</p>`:''}`;
  return`<article class="card ${k.k}">${img?`<img src="${img}" alt="${esc(p.title)}" loading="lazy">`:''}<div class="in">${inner}${tools(p)}</div></article>`;
 }
 function feat(p){
  const k=byK[p.kind]||byK.ideia,img=imgUrl(p.img),s=sub(p);
- return`<article class="feat"><div class="pic">${img?`<img src="${img}" alt="${esc(p.title)}">`:icon(k.k)}</div><div class="txt"><span class="kind">${k.one}, ${esc(fmtDate(p.date))}</span><h3>${esc(p.title)}</h3>${s?`<p class="meta">${s}</p>`:''}${stars(p.rating)}${p.body?`<p class="body">${esc(p.body.length>420?p.body.slice(0,420)+'…':p.body)}</p>`:''}<a class="btn hot" style="justify-self:start;margin-top:6px" href="#${k.v}">Ver ${k.name.toLowerCase()}</a>${tools(p)}</div></article>`;
+ return`<article class="feat"><div class="pic">${img?`<img src="${img}" alt="${esc(p.title)}">`:icon(k.k)}</div><div class="txt"><span class="kind">${kindLabel(p)}, ${esc(fmtDate(p.date))}</span><h3>${esc(p.title)}</h3>${s?`<p class="meta">${s}</p>`:''}${stars(p.rating)}${p.body?`<p class="body">${esc(p.body.length>420?p.body.slice(0,420)+'…':p.body)}</p>`:''}<a class="btn hot" style="justify-self:start;margin-top:6px" href="#${k.v}">Ver ${k.name.toLowerCase()}</a>${tools(p)}</div></article>`;
 }
 function empty(title,txt,k){return`<div class="empty">${k?icon(k):'<img src="img/baleia.webp" alt="">'}<div><h3>${title}</h3><p>${txt}</p>${S.owner?`<p style="margin-top:16px"><button class="btn hot" data-new="${k||''}">Publicar a primeira</button></p>`:''}</div></div>`}
 function loadingNote(){return S.failed?'<p class="note" style="margin-bottom:20px">Sem conexão com o servidor agora. Tente de novo daqui a pouco.</p>':!S.loaded?'<p class="note" style="margin-bottom:20px">Carregando…</p>':''}
@@ -109,7 +125,7 @@ S.pick={};
 function pickOf(kind,list){const id=S.pick[kind];return list.find(p=>p.id===id)||list[0]}
 function detail(p,label){
  const k=byK[p.kind],img=imgUrl(p.img),s=sub(p);
- return`<article class="feat detail${img&&(p.kind==='livro'||p.kind==='filme')?' cover':''}" id="detail"><div class="pic">${img?`<img src="${img}" alt="${esc(p.title)}">`:p.kind==='livro'?`<span class="fb-blank d-blank" style="--c:${SPINE[hashN(p.id||p.title)%SPINE.length]}" role="img" aria-label="${esc(p.title)}"><b>${esc(p.title)}</b><i>${esc(p.meta||'')}</i></span>`:icon(k.k)}</div><div class="txt"><span class="kind">${label}, ${esc(fmtDate(p.date))}</span><h3>${esc(p.title)}</h3>${s?`<p class="meta">${s}</p>`:''}${stars(p.rating)}${p.body?`<p class="body">${esc(p.body)}</p>`:'<p class="note">Sem opinião escrita ainda.</p>'}${tools(p)}</div></article>`;
+ return`<article class="feat detail${img&&(p.kind==='livro'||p.kind==='filme')?' cover':''}" id="detail"><div class="pic">${img?`<img src="${img}" alt="${esc(p.title)}">`:p.kind==='livro'?`<span class="fb-blank d-blank" style="--c:${SPINE[hashN(p.id||p.title)%SPINE.length]}" role="img" aria-label="${esc(p.title)}"><b>${esc(p.title)}</b><i>${esc(p.meta||'')}</i></span>`:icon(k.k)}</div><div class="txt"><span class="kind">${label}, ${esc(fmtDate(p.date))}</span><h3>${esc(p.title)}</h3>${p.kind==='filme'?`<span class="tipo">${MEDIA[mediaOf(p)]}</span>`:''}${s?`<p class="meta">${s}</p>`:''}${stars(p.rating)}${p.kind==='filme'?extLinks(p):''}${p.body?`<p class="body">${esc(p.body)}</p>`:'<p class="note">Sem opinião escrita ainda.</p>'}${tools(p)}</div></article>`;
 }
 function bookshelf(list){
  const sel=pickOf('livro',list);
@@ -148,13 +164,15 @@ function photoBox(id){
    ${S.owner?`<div class="lb-tools"><button class="btn" data-lbedit="${esc(p.id)}">Editar</button><button class="btn" data-del="${esc(p.id)}">${S.armed===p.id?'Confirmar exclusão':'Apagar'}</button></div>`:''}</figcaption></figure>`;
  if(!d.open)d.showModal();
 }
-function postersWall(list){
+function postersWall(all){
+ const tipos=[...new Set(all.map(mediaOf))],mf=tipos.includes(S.mf)?S.mf:'',list=mf?all.filter(p=>mediaOf(p)===mf):all;
  const sel=pickOf('filme',list);
  const card=(p,i)=>{const img=imgUrl(p.img),c=POSTER[hashN(p.id||p.title)%POSTER.length];
   return`<button class="poster${p===sel?' on':''}" data-pick="${esc(p.id)}" data-pk="filme" aria-pressed="${p===sel}" aria-label="${esc(p.title)}${p.meta?', direção de '+esc(p.meta):''}">
-   <span class="pp" style="--c:${c}">${img?`<img src="${img}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="pp-blank"><b>${esc(p.title)}</b><i>${esc(p.meta||'')}</i></span>`}${i===0?'<span class="pp-new">novo</span>':''}</span>
+   <span class="pp" style="--c:${c}">${img?`<img src="${img}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="pp-blank"><b>${esc(p.title)}</b><i>${esc(p.meta||'')}</i></span>`}${mediaOf(p)!=='filme'?`<span class="pp-tipo">${MEDIA[mediaOf(p)]}</span>`:''}${i===0&&!mf?'<span class="pp-new">novo</span>':''}</span>
    <span class="pt">${esc(p.title)}</span>${p.meta?`<span class="pm">${esc(p.meta)}</span>`:''}${p.rating?`<span class="ps" aria-label="${p.rating} de 5">${'★'.repeat(p.rating)}${'☆'.repeat(5-p.rating)}</span>`:''}</button>`};
- return`<div class="cartaz"><div class="cartaz-h"><b>Em cartaz</b><span>${list.length} ${list.length===1?'filme':'filmes'} vistos</span></div>
+ return`<div class="cartaz"><div class="cartaz-h"><b>Em cartaz</b><span>${all.length} ${all.length===1?'título visto':'títulos vistos'}</span></div>
+  ${tipos.length>1?`<div class="mf" role="group" aria-label="Filtrar por tipo"><button data-mf="" aria-pressed="${!mf}">Tudo <em>${all.length}</em></button>${Object.keys(MEDIA).filter(t=>tipos.includes(t)).map(t=>`<button data-mf="${t}" aria-pressed="${mf===t}">${MEDIA_PL[t]} <em>${all.filter(p=>mediaOf(p)===t).length}</em></button>`).join('')}</div>`:''}
   <div class="posters">${list.map(card).join('')}</div></div>
  ${detail(sel,'Em destaque')}`;
 }
@@ -515,6 +533,8 @@ const getJSON=(u,ms=9000)=>{const c=new AbortController(),t=setTimeout(()=>c.abo
 const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 /* termo com a última palavra incompleta ("dom casm" -> "dom casm*") para sugerir enquanto digita */
 const partial=q=>{const w=String(q).replace(/[*?"~:()\[\]{}\\\/^!]/g,' ').trim().split(/\s+/).filter(Boolean);if(!w.length)return'';const l=w[w.length-1];if(l.length>=2)w[w.length-1]=l+'*';return w.join(' ')};
+const SERIES_CLASSES=['Q5398426','Q23739','Q1259759','Q526877','Q63952888','Q581714','Q15416'];
+const WD_MEDIA={Q5398426:'serie',Q23739:'novela',Q1259759:'minisserie',Q526877:'serie',Q63952888:'anime',Q581714:'desenho',Q15416:'serie',Q93204:'documentario',Q11424:'filme'};
 const FILM_CLASSES=['Q11424','Q202866','Q24869','Q506240','Q226730','Q93204','Q20667187','Q17517379','Q24862','Q29168811','Q1054574','Q4765080'];
 const BOOK_CLASSES=['Q7725634','Q47461344','Q571','Q8261'];
 const off={};                        // fontes que não estão configuradas (sem chave): não insistir nesta sessão
@@ -545,9 +565,11 @@ async function searchWikidata(q,classes,personProp,wikis,limit=14){
  if(!ids.length)return[];
  const e=(await getJSON(W+'action=wbgetentities&props=claims|labels|aliases|sitelinks&languages=pt-br|pt|en|mul&sitefilter=enwiki|ptwiki&ids='+ids.join('|')))?.entities||{};
  const val=(x,p)=>(x.claims?.[p]||[]).map(c=>c.mainsnak?.datavalue?.value).filter(Boolean);
- const items=ids.map(id=>e[id]).filter(x=>x&&val(x,'P31').some(v=>set.has(v.id))).slice(0,limit+6);
+ const ADULT=new Set(['Q185529','Q1068046','Q11455896']);
+ const items=ids.map(id=>e[id]).filter(x=>x&&val(x,'P31').some(v=>set.has(v.id))&&![...val(x,'P31'),...val(x,'P136')].some(v=>ADULT.has(v.id))&&!/\bxxx\b/i.test(JSON.stringify(x.labels||{}))).slice(0,limit+6);
  if(!items.length)return[];
- const pIds=[...new Set(items.flatMap(f=>val(f,personProp).map(v=>v.id)))].slice(0,50);
+ const PP=[].concat(personProp),pv=x=>{for(const p of PP){const v=val(x,p);if(v.length)return v}return[]};
+ const pIds=[...new Set(items.flatMap(f=>pv(f).map(v=>v.id)))].slice(0,50);
  const lab=x=>x?.labels?.['pt-br']?.value||x?.labels?.pt?.value||x?.aliases?.['pt-br']?.[0]?.value||x?.aliases?.pt?.[0]?.value||x?.labels?.mul?.value||x?.labels?.en?.value||'';
  const alt=x=>['pt-br','pt','en','mul'].flatMap(l=>[x?.labels?.[l]?.value,...(x?.aliases?.[l]||[]).map(a=>a.value)]).filter(Boolean).join(' ');
  const [pl,t1,t2]=await Promise.all([
@@ -555,7 +577,7 @@ async function searchWikidata(q,classes,personProp,wikis,limit=14){
   thumbsOf(wikis[0],items.map(f=>f.sitelinks?.[wikis[0]+'wiki']?.title).filter(Boolean)),
   thumbsOf(wikis[1],items.map(f=>f.sitelinks?.[wikis[1]+'wiki']?.title).filter(Boolean))]);
  return items.map(f=>{const cover=t1[f.sitelinks?.[wikis[0]+'wiki']?.title]||t2[f.sitelinks?.[wikis[1]+'wiki']?.title]||'';
-  const r=rankOf[f.id];return{title:lab(f),author:val(f,personProp).map(v=>lab(pl[v.id])).filter(Boolean).slice(0,2).join(', '),year:(val(f,'P577')[0]?.time||'').slice(1,5),cover,thumb:cover,src:'Wikidata',pt:!!(f.labels?.['pt-br']||f.labels?.pt||f.aliases?.['pt-br']||f.aliases?.pt),alt:alt(f),pop:r===undefined?0:Math.max(0,100-r*5)}}).filter(r=>r.title);
+  const r=rankOf[f.id];const tipo=val(f,'P31').map(v=>WD_MEDIA[v.id]).find(Boolean);return{title:lab(f),author:pv(f).map(v=>lab(pl[v.id])).filter(Boolean).slice(0,2).join(', '),year:((val(f,'P577')[0]||val(f,'P580')[0])?.time||'').slice(1,5),cover,thumb:cover,src:'Wikidata',media:tipo||'filme',links:{imdb:val(f,'P345')[0]||'',lb:val(f,'P6127')[0]||'',rt:val(f,'P1258')[0]||''},pt:!!(f.labels?.['pt-br']||f.labels?.pt||f.aliases?.['pt-br']||f.aliases?.pt),alt:alt(f),pop:r===undefined?0:Math.max(0,100-r*5)}}).filter(r=>r.title);
 }
 async function searchOpenLibrary(q){
  const r=await getJSON('https://openlibrary.org/search.json?limit=24&lang=pt&fields=title,author_name,first_publish_year,cover_i,edition_count,number_of_pages_median&q='+enc(partial(q)));
@@ -569,10 +591,26 @@ async function searchGoogleBooks(q){
 }
 async function searchTmdb(q){
  const r=await viaFunction('filmes',q);if(!r)return null;
- return r.map(m=>({title:m.title,author:m.director||'',year:m.year||'',cover:m.poster||'',thumb:m.thumb||m.poster||'',src:'TMDB'}));
+ return r.map(m=>({title:m.title,alt:m.original||'',author:m.director||'',year:m.year||'',cover:m.poster||'',thumb:m.thumb||m.poster||'',src:'TMDB',media:m.media||'filme',pop:Math.min(300,m.pop||0),links:{imdb:m.imdb||'',tmdb:(m.tv?'tv/':'movie/')+m.id}}));
+}
+/* TVmaze: séries, novelas e realities (livre, sem chave) */
+async function searchTvmaze(q){
+ const r=await getJSON('https://api.tvmaze.com/search/shows?q='+enc(q));if(!r)return null;
+ return r.slice(0,10).map(({show:x})=>{const lang=x.language||'',days=x.schedule?.days?.length||0;
+  const media=x.type==='Documentary'?'documentario':x.type==='Reality'||x.type==='Game Show'||x.type==='Talk Show'?'reality':x.type==='Animation'?(lang==='Japanese'?'anime':'desenho'):x.type==='Scripted'&&/Portuguese|Spanish/.test(lang)&&days>=5?'novela':x.type==='Scripted'&&x.ended&&x.premiered&&(Date.parse(x.ended)-Date.parse(x.premiered))<120*864e5&&days<5?'minisserie':'serie';
+  return{title:x.name,author:x.network?.name||x.webChannel?.name||'',year:(x.premiered||'').slice(0,4),cover:x.image?.original||'',thumb:x.image?.medium||'',src:'TVmaze',media,pop:x.weight||0,links:{imdb:x.externals?.imdb||'',tvmaze:String(x.id)}}});
+}
+/* AniList: animes (livre, sem chave); traz também o código do MyAnimeList */
+async function searchAnilist(q){
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
+ try{const r=await fetch('https://graphql.anilist.co',{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json',Accept:'application/json'},
+   body:JSON.stringify({query:'query($s:String){Page(perPage:8){media(search:$s,type:ANIME,isAdult:false,sort:SEARCH_MATCH){id idMal format seasonYear popularity startDate{year} title{romaji english} coverImage{large medium} studios(isMain:true){nodes{name}}}}}',variables:{s:q}})});
+  const j=r.ok?await r.json():null;if(!j)return null;
+  return(j.data?.Page?.media||[]).map(m=>({title:m.title.english||m.title.romaji,alt:m.title.romaji||'',author:(m.studios?.nodes||[]).map(n=>n.name).slice(0,2).join(', '),year:String(m.seasonYear||m.startDate?.year||''),cover:m.coverImage?.large||'',thumb:m.coverImage?.medium||m.coverImage?.large||'',src:'AniList',media:'anime',pop:Math.min(300,(m.popularity||0)/1000),links:{anilist:String(m.id),mal:m.idMal?String(m.idMal):''}}));
+ }catch{return null}finally{clearTimeout(t)}
 }
 function lookupSources(q){
- if(S.kind==='filme')return[searchTmdb(q).then(r=>r&&r.length?r:searchWikidata(q,FILM_CLASSES,'P57',['en','pt']))];
+ if(S.kind==='filme')return[searchTmdb(q),searchWikidata(q,[...FILM_CLASSES,...SERIES_CLASSES],['P57','P170','P58','P162'],['en','pt']),searchTvmaze(q),searchAnilist(q)];
  return[searchOpenLibrary(q),searchWikidata(q,BOOK_CLASSES,'P50',['pt','en'],10),searchGoogleBooks(q)];
 }
 function rankLk(list,q){
@@ -587,8 +625,8 @@ function rankLk(list,q){
 }
 function mergeLk(list){
  const out=[],seen=new Map();
- for(const r of list){const k=norm(r.title)+'|'+norm(r.author).split(' ')[0];
-  if(seen.has(k)){const o=seen.get(k);if(!o.cover&&r.cover){o.cover=r.cover;o.thumb=r.thumb}if(!o.year&&r.year)o.year=r.year;if(!o.pages&&r.pages)o.pages=r.pages;continue}
+ for(const r of list){const k=norm(r.title)+'|'+(S.kind==='filme'?(r.year||''):norm(r.author).split(' ')[0]);
+  if(seen.has(k)){const o=seen.get(k);if(!o.cover&&r.cover){o.cover=r.cover;o.thumb=r.thumb}if(!o.year&&r.year)o.year=r.year;if(!o.pages&&r.pages)o.pages=r.pages;if(r.links)o.links={...r.links,...Object.fromEntries(Object.entries(o.links||{}).filter(([,v])=>v))};if(!o.author&&r.author)o.author=r.author;if(r.src==='TVmaze'||r.src==='AniList'||(!o.media||o.media==='filme')&&r.media)o.media=r.media;continue}
   const c={...r};seen.set(k,c);out.push(c)}
  return out;
 }
@@ -598,7 +636,7 @@ function showPick(){const u=S.cover?imgUrl(S.cover):'';$('lk-pick').hidden=!u;if
 function drawLookup(r,busy){
  const st=$('lk-st'),ul=$('lk-res');S.lk=r;
  st.textContent=r.length?`${r.length} sugest${r.length>1?'ões':'ão'}${busy?', buscando mais…':'. Toque para preencher.'}`:busy?'Buscando…':'Nada encontrado. Tente outro termo ou preencha à mão.';
- ul.innerHTML=r.map((x,i)=>`<li><button type="button" data-lk="${i}">${x.thumb?`<img src="${esc(x.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span class="lk-noimg">sem capa</span>'}<span><b>${esc(x.title)}</b><i>${esc([x.author,x.year].filter(Boolean).join(' · '))}</i></span></button></li>`).join('');
+ ul.innerHTML=r.map((x,i)=>`<li><button type="button" data-lk="${i}">${x.thumb?`<img src="${esc(x.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span class="lk-noimg">sem capa</span>'}<span><b>${esc(x.title)}</b><i>${S.kind==='filme'&&x.media?`<em class="lk-tipo">${MEDIA[x.media]}</em> `:''}${esc([x.author,x.year].filter(Boolean).join(' · '))}</i></span></button></li>`).join('');
 }
 async function runLookup(){
  clearTimeout(runLookup.t);
@@ -621,7 +659,7 @@ function lookupTyping(){clearTimeout(runLookup.t);const q=$('lk-q').value.trim()
  runLookup.t=setTimeout(runLookup,400)}
 function chooseLookup(i){
  const x=S.lk[i];if(!x)return;++runLookup.n;clearTimeout(runLookup.t);
- S.lkPages=Math.min(20000,Math.max(0,parseInt(x.pages)||0));$('f-title').value=clean(x.title).slice(0,140);$('f-meta').value=clean([x.author,x.year].filter(Boolean).join(', ')).slice(0,120);
+ S.lkPages=Math.min(20000,Math.max(0,parseInt(x.pages)||0));if(S.kind==='filme'){$('f-media').value=x.media||'filme';S.lkLinks=cleanLinks(x.links)}$('f-title').value=clean(x.title).slice(0,140);$('f-meta').value=clean([x.author,x.year].filter(Boolean).join(', ')).slice(0,120);
  if(x.cover&&imgUrl(x.cover)){S.cover=x.cover;S.coverChanged=true}
  showPick();$('lk-res').innerHTML='';$('lk-st').textContent=x.cover?'Capa e dados preenchidos. Confira e publique.':'Dados preenchidos. Este resultado não tem capa.';
 }
@@ -631,14 +669,14 @@ function setKind(k){S.kind=k;const K=byK[k];
  $('kinds').innerHTML=KINDS.map(x=>`<button type="button" data-k="${x.k}" aria-pressed="${x.k===k}">${x.one}</button>`).join('');
  $('f-meta-t').textContent=K.meta;$('f-body-t').textContent=K.body;$('rateRow').hidden=!K.rate;
  $('f-img-t').textContent=k==='foto'?'Foto':k==='livro'||k==='filme'?'Ou envie a sua própria imagem (opcional)':'Imagem (opcional)';
- $('albumRow').hidden=k!=='foto';const lk=k==='livro'||k==='filme';$('lookup').hidden=!lk;if(lk){$('lk-t').textContent=k==='livro'?'Pesquisar livro':'Pesquisar filme';$('lk-q').placeholder=k==='livro'?'Comece a digitar o título ou o autor':'Comece a digitar o título do filme';$('lk-res').innerHTML='';$('lk-st').textContent=''}$('f-title').placeholder=k==='ideia'?'Um nome curto para a ideia':'';
+ $('albumRow').hidden=k!=='foto';$('mediaRow').hidden=k!=='filme';const lk=k==='livro'||k==='filme';$('lookup').hidden=!lk;if(lk){$('lk-t').textContent=k==='livro'?'Pesquisar livro':'Pesquisar filme, série, novela, anime…';$('lk-q').placeholder=k==='livro'?'Comece a digitar o título ou o autor':'Comece a digitar o título';$('lk-res').innerHTML='';$('lk-st').textContent=''}$('f-title').placeholder=k==='ideia'?'Um nome curto para a ideia':'';
 }
 function setRate(n){S.rating=n;$('rate').innerHTML=[1,2,3,4,5].map(i=>`<button type="button" data-r="${i}" class="${i<=n?'on':''}" aria-label="${i} de 5">★</button>`).join('')}
 function openDlg(kind,p){
  if(!S.owner){location.hash='conta';return}
- S.edit=p||null;S.wishMode=false;S.lkPages=0;S.fromWish=null;$('pform').classList.remove('wish');$('pform').reset();S.cover=p&&COVER_URL.test(p.img||'')?p.img:null;S.coverChanged=false;S.lk=[];setKind(p?.kind||kind||(byV[view()]?.k)||'foto');setRate(p?.rating||0);
+ S.edit=p||null;S.wishMode=false;S.lkPages=0;S.lkLinks=cleanLinks(p?.links);S.fromWish=null;$('pform').classList.remove('wish');$('pform').reset();S.cover=p&&COVER_URL.test(p.img||'')?p.img:null;S.coverChanged=false;S.lk=[];setKind(p?.kind||kind||(byV[view()]?.k)||'foto');setRate(p?.rating||0);
  $('dlgTitle').textContent=p?'Editar publicação':'Nova publicação';$('save').textContent=p?'Salvar':'Publicar';
- $('f-title').value=clean(p?.title);$('f-meta').value=clean(p?.meta);$('f-date').value=p?.date||today();$('f-body').value=p?.body||'';$('fstatus').textContent='';
+ $('f-title').value=clean(p?.title);$('f-meta').value=clean(p?.meta);$('f-media').value=p?.media||'filme';$('f-date').value=p?.date||today();$('f-body').value=p?.body||'';$('fstatus').textContent='';
  fillAlbums(p?p.album_id:(view()==='fotos'?S.album:''));
  showPick();if(!p)$('lk-pick').hidden=true;
  $('dlg').showModal();
@@ -654,7 +692,7 @@ async function savePost(e){
  if(S.kind==='foto'&&!file&&!S.edit?.img){st.textContent='Escolha a foto para publicar.';return}
  btn.disabled=true;
  if(S.wishMode){
-  try{const row={kind:S.kind,title:clean($('f-title').value).trim().slice(0,140),meta:clean($('f-meta').value).trim().slice(0,120),note:clean($('f-body').value).trim().slice(0,600),img:S.cover&&COVER_URL.test(S.cover)?S.cover:'',pages:S.kind==='livro'?S.lkPages||0:0};
+  try{const row={kind:S.kind,title:clean($('f-title').value).trim().slice(0,140),meta:clean($('f-meta').value).trim().slice(0,120),note:clean($('f-body').value).trim().slice(0,600),img:S.cover&&COVER_URL.test(S.cover)?S.cover:'',pages:S.kind==='livro'?S.lkPages||0:0,media:S.kind==='filme'?$('f-media').value:'',links:S.kind==='filme'?cleanLinks(S.lkLinks):{}};
    st.textContent='Salvando…';const {error}=await sb.from('wishlist').insert(row);if(error)throw error;
    $('dlg').close();toast(S.kind==='livro'?'Adicionado ao "Quero ler".':'Adicionado ao "Quero assistir".');await loadWish(true);
   }catch(err){st.textContent='Não foi possível salvar: '+(err?.message||'erro desconhecido')}
@@ -669,7 +707,7 @@ async function savePost(e){
   else if(S.coverChanged){if(isStored(img))sb.storage.from('midia').remove([img]);img=S.cover||''}
   st.textContent='Salvando…';
   const album_id=await albumForPost();
-  const row={album_id,kind:S.kind,title:clean($('f-title').value).trim(),meta:clean($('f-meta').value).trim(),date:$('f-date').value,body:$('f-body').value.trim(),rating:byK[S.kind].rate?S.rating:0,img};
+  const row={album_id,kind:S.kind,title:clean($('f-title').value).trim(),meta:clean($('f-meta').value).trim(),date:$('f-date').value,body:$('f-body').value.trim(),rating:byK[S.kind].rate?S.rating:0,img,media:S.kind==='filme'?$('f-media').value:'',links:S.kind==='filme'?cleanLinks(S.lkLinks):{}};
   const {error}=S.edit?await sb.from('posts').update(row).eq('id',S.edit.id):await sb.from('posts').insert(row);
   if(error)throw error;
   if(S.fromWish&&!S.edit){await sb.from('wishlist').delete().eq('id',S.fromWish);S.wish=S.wish.filter(w=>w.id!==S.fromWish);S.fromWish=null}
@@ -685,6 +723,7 @@ document.addEventListener('click',async e=>{
  if(t.dataset.lk!==undefined){chooseLookup(+t.dataset.lk);return}
  if(t.id==='lk-go'){runLookup();return}
  if(t.id==='lk-clear'){S.cover=null;S.coverChanged=true;showPick();$('lk-st').textContent='Capa retirada.';return}
+ if(t.dataset.mf!==undefined){S.mf=t.dataset.mf;render();return}
  if(await wishClick(t))return;
  if(t.dataset.photo){photoBox(t.dataset.photo);return}
  if(t.dataset.lbclose!==undefined){$('lb').close();return}
@@ -992,11 +1031,11 @@ async function loadWish(force){
 function wishBox(kind){
  const L=S.wish.filter(w=>w.kind===kind&&w.status!=='lendo'),livro=kind==='livro',cor=livro?SPINE:POSTER;
  const it=w=>{const img=imgUrl(w.img),c=cor[hashN(w.id||w.title)%cor.length];
-  return`<li class="wi"><span class="wi-c" style="--c:${c}">${img?`<img src="${img}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="wi-blank"><b>${esc(w.title)}</b></span>`}</span>
+  return`<li class="wi"><span class="wi-c" style="--c:${c}">${!livro&&w.media&&w.media!=='filme'?`<span class="pp-tipo">${MEDIA[w.media]}</span>`:''}${img?`<img src="${img}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="wi-blank"><b>${esc(w.title)}</b></span>`}</span>
    <span class="wi-t"><b>${esc(w.title)}</b>${w.meta?`<i>${esc(w.meta)}</i>`:''}${w.pages?`<i>${w.pages} páginas</i>`:''}${w.note?`<em>${esc(w.note)}</em>`:''}</span>
    ${S.owner&&livro?`<button class="btn hot wi-start" data-rstart="${esc(w.id)}">Começar a ler</button>`:''}${S.owner?`<span class="wi-a"><button class="btn ${livro?'':'hot '}wi-ok" data-wdone="${esc(w.id)}">${livro?'Já li':'Já vi'}</button><button class="mini" data-wdel="${esc(w.id)}" aria-label="Tirar ${esc(w.title)} da lista">${S.armed===w.id?'Tirar?':'×'}</button></span>`:''}</li>`};
- return`<section class="wish ${kind}" aria-label="${livro?'Quero ler':'Quero assistir'}"><div class="wish-h"><div><b>${livro?'Quero ler':'Quero assistir'}</b><span>${L.length?`${L.length} ${livro?(L.length===1?'livro esperando':'livros esperando'):(L.length===1?'filme esperando':'filmes esperando')}`:'Lista vazia'}</span></div>${S.owner?`<button class="btn" data-wnew="${kind}">+ ${livro?'Livro na lista':'Filme na lista'}</button>`:''}</div>
-  ${L.length?`<ul class="wish-l">${L.map(it).join('')}</ul>`:`<p class="note">${S.owner?(livro?'Anote aqui os livros que você quer ler. Toque em "Começar a ler" para acompanhar as páginas, ou em "Já li" para mandar direto para a estante.':'Anote aqui os filmes que você quer ver. Quando assistir, toque em "Já vi" e ele vai para os cartazes.'):'Nada na lista por enquanto.'}</p>`}</section>`;
+ return`<section class="wish ${kind}" aria-label="${livro?'Quero ler':'Quero assistir'}"><div class="wish-h"><div><b>${livro?'Quero ler':'Quero assistir'}</b><span>${L.length?`${L.length} ${livro?(L.length===1?'livro esperando':'livros esperando'):(L.length===1?'título esperando':'títulos esperando')}`:'Lista vazia'}</span></div>${S.owner?`<button class="btn" data-wnew="${kind}">+ ${livro?'Livro na lista':'Título na lista'}</button>`:''}</div>
+  ${L.length?`<ul class="wish-l">${L.map(it).join('')}</ul>`:`<p class="note">${S.owner?(livro?'Anote aqui os livros que você quer ler. Toque em "Começar a ler" para acompanhar as páginas, ou em "Já li" para mandar direto para a estante.':'Anote aqui filmes, séries, novelas e animes que você quer ver. Quando assistir, toque em "Já vi" e ele vai para os cartazes.'):'Nada na lista por enquanto.'}</p>`}</section>`;
 }
 function openWish(kind){
  openDlg(kind);S.wishMode=true;$('pform').classList.add('wish');
@@ -1008,7 +1047,7 @@ async function wishClick(t){
  if(await readClick(t))return true;
  if(t.dataset.wnew){openWish(t.dataset.wnew);return true}
  if(t.dataset.wdone){const w=S.wish.find(x=>x.id===t.dataset.wdone);if(!w)return true;
-  openDlg(w.kind);S.fromWish=w.id;$('f-title').value=w.title;$('f-meta').value=w.meta||'';
+  openDlg(w.kind);S.fromWish=w.id;$('f-title').value=w.title;$('f-meta').value=w.meta||'';$('f-media').value=w.media||'filme';S.lkLinks=cleanLinks(w.links);
   if(w.img&&COVER_URL.test(w.img)){S.cover=w.img;S.coverChanged=true;showPick()}
   $('fstatus').textContent=w.kind==='livro'?'Dê a sua nota e opinião. Ao publicar, ele sai da lista e vai para a estante.':'Dê a sua nota e opinião. Ao publicar, ele sai da lista e vai para os cartazes.';return true}
  if(t.dataset.wdel){const id=t.dataset.wdel;

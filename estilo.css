@@ -906,3 +906,16 @@ dialog.lb::backdrop{background:#000a}
 .rd-a .btn{min-height:38px;padding:7px 14px;font-size:14px}
 .wi-start{min-height:36px;padding:6px 10px;font-size:14px}
 @media(max-width:600px){.rd-n{grid-template-columns:repeat(2,1fr)}.rd-l{grid-template-columns:1fr}.rd{grid-template-columns:78px minmax(0,1fr)}}
+
+/* ---------- filmes, séries e afins ---------- */
+.mf{display:flex;flex-wrap:wrap;gap:8px;margin:-8px 0 20px}
+.mf button{font:500 13.5px Poppins,system-ui,sans-serif;color:var(--ink);background:#fffaf0aa;border:1px solid var(--hair);border-radius:99px;padding:6px 14px;min-height:36px;cursor:pointer}
+.mf button em{font-style:normal;opacity:.6;margin-left:2px}
+.mf button[aria-pressed="true"]{background:var(--ink);color:#fffaf0;border-color:var(--ink)}
+.pp,.wi-c{position:relative}
+.pp-tipo{position:absolute;left:6px;top:6px;z-index:2;font:600 11px/1 Poppins,system-ui,sans-serif;letter-spacing:.02em;background:#25344Fe6;color:#fffaf0;padding:4px 7px;border-radius:99px}
+.tipo{display:inline-block;justify-self:start;font:600 12px/1 Poppins,system-ui,sans-serif;background:var(--ink);color:#fffaf0;padding:5px 10px;border-radius:99px;margin:2px 0 4px}
+.ext{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:8px 0 2px;font:500 13px Poppins,system-ui,sans-serif;color:var(--soft)}
+.ext a{color:var(--ink);border:1px solid var(--hair);border-radius:99px;padding:4px 11px;text-decoration:none;background:#fffaf0aa}
+.ext a:hover{border-color:var(--ink)}
+.lk-tipo{font-style:normal;font-weight:600;color:#632024}

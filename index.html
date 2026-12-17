@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..900,0..100,0..1;1,9..144,400..700,0..100,0..1&family=Figtree:wght@400;500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=33">
+<link rel="stylesheet" href="estilo.css?v=34">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -77,6 +77,7 @@
    <div class="lk-pick" id="lk-pick" hidden><img id="lk-img" alt="Capa escolhida" referrerpolicy="no-referrer"><span><b>Capa escolhida</b><span class="note">Ela aparece na estante ou nos cartazes.</span><button type="button" class="mini" id="lk-clear">Tirar capa</button></span></div>
   </div>
   <label>Título<input id="f-title" required maxlength="140"></label>
+  <label id="mediaRow" hidden>Tipo<select id="f-media"><option value="filme">Filme</option><option value="serie">Série</option><option value="novela">Novela</option><option value="anime">Anime</option><option value="documentario">Documentário</option><option value="minisserie">Minissérie</option><option value="desenho">Desenho</option><option value="reality">Reality</option><option value="outro">Outro</option></select></label>
   <div class="row">
    <label><span id="f-meta-t">Autor</span><input id="f-meta" maxlength="120"></label>
    <label class="f-date-l">Data<input id="f-date" type="date" required></label>
@@ -92,6 +93,6 @@
 <p class="toast" id="toast" role="status" hidden></p>
 
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=33"></script>
+<script src="app.js?v=34"></script>
 </body>
 </html>
