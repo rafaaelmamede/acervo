@@ -405,7 +405,14 @@ function goalsView(){
  const wkMarks=S.checks.filter(c=>c.date>=wk&&c.date<=t).length,wkPct=G?wkMarks/(G*elapsed)*100:0;
  const last14=[...Array(14)].map((_,i)=>{const d=addDays(t,i-13),n=S.checks.filter(c=>c.date===d).length;return{l:d.slice(8),t:fmtDate(d),v:G?Math.round(n/G*100):0}});
  const d30=addDays(t,-29);
- return`<section class="fx-card fx-top"><header><h3>Nova meta</h3></header>
+ return`<section class="fx-card fx-top"><header><h3>Semana</h3>
+   <div class="fx-month fx-month-sm"><button id="gPrev" aria-label="Semana anterior">‹</button><b>${ddmm(ini)} a ${ddmm(addDays(ini,6))}</b><button id="gNext" aria-label="Próxima semana">›</button></div></header>
+   ${G?`<div class="scrollx"><table class="goals fx-goals"><thead><tr><th>Meta</th>${days.map(([d,day])=>`<th class="${day===t?'today':''}">${d}<br>${day.slice(8)}</th>`).join('')}<th></th></tr></thead><tbody>
+   ${S.goals.map(g=>`<tr><td><span class="fx-gn"><i style="background:${esc(g.color)}"></i><b>${esc(g.name)}</b></span><span class="meta">${days.filter(([,day])=>checked(g.id,day)).length}/7 na semana</span></td>
+    ${days.map(([d,day])=>{const on=!!checked(g.id,day);return`<td><button class="dot btn-dot${on?' on':''}" style="--c:${esc(g.color)}" data-chk="${esc(g.id)}" data-day="${day}" ${day>t?'disabled':''} aria-pressed="${on}" aria-label="${esc(g.name)}, ${d} ${ddmm(day)}"></button></td>`}).join('')}
+    <td>${delBtn('daily_goals',g.id,'×')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Sem metas ainda.</p>'}
+  </section>
+ <section class="fx-card fx-top"><header><h3>Nova meta</h3></header>
   <form class="fx-quick fx-qg" id="mform">
    <label class="fx-desc">Meta<input id="m-name" required maxlength="60" placeholder="Ex.: Beber 2 L de água, ler 20 páginas"></label>
    <div class="colors" role="radiogroup" aria-label="Cor">${GOAL_COLORS.map((c,i)=>`<label class="swatch"><input type="radio" name="m-color" value="${c}" ${i?'':'checked'}><span style="--c:${c}"></span></label>`).join('')}</div>
@@ -415,17 +422,10 @@ function goalsView(){
   ${ringKpi(G?doneToday/G*100:0,'Hoje',`${doneToday} de ${G} metas`)}
   ${kpi('bal','Sequência',`${streak()} ${streak()===1?'dia':'dias'}`,'com todas as metas')}
   ${ringKpi(wkPct,'Nesta semana',`${wkMarks} ${wkMarks===1?'marca':'marcas'}`,'#2F7FA8')}
-  ${kpi('in','Metas ativas',G,G?'toque nos círculos para marcar':'crie a primeira no topo')}
+  ${kpi('in','Metas ativas',G,'')}
  </div>
- <div class="fx-row">
-  <section class="fx-card fx-wide"><header><h3>Semana</h3>
-   <div class="fx-month fx-month-sm"><button id="gPrev" aria-label="Semana anterior">‹</button><b>${ddmm(ini)} a ${ddmm(addDays(ini,6))}</b><button id="gNext" aria-label="Próxima semana">›</button></div></header>
-   ${G?`<div class="scrollx"><table class="goals fx-goals"><thead><tr><th>Meta</th>${days.map(([d,day])=>`<th class="${day===t?'today':''}">${d}<br>${day.slice(8)}</th>`).join('')}<th></th></tr></thead><tbody>
-   ${S.goals.map(g=>`<tr><td><span class="fx-gn"><i style="background:${esc(g.color)}"></i><b>${esc(g.name)}</b></span><span class="meta">${days.filter(([,day])=>checked(g.id,day)).length}/7 na semana</span></td>
-    ${days.map(([d,day])=>{const on=!!checked(g.id,day);return`<td><button class="dot btn-dot${on?' on':''}" style="--c:${esc(g.color)}" data-chk="${esc(g.id)}" data-day="${day}" ${day>t?'disabled':''} aria-pressed="${on}" aria-label="${esc(g.name)}, ${d} ${ddmm(day)}"></button></td>`}).join('')}
-    <td>${delBtn('daily_goals',g.id,'×')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Sem metas ainda.</p>'}
-  </section>
-  <section class="fx-card"><header><h3>Últimos 30 dias</h3></header>
+ <div>
+  <section class="fx-card fx-top"><header><h3>Últimos 30 dias</h3></header>
    ${G?`<ul class="fx-legend fx-bars">${S.goals.map(g=>{const n=S.checks.filter(c=>c.goal_id===g.id&&c.date>=d30&&c.date<=t).length,p=Math.round(n/30*100);return`<li><span><i style="background:${esc(g.color)}"></i>${esc(g.name)}</span><em>${n}/30</em><span class="fx-track"><b style="width:${p}%;background:${esc(g.color)}"></b></span></li>`}).join('')}</ul>`:'<p class="note">Sem metas ainda.</p>'}
   </section>
  </div>
