@@ -181,21 +181,21 @@ function render(){
  if(ROT.includes(v)){el.innerHTML=`<section class="band fin rot" style="background:var(--band) var(--grain)"><div class="wrap">${rotView(v)}</div></section>`;return}
  if(v==='financas'){el.innerHTML=`<section class="band fin" style="background:var(--band) var(--grain)"><div class="wrap">${finView()}</div></section>`;return}
  if(v==='conta'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${accountView()}</div></section>`;return}
- if(v==='colecoes'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${head('Coleções','Cada seção guarda um tipo de coisa.',`<span class="side">${S.posts.length} ${S.posts.length===1?'publicação':'publicações'} no total</span>`)}${mosaic()}</div></section>`;return}
+ if(v==='colecoes'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${head('Coleções','',`<span class="side">${S.posts.length} ${S.posts.length===1?'publicação':'publicações'} no total</span>`)}${mosaic()}</div></section>`;return}
  if(v==='inicio'){
   const list=S.posts,top=list.find(p=>p.img)||list[0],rest=list.filter(p=>p!==top).slice(0,12);
   el.innerHTML=`<section class="band" id="caminhos" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">
-   ${head('Escolha um caminho','Cada seção guarda um tipo de coisa. Entre pelo que estiver com vontade de ver.',`<span class="side">${S.posts.length} ${S.posts.length===1?'publicação':'publicações'} no total</span>`)}
+   ${head('Escolha um caminho','',`<span class="side">${S.posts.length} ${S.posts.length===1?'publicação':'publicações'} no total</span>`)}
    ${mosaic()}
   </div></section>
   <section class="band dark" id="galeria"><div class="wrap">
-   ${head('Últimas publicações','O que entrou por último, de todos os tipos. A mais recente fica em destaque.')}
+   ${head('Últimas publicações','')}
    ${loadingNote()}${top?feat(top)+(rest.length?`<div class="grid">${rest.map(card).join('')}</div>`:''):S.loaded?empty('Ainda não há publicações','Quando você publicar uma foto, um livro, um filme, algo que fez ou uma ideia, a mais nova aparece aqui em destaque.'):''}
   </div></section>`;
   return;
  }
  const k=byV[v],list=S.posts.filter(p=>p.kind===k.k);
- el.innerHTML=`<section class="band" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">${head(k.name,k.intro,S.owner?`<button class="btn hot" data-new="${k.k}">Nova: ${k.one.toLowerCase()}</button>`:`<span class="side">${list.length} ${list.length===1?'publicação':'publicações'}</span>`)}${loadingNote()}${k.k==='livro'?readingBox():''}${list.length?(k.k==='livro'?bookshelf(list):k.k==='filme'?postersWall(list):k.k==='foto'?photoWall(list):feat(list[0])+(list.length>1?`<div class="grid">${list.slice(1).map(card).join('')}</div>`:'')):S.loaded?empty('Nada em '+k.name.toLowerCase()+' ainda',k.intro,k.k):''}${k.k==='livro'||k.k==='filme'?wishBox(k.k):''}</div></section>`;
+ el.innerHTML=`<section class="band" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">${head(k.name,'',S.owner?`<button class="btn hot" data-new="${k.k}">Nova: ${k.one.toLowerCase()}</button>`:`<span class="side">${list.length} ${list.length===1?'publicação':'publicações'}</span>`)}${loadingNote()}${k.k==='livro'?readingBox():''}${list.length?(k.k==='livro'?bookshelf(list):k.k==='filme'?postersWall(list):k.k==='foto'?photoWall(list):feat(list[0])+(list.length>1?`<div class="grid">${list.slice(1).map(card).join('')}</div>`:'')):S.loaded?empty('Nada em '+k.name.toLowerCase()+' ainda',k.intro,k.k):''}${k.k==='livro'||k.k==='filme'?wishBox(k.k):''}</div></section>`;
 }
 
 /* ---------- account ---------- */
@@ -206,10 +206,10 @@ function installBox(){
  return`<div class="box"><h3>Instalar no celular</h3><p>${isIOS?'No Safari, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>.':'No Chrome, abra o menu ⋮ e toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.'}</p></div>`;
 }
 function accountView(){
- if(S.user)return`${head('Conta',S.owner?'Você é o dono deste acervo: pode publicar e ver as finanças.':'Esta conta não tem permissão para publicar.')}
+ if(S.user)return`${head('Conta',S.owner?'':'Esta conta não tem permissão para publicar.')}
   <div class="cols"><div class="box"><h3>Sessão</h3><p style="margin-bottom:14px">${esc(S.user.email)}</p><button class="btn" id="logout" style="color:var(--ink)">Sair</button></div>${installBox()}</div>`;
  const signup=!S.hasOwner;
- return`${head(signup?'Criar sua conta':'Entrar',signup?'Ainda não existe um dono. A primeira conta criada vira a dona do acervo e o cadastro se fecha em seguida.':'Entre para publicar e ver suas finanças. Visitantes podem ver as publicações sem entrar.')}
+ return`${head(signup?'Criar sua conta':'Entrar',signup?'Ainda não existe um dono. A primeira conta criada vira a dona do acervo e o cadastro se fecha em seguida.':'')}
   <div class="cols"><div class="box"><form class="add" id="authForm">
    <label class="full">E-mail<input id="a-email" type="email" autocomplete="email" required></label>
    <label class="full">Senha<input id="a-pass" type="password" autocomplete="${signup?'new-password':'current-password'}" minlength="6" required></label>
@@ -253,7 +253,7 @@ function balanceLine(rows){
  const [y,m]=S.month.split('-').map(Number),days=new Date(y,m,0).getDate(),isCur=S.month===today().slice(0,7),lastDay=isCur?Number(today().slice(8,10)):days;
  const by=Array(days+1).fill(0);rows.forEach(r=>{const d=Number(String(r.date).slice(8,10));by[d]+=r.type==='in'?r.value:-r.value});
  const pts=[];let s=0;for(let d=1;d<=lastDay;d++){s+=by[d];pts.push([d,s])}
- if(!rows.length)return'<p class="note">Os lançamentos do mês aparecem aqui como uma linha do saldo, dia a dia.</p>';
+ if(!rows.length)return'<p class="note">Sem lançamentos neste mês.</p>';
  const W=innerWidth<600?340:600,H=200,L=innerWidth<600?52:58,B=26,T=12,vals=pts.map(p=>p[1]),mx=Math.max(0,...vals),mn=Math.min(0,...vals),rg=(mx-mn)||1;
  const X=d=>L+(W-L-10)*(d-1)/Math.max(1,days-1),Y=v=>T+(H-T-B)*(mx-v)/rg;
  const line=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
@@ -298,7 +298,7 @@ function finView(){
  </div>
  <section class="fx-card fx-line"><header><h3>Saldo ao longo de ${MONTHS[m-1]}</h3></header>${balanceLine(rows)}</section>
  <section class="fx-card"><header><h3>Lançamentos de ${MONTHS[m-1]}</h3><span class="fx-d">${rows.length?`${rows.length} no mês`:''}</span></header>
-  ${rows.length?`<ul class="fx-list">${rows.map(r=>`<li>${ic(r.cat)}<div class="fx-t"><b>${esc(r.descr||r.cat||'—')}</b><span>${esc(r.cat||'')} · ${esc(String(r.date).slice(8,10)+'/'+String(r.date).slice(5,7))}</span></div><b class="fx-v ${r.type}">${r.type==='out'?'−':'+'} ${brl(r.value)}</b><button class="fx-x" data-fdel="${esc(r.id)}" aria-label="Apagar lançamento">${S.armed===r.id?'Confirmar':'×'}</button></li>`).join('')}</ul>`:'<p class="note">Nenhum lançamento neste mês. Use o formulário no topo para registrar o primeiro.</p>'}
+  ${rows.length?`<ul class="fx-list">${rows.map(r=>`<li>${ic(r.cat)}<div class="fx-t"><b>${esc(r.descr||r.cat||'—')}</b><span>${esc(r.cat||'')} · ${esc(String(r.date).slice(8,10)+'/'+String(r.date).slice(5,7))}</span></div><b class="fx-v ${r.type}">${r.type==='out'?'−':'+'} ${brl(r.value)}</b><button class="fx-x" data-fdel="${esc(r.id)}" aria-label="Apagar lançamento">${S.armed===r.id?'Confirmar':'×'}</button></li>`).join('')}</ul>`:'<p class="note">Nenhum lançamento neste mês.</p>'}
  </section>`;
 }
 addEventListener('resize',()=>{clearTimeout(shiftMonth.t);shiftMonth.t=setTimeout(()=>{if(view()==='financas'&&(innerWidth<600)!==shiftMonth.n){shiftMonth.n=innerWidth<600;render()}},250)});shiftMonth.n=innerWidth<600;
@@ -361,7 +361,7 @@ function gymView(){
  const hist=[...S.sessions].reverse().slice(0,8),last=hist[0];
  const monthN=new Set(S.sessions.filter(x=>x.date.startsWith(t.slice(0,7))).map(x=>x.date)).size;
  const weeks=[...Array(8)].map((_,i)=>{const w=addDays(ini,(i-7)*7),e=addDays(w,6);return{l:ddmm(w),t:'Semana de '+ddmm(w),v:new Set(S.sessions.filter(x=>x.date>=w&&x.date<=e).map(x=>x.date)).size}});
- return`<section class="fx-card fx-top"><header><h3>Novo exercício</h3><span class="fx-d">entra na ficha do treino escolhido</span></header>
+ return`<section class="fx-card fx-top"><header><h3>Novo exercício</h3></header>
   <form class="fx-quick fx-q5" id="gform">
    <label class="fx-desc">Exercício<input id="g-name" required maxlength="80" placeholder="Ex.: Supino reto"></label>
    <label>Séries<input id="g-sets" type="number" min="1" max="20" value="3" required></label>
@@ -383,7 +383,7 @@ function gymView(){
    ${exs.length?`<ul class="fx-list fx-ex">${exs.map((e,i)=>{const n=setCount(e.id),ok=n>=e.sets;return`<li class="${ok?'ok':''}"><span class="fx-ic" style="background:${ok?'#3E7C59':'#25344F'}" aria-hidden="true">${ok?'✓':i+1}</span>
      <div class="fx-t"><b>${esc(e.name)}</b><span>${e.sets} × ${esc(e.reps||'–')}${e.load?' · '+esc(e.load):''}</span><span class="pips">${Array.from({length:e.sets},(_,k)=>`<i class="${k<n?'on':''}"></i>`).join('')}</span></div>
      <div class="counter"><button class="round" data-set="${esc(e.id)}" data-n="-1" aria-label="Tirar uma série de ${esc(e.name)}">−</button><span class="n">${n}<small>/${e.sets}</small></span><button class="round hot" data-set="${esc(e.id)}" data-n="1" aria-label="Contar uma série de ${esc(e.name)}">+</button></div>${delBtn('gym_exercises',e.id,'×')}</li>`}).join('')}</ul>
-     <p class="fx-end"><button class="btn hot fx-add" id="finishWk">Concluir treino ${esc(S.workout)}</button></p>`:'<p class="note">Este treino ainda não tem exercícios. Adicione o primeiro no topo.</p>'}
+     <p class="fx-end"><button class="btn hot fx-add" id="finishWk">Concluir treino ${esc(S.workout)}</button></p>`:'<p class="note">Este treino ainda não tem exercícios.</p>'}
   </section>
   <section class="fx-card"><header><h3>Semana</h3>
    <label class="fx-inline">Meta<select id="weekGoal">${[1,2,3,4,5,6,7].map(n=>`<option ${n==S.weekGoal?'selected':''}>${n}</option>`).join('')}</select></label></header>
@@ -393,7 +393,7 @@ function gymView(){
   </section>
  </div>
  <section class="fx-card"><header><h3>Últimos treinos</h3></header>
-  ${hist.length?`<ul class="fx-list">${hist.map(x=>`<li><span class="fx-ic" style="background:#A63D40" aria-hidden="true">${esc(String(x.workout).slice(0,2))}</span><div class="fx-t"><b>Treino ${esc(x.workout)}</b><span>${fmtDate(x.date)}</span></div><b class="fx-v">${x.sets_done} séries</b>${delBtn('gym_sessions',x.id,'×')}</li>`).join('')}</ul>`:'<p class="note">Nenhum treino registrado ainda. Conte as séries e toque em "Concluir treino".</p>'}
+  ${hist.length?`<ul class="fx-list">${hist.map(x=>`<li><span class="fx-ic" style="background:#A63D40" aria-hidden="true">${esc(String(x.workout).slice(0,2))}</span><div class="fx-t"><b>Treino ${esc(x.workout)}</b><span>${fmtDate(x.date)}</span></div><b class="fx-v">${x.sets_done} séries</b>${delBtn('gym_sessions',x.id,'×')}</li>`).join('')}</ul>`:'<p class="note">Nenhum treino registrado ainda.</p>'}
  </section>`;
 }
 
@@ -405,7 +405,7 @@ function goalsView(){
  const wkMarks=S.checks.filter(c=>c.date>=wk&&c.date<=t).length,wkPct=G?wkMarks/(G*elapsed)*100:0;
  const last14=[...Array(14)].map((_,i)=>{const d=addDays(t,i-13),n=S.checks.filter(c=>c.date===d).length;return{l:d.slice(8),t:fmtDate(d),v:G?Math.round(n/G*100):0}});
  const d30=addDays(t,-29);
- return`<section class="fx-card fx-top"><header><h3>Nova meta</h3><span class="fx-d">escolha uma cor para reconhecer a meta</span></header>
+ return`<section class="fx-card fx-top"><header><h3>Nova meta</h3></header>
   <form class="fx-quick fx-qg" id="mform">
    <label class="fx-desc">Meta<input id="m-name" required maxlength="60" placeholder="Ex.: Beber 2 L de água, ler 20 páginas"></label>
    <div class="colors" role="radiogroup" aria-label="Cor">${GOAL_COLORS.map((c,i)=>`<label class="swatch"><input type="radio" name="m-color" value="${c}" ${i?'':'checked'}><span style="--c:${c}"></span></label>`).join('')}</div>
@@ -423,7 +423,7 @@ function goalsView(){
    ${G?`<div class="scrollx"><table class="goals fx-goals"><thead><tr><th>Meta</th>${days.map(([d,day])=>`<th class="${day===t?'today':''}">${d}<br>${day.slice(8)}</th>`).join('')}<th></th></tr></thead><tbody>
    ${S.goals.map(g=>`<tr><td><span class="fx-gn"><i style="background:${esc(g.color)}"></i><b>${esc(g.name)}</b></span><span class="meta">${days.filter(([,day])=>checked(g.id,day)).length}/7 na semana</span></td>
     ${days.map(([d,day])=>{const on=!!checked(g.id,day);return`<td><button class="dot btn-dot${on?' on':''}" style="--c:${esc(g.color)}" data-chk="${esc(g.id)}" data-day="${day}" ${day>t?'disabled':''} aria-pressed="${on}" aria-label="${esc(g.name)}, ${d} ${ddmm(day)}"></button></td>`}).join('')}
-    <td>${delBtn('daily_goals',g.id,'×')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Cadastre a primeira meta no topo para começar a marcar os dias.</p>'}
+    <td>${delBtn('daily_goals',g.id,'×')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Sem metas ainda.</p>'}
   </section>
   <section class="fx-card"><header><h3>Últimos 30 dias</h3></header>
    ${G?`<ul class="fx-legend fx-bars">${S.goals.map(g=>{const n=S.checks.filter(c=>c.goal_id===g.id&&c.date>=d30&&c.date<=t).length,p=Math.round(n/30*100);return`<li><span><i style="background:${esc(g.color)}"></i>${esc(g.name)}</span><em>${n}/30</em><span class="fx-track"><b style="width:${p}%;background:${esc(g.color)}"></b></span></li>`}).join('')}</ul>`:'<p class="note">Sem metas ainda.</p>'}
@@ -1054,7 +1054,7 @@ function wishBox(kind){
    <span class="wi-t"><b>${esc(w.title)}</b>${w.meta?`<i>${esc(w.meta)}</i>`:''}${w.pages?`<i>${w.pages} páginas</i>`:''}${w.note?`<em>${esc(w.note)}</em>`:''}</span>
    ${S.owner&&livro?`<button class="btn hot wi-start" data-rstart="${esc(w.id)}">Começar a ler</button>`:''}${S.owner?`<span class="wi-a"><button class="btn ${livro?'':'hot '}wi-ok" data-wdone="${esc(w.id)}">${livro?'Já li':'Já vi'}</button><button class="mini" data-wdel="${esc(w.id)}" aria-label="Tirar ${esc(w.title)} da lista">${S.armed===w.id?'Tirar?':'×'}</button></span>`:''}</li>`};
  return`<section class="wish ${kind}" aria-label="${livro?'Quero ler':'Quero assistir'}"><div class="wish-h"><div><b>${livro?'Quero ler':'Quero assistir'}</b><span>${L.length?`${L.length} ${livro?(L.length===1?'livro esperando':'livros esperando'):(L.length===1?'título esperando':'títulos esperando')}`:'Lista vazia'}</span></div>${S.owner?`<button class="btn" data-wnew="${kind}">+ ${livro?'Livro na lista':'Título na lista'}</button>`:''}</div>
-  ${L.length?`<ul class="wish-l">${L.map(it).join('')}</ul>`:`<p class="note">${S.owner?(livro?'Anote aqui os livros que você quer ler. Toque em "Começar a ler" para acompanhar as páginas, ou em "Já li" para mandar direto para a estante.':'Anote aqui filmes, séries, novelas e animes que você quer ver. Quando assistir, toque em "Já vi" e ele vai para os cartazes.'):'Nada na lista por enquanto.'}</p>`}</section>`;
+  ${L.length?`<ul class="wish-l">${L.map(it).join('')}</ul>`:`<p class="note">${S.owner?'Nada na lista por enquanto.':'Nada na lista por enquanto.'}</p>`}</section>`;
 }
 function openWish(kind){
  openDlg(kind);S.wishMode=true;$('pform').classList.add('wish');
@@ -1099,7 +1099,7 @@ function readingBox(){
     ${S.owner?`<div class="rd-a"><button class="btn hot" data-rread="${esc(w.id)}">Registrar leitura</button><button class="btn" data-wdone="${esc(w.id)}">Terminei</button><button class="mini" data-rpause="${esc(w.id)}">Pausar</button></div>`:''}</div></article>`};
  return`<section class="reading" aria-label="Lendo agora"><div class="wish-h"><div><b>Lendo agora</b><span>${L.length?`${L.length} ${L.length===1?'livro aberto':'livros abertos'}`:'Nenhum livro aberto'}</span></div></div>
   ${S.owner?`<div class="rd-n"><div><b>${hoje}</b><span>páginas hoje</span></div><div><b>${sem}</b><span>páginas na semana</span></div><div><b>${seq}</b><span>${seq===1?'dia seguido':'dias seguidos'} lendo</span></div><div><b>${lidos}</b><span>${lidos===1?'livro lido':'livros lidos'} em ${t.slice(0,4)}</span></div></div>`:''}
-  ${L.length?`<div class="rd-l">${L.map(card).join('')}</div>`:`<p class="note">Escolha um livro do "Quero ler" lá embaixo e toque em "Começar a ler" para acompanhar as páginas.</p>`}</section>`;
+  ${L.length?`<div class="rd-l">${L.map(card).join('')}</div>`:`<p class="note">Nenhum livro em leitura.</p>`}</section>`;
 }
 function readDlg(w,mode){
  let d=$('rdlg');if(!d){d=document.createElement('dialog');d.id='rdlg';document.body.appendChild(d)}
