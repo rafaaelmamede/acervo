@@ -75,7 +75,7 @@ async function loadFin(){
  if(!error){S.fin=data.map(r=>({...r,value:Number(r.value)}));if(view()==='financas')render();updBell()}
 }
 async function refreshSession(session){
- S.user=session?.user||null;await loadOwner();if(S.owner){loadFin();loadRotina();loadRlog()}else{S.fin=[];S.rotLoaded=false}render();
+ S.user=session?.user||null;await loadOwner();if(S.owner){loadFin();loadRotina();loadRlog();pushSync()}else{S.fin=[];S.rotLoaded=false}render();
 }
 
 /* ---------- views ---------- */
@@ -874,7 +874,7 @@ function drawPanel(){
    :`<p class="n-empty">Tudo em dia. Nada pendente por aqui.</p>`}
   <div class="n-foot">${perm==='none'?'<span>Este navegador não mostra avisos no aparelho.</span>'
    :perm==='denied'?'<span>Avisos no aparelho bloqueados. Libere nas configurações do navegador para este site.</span>'
-   :on?'<span>Avisos no aparelho <b>ligados</b>: compromissos 15 min antes, atrasos e metas à noite.</span><button class="mini" data-npush="off">Desligar</button>'
+   :on?`<span>Avisos no aparelho <b>ligados</b>${S.pushOn?', mesmo com o app fechado':''}: compromissos 15 min antes, atrasos e metas à noite.</span>`+'<button class="mini" data-npush="off">Desligar</button>'
    :'<span>Receba avisos no celular ou no computador.</span><button class="btn hot" data-npush="on">Ativar avisos</button>'}</div>`;
 }
 function markRead(ids){const s=NREAD();ids.forEach(i=>s.add(i));LS('nread',[...s].slice(-300));updBell()}
@@ -883,7 +883,26 @@ async function showDevice(id,title,body,url){
  const opt={body,tag:id,icon:'icons/icon-192.png',badge:'icons/icon-192.png',data:{url}};
  try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.showNotification(title,opt);else new Notification(title,opt)}catch(e){}
 }
+/* Web Push: o aviso sai do servidor (função push, conferida a cada 5 min) e chega mesmo com o app fechado */
+const b64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const PUSH_OK=()=>'serviceWorker' in navigator&&'PushManager' in window;
+async function pushSub(){
+ if(!PUSH_OK()||!sb||!S.owner)return false;
+ try{
+  const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
+  if(!s){const {data,error}=await sb.functions.invoke('push',{body:{action:'key'}});if(error||!data?.key)return false;
+   s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(data.key)})}
+  const j=s.toJSON(),{error}=await sb.from('push_subs').upsert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,ua:navigator.userAgent.slice(0,160)});
+  S.pushOn=!error;return S.pushOn;
+ }catch(e){return false}
+}
+async function pushOff(){
+ S.pushOn=false;if(!PUSH_OK())return;
+ try{const s=await (await navigator.serviceWorker.ready).pushManager.getSubscription();if(s){await sb?.from('push_subs').delete().eq('endpoint',s.endpoint);await s.unsubscribe()}}catch(e){}
+}
+async function pushSync(){if('Notification' in window&&Notification.permission==='granted'&&LS('npush')!==false&&await pushSub()&&!$('npanel').hidden)drawPanel()}
 function devicePush(){
+ if(S.pushOn)return;
  if(!('Notification' in window)||Notification.permission!=='granted'||LS('npush')===false||!S.owner||!S.rotLoaded)return;
  const now=new Date(),t=today(),mins=now.getHours()*60+now.getMinutes();
  for(const x of notes()){
@@ -901,8 +920,8 @@ document.addEventListener('click',async e=>{
  if(!t)return;
  if(t.dataset.nall!==undefined){markRead(notes().map(x=>x.id));return}
  if(t.dataset.ngo){markRead([t.dataset.nid]);P.hidden=true;if(t.dataset.nday&&S.cal){S.cal.sel=t.dataset.nday;S.cal.month=t.dataset.nday.slice(0,7)}if(location.hash==='#'+t.dataset.ngo)render();else location.hash=t.dataset.ngo;return}
- if(t.dataset.npush==='on'){const r=await Notification.requestPermission();LS('npush',r==='granted');drawPanel();if(r==='granted'){showDevice('d-hello-'+Date.now(),'Avisos ligados','O Acervo vai avisar dos seus compromissos e metas.','./#agenda');devicePush()}return}
- if(t.dataset.npush==='off'){LS('npush',false);drawPanel();toast('Avisos no aparelho desligados.');return}
+ if(t.dataset.npush==='on'){const r=await Notification.requestPermission();LS('npush',r==='granted');drawPanel();if(r==='granted'){if(await pushSub()){drawPanel();sb.functions.invoke('push',{body:{action:'test'}})}else{showDevice('d-hello-'+Date.now(),'Avisos ligados','O Acervo vai avisar dos seus compromissos e metas.','./#agenda');devicePush()}}return}
+ if(t.dataset.npush==='off'){LS('npush',false);await pushOff();drawPanel();toast('Avisos no aparelho desligados.');return}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('npanel').hidden){$('npanel').hidden=true;$('bell').focus()}});
 setInterval(()=>{if(S.owner)updBell()},60000);

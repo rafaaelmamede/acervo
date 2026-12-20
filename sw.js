@@ -7,11 +7,11 @@
  * - Banco, login e demais APIs do Supabase: passam direto pela rede.
  * Ao mudar a lista de arquivos, ou ao trocar o ?v= de app.js/estilo.css, troque VERSAO.
  */
-const VERSAO = 'acervo-v37';
+const VERSAO = 'acervo-v38';
 const ARQUIVOS = [
   './',
-  './estilo.css?v=37',
-  './app.js?v=37',
+  './estilo.css?v=38',
+  './app.js?v=38',
   './vendor/supabase.js',
   './manifest.json',
   './icons/icon-192.png',
@@ -92,5 +92,14 @@ self.addEventListener('notificationclick', (e) => {
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
     for (const c of cs) { if ('focus' in c) { c.navigate(url).catch(() => {}); return c.focus(); } }
     return self.clients.openWindow(url);
+  }));
+});
+
+// Aviso vindo do servidor (Web Push): chega mesmo com o app fechado.
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Acervo', {
+    body: d.body || '', tag: d.tag, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: d.url || './' }
   }));
 });
