@@ -275,7 +275,7 @@ function finView(){
  const rate=inc>0?Math.round(bal/inc*100):null,ring=rate===null?0:Math.max(0,Math.min(100,rate));
  const list=S.ftype==='in'?CATS_IN:CATS_OUT;
  const ic=c=>`<span class="fx-ic" style="background:${CAT_COLOR[c]||'#9A8C78'}" aria-hidden="true">${esc((c||'?').slice(0,1))}</span>`;
- return`<div class="fx-head"><div><h2>Finanças</h2><p class="note">Só você vê esta parte.</p></div>
+ return`<div class="fx-head"><div><h2>Finanças</h2></div>
   <div class="fx-month"><button id="mPrev" aria-label="Mês anterior">‹</button><b>${MONTHS[m-1]} <span>${y}</span></b><button id="mNext" aria-label="Próximo mês">›</button></div></div>
  <section class="fx-card fx-form fx-top"><header><h3>Novo lançamento</h3></header>
    <form class="fx-quick ${S.ftype}" id="fform">
@@ -331,9 +331,9 @@ function rotNav(v){return`<nav class="subnav fx-tabs" aria-label="Rotina">${[['a
 const ROT_INFO={academia:['Academia','Ficha de cada treino, séries do dia e meta da semana.'],metas:['Metas diárias','O que você quer fazer todo dia. Toque no círculo para marcar.'],agenda:['Agenda','Compromissos do mês, com os treinos e as metas de cada dia.']};
 function rotView(v){
  if(S.rot!==v){S.rot=v;LS('rot',v)}
- const [t,p]=ROT_INFO[v];
+ const [t]=ROT_INFO[v];
  const body=!S.rotLoaded?'<p class="note">Carregando…</p>':v==='academia'?gymView():v==='metas'?goalsView():agendaView();
- return`<div class="fx-head"><div><h2>${t}</h2><p class="note">${p}</p></div>${rotNav(v)}</div>`+body;
+ return`<div class="fx-head"><div><h2>${t}</h2></div>${rotNav(v)}</div>`+body;
 }
 const delBtn=(tbl,id,txt='Apagar')=>`<button class="mini fx-x" data-rdel="${tbl}:${esc(id)}" aria-label="Apagar">${S.armed===id?'Confirmar':txt}</button>`;
 const ringKpi=(pct,label,sub,color='#3E7C59')=>`<div class="fx-kpi rate"><div class="fx-ring" style="--p:${Math.max(0,Math.min(100,pct))};--rc:${color}"><span>${Math.round(pct)}%</span></div><div><span class="fx-k">${label}</span><p class="fx-d">${sub}</p></div></div>`;
