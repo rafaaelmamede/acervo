@@ -91,6 +91,8 @@ function nav(){
  const on=h=>h===v||(h==='colecoes'&&byV[v])||(h==='rotina'&&ROT.includes(v));
  $('tabbar').innerHTML=tabs.map(([h,t,i])=>h==='+'?`<button class="fab" data-new="" aria-label="Publicar"><span>+</span></button>`:`<a href="#${h}"${on(h)?' aria-current="page"':''}><svg aria-hidden="true"><use href="#${i}"/></svg><span>${t}</span></a>`).join('');
  $('hero').hidden=v!=='inicio';
+ const rg=$('regn');if(rg)rg.textContent=S.posts.length?'Registro nº '+S.posts.length:'';
+ requestAnimationFrame(afterRender);
 }
 const count=k=>S.posts.filter(p=>p.kind===k).length;
 const stars=n=>n?`<span class="stars" aria-label="${n} de 5">${'★'.repeat(n)}${'☆'.repeat(5-n)}</span>`:'';
@@ -112,6 +114,25 @@ function empty(title,txt,k){return`<div class="empty">${k?icon(k):'<img src="img
 function loadingNote(){return S.failed?'<p class="note" style="margin-bottom:20px">Sem conexão com o servidor agora. Tente de novo daqui a pouco.</p>':!S.loaded?'<p class="note" style="margin-bottom:20px">Carregando…</p>':''}
 function head(t,p,right){return`<div class="title"><div><h2>${t}</h2>${p?`<p>${p}</p>`:''}</div>${right||''}</div>`}
 const ORN=`<div class="orn" aria-hidden="true"><svg><use href="#sprig"/></svg></div>`;
+/* ---------- Diário de bordo: índice, registros e painel Hoje ---------- */
+const shortT=t=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>70?t.slice(0,68).trimEnd()+'…':t};
+function indice(){return`<ol class="ix">${KINDS.map((k,i)=>{
+ const mine=S.posts.filter(p=>p.kind===k.k),n=mine.length,last=mine[0];
+ const line=last?(k.k==='ideia'&&last.body?`“${esc(shortT(last.body))}”`:`Novo: ${esc(shortT(last.title))}`):'';
+ let art='';
+ if(k.k==='foto'){const w=mine.find(p=>imgUrl(p.img));if(w)art=`<img class="ix-bg" src="${imgUrl(w.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`}
+ if(k.k==='livro'){const sp=mine.slice(0,8).map(p=>[SPINE[hashN(p.id)%SPINE.length],58+hashN(p.title)%16]);art=`<span class="ix-spines" aria-hidden="true">${(sp.length?sp:SPINE.slice(0,5).map((c,j)=>[c,60+j*3])).map(([c,h])=>`<i style="--c:${c};--h:${h}px"></i>`).join('')}</span>`}
+ if(k.k==='filme'){const ps=mine.filter(p=>imgUrl(p.img)).slice(0,3);if(ps.length)art=`<span class="ix-posters" aria-hidden="true">${ps.map(p=>`<img src="${imgUrl(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join('')}</span>`}
+ return`<li class="ix-${k.k} rv" style="--i:${i}"><a href="#${k.v}">${art}<span class="ix-n">${String(i+1).padStart(2,'0')} · <b data-count="${n}">${n}</b> ${n===1?'registro':'registros'}</span><span class="ix-t">${k.name}</span>${line?`<span class="ix-l">${line}</span>`:''}<span class="ix-go" aria-hidden="true">→</span></a></li>`}).join('')}</ol>`}
+function logList(list){return`<ol class="log">${list.map((p,i)=>{const img=imgUrl(p.img);
+ return`<li class="rv" style="--i:${i}"><button class="log-r" data-goto="${esc(p.kind)}:${esc(p.id)}"><span class="log-d">${p.date?ddmm(p.date):'—'}</span><span class="log-k">${esc(kindLabel(p))}</span><span class="log-t">${img?`<img src="${img}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<span><b>${esc(p.title)}</b>${p.meta?` <i>· ${esc(p.meta)}</i>`:''}</span></span><span class="log-go" aria-hidden="true">→</span></button></li>`}).join('')}</ol>`}
+function hojeBox(){
+ if(!S.owner||!S.rotLoaded||!S.goals.length)return'';
+ const t=today(),G=S.goals.length,done=S.goals.filter(g=>checked(g.id,t)).length;
+ return`<aside class="hoje rv" aria-labelledby="hoje-h"><div class="hoje-h"><h3 id="hoje-h">Hoje</h3><span><b data-count="${done}">${done}</b> de ${G} metas</span></div>
+  <div class="hoje-bar" role="img" aria-label="${done} de ${G} metas marcadas hoje"><i style="width:${Math.round(done/G*100)}%"></i></div>
+  <ul>${S.goals.map(g=>{const on=!!checked(g.id,t);return`<li><button class="hoje-g${on?' on':''}" style="--c:${esc(g.color)}" data-chk="${esc(g.id)}" data-day="${t}" aria-pressed="${on}"><i aria-hidden="true"></i>${esc(g.name)}</button></li>`}).join('')}</ul>
+  <a class="hoje-mais" href="#metas">Ver a semana →</a></aside>`}
 function mosaic(){return`<div class="mosaic">${KINDS.map(k=>{
  const mine=S.posts.filter(p=>p.kind===k.k),last=mine[0],withImg=mine.find(p=>imgUrl(p.img)),src=withImg?imgUrl(withImg.img):TILE[k.k];
  const short=t=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>70?t.slice(0,68).trimEnd()+'…':t};
@@ -135,7 +156,7 @@ function bookshelf(list){
   ${list.map(spine).join('')}
   <span class="bookend" aria-hidden="true"></span>
  </div>
- <p class="note shelf-hint">${list.length} ${list.length===1?'livro':'livros'} na estante. Toque numa lombada para tirar o livro e ver a capa.</p>
+ <p class="note shelf-hint">${list.length} ${list.length===1?'livro':'livros'} na estante.</p>
  ${detail(sel,'Na mão')}`;
 }
 function photoWall(all){
@@ -181,16 +202,16 @@ function render(){
  if(ROT.includes(v)){el.innerHTML=`<section class="band fin rot" style="background:var(--band) var(--grain)"><div class="wrap">${rotView(v)}</div></section>`;return}
  if(v==='financas'){el.innerHTML=`<section class="band fin" style="background:var(--band) var(--grain)"><div class="wrap">${finView()}</div></section>`;return}
  if(v==='conta'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${accountView()}</div></section>`;return}
- if(v==='colecoes'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${head('Coleções','',`<span class="side">${S.posts.length} ${S.posts.length===1?'publicação':'publicações'} no total</span>`)}${mosaic()}</div></section>`;return}
+ if(v==='colecoes'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${head('Coleções','',`<span class="side">${S.posts.length} ${S.posts.length===1?'registro':'registros'}</span>`)}${indice()}</div></section>`;return}
  if(v==='inicio'){
-  const list=S.posts,top=list.find(p=>p.img)||list[0],rest=list.filter(p=>p!==top).slice(0,12);
+  const list=S.posts;
   el.innerHTML=`<section class="band" id="caminhos" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">
-   ${head('Escolha um caminho','',`<span class="side">${S.posts.length} ${S.posts.length===1?'publicação':'publicações'} no total</span>`)}
-   ${mosaic()}
+   ${head('Coleções','',`<span class="side">${S.posts.length} ${S.posts.length===1?'registro':'registros'}</span>`)}
+   ${indice()}
   </div></section>
   <section class="band dark" id="galeria"><div class="wrap">
-   ${head('Últimas publicações','')}
-   ${loadingNote()}${top?feat(top)+(rest.length?`<div class="grid">${rest.map(card).join('')}</div>`:''):S.loaded?empty('Ainda não há publicações','Quando você publicar uma foto, um livro, um filme, algo que fez ou uma ideia, a mais nova aparece aqui em destaque.'):''}
+   <div class="log-wrap"><div class="log-main">${head('Últimas publicações','')}
+   ${loadingNote()}${list.length?logList(list.slice(0,12)):S.loaded?empty('Ainda não há publicações','Quando você publicar uma foto, um livro, um filme, algo que fez ou uma ideia, ela aparece aqui.'):''}</div>${hojeBox()}</div>
   </div></section>`;
   return;
  }
@@ -324,7 +345,7 @@ async function loadRotina(){
  const [g,s,m,c,e]=await Promise.all([q('gym_exercises'),q('gym_sessions','date'),q('daily_goals'),q('goal_checks','date'),q('events','date')]);
  if(g.error||s.error||m.error||c.error||e.error){toast('Não foi possível carregar a rotina.');return}
  S.gym=g.data;S.sessions=s.data;S.goals=m.data;S.checks=c.data;S.events=e.data;S.rotLoaded=true;
- if(ROT.includes(view()))render();
+ if(ROT.includes(view())||view()==='inicio')render();
  updBell();
 }
 function rotNav(v){return`<nav class="subnav fx-tabs" aria-label="Rotina">${[['academia','Academia'],['metas','Metas diárias'],['agenda','Agenda']].map(([h,t])=>`<a href="#${h}"${h===v?' aria-current="page"':''}>${t}</a>`).join('')}</nav>`}
@@ -723,7 +744,8 @@ document.addEventListener('click',async e=>{
  if(t.dataset.lk!==undefined){chooseLookup(+t.dataset.lk);return}
  if(t.id==='lk-go'){runLookup();return}
  if(t.id==='lk-clear'){S.cover=null;S.coverChanged=true;showPick();$('lk-st').textContent='Capa retirada.';return}
- if(t.dataset.mf!==undefined){S.mf=t.dataset.mf;render();return}
+ if(t.dataset.goto){const i=t.dataset.goto.indexOf(':'),k=t.dataset.goto.slice(0,i),id=t.dataset.goto.slice(i+1),K=byK[k];if(!K)return;S.pick[k]=id;if(location.hash==='#'+K.v)render();else location.hash=K.v;return}
+ if(t.dataset.mf!==undefined){const before=flipRec();S.mf=t.dataset.mf;render();flipPlay(before);return}
  if(await wishClick(t))return;
  if(t.dataset.photo){photoBox(t.dataset.photo);return}
  if(t.dataset.lbclose!==undefined){$('lb').close();return}
@@ -1131,6 +1153,46 @@ async function readClick(t){
  return false;
 }
 document.addEventListener('submit',e=>{if(e.target.id==='rform'){e.preventDefault();e.stopImmediatePropagation();readSave(e.target)}},true);
+
+/* ---------- Diário de bordo: movimento com propósito ---------- */
+const REDUCE=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.documentElement.classList.toggle('anim',!REDUCE());
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',()=>document.documentElement.classList.toggle('anim',!REDUCE()));
+/* pílula que desliza até a aba ativa (menu de baixo e abas da Rotina) */
+const PILL={};
+function pill(el,key){
+ if(!el)return;const cur=el.querySelector('a[aria-current=page]');let p=el.querySelector(':scope>.pill');
+ if(!p){p=document.createElement('i');p.className='pill';p.setAttribute('aria-hidden','true');el.prepend(p)}
+ if(!cur||!cur.offsetWidth){p.style.opacity=0;delete PILL[key];return}
+ const go={x:cur.offsetLeft,y:cur.offsetTop,w:cur.offsetWidth,h:cur.offsetHeight},old=PILL[key];
+ const put=o=>{p.style.transform=`translate(${o.x}px,${o.y}px)`;p.style.width=o.w+'px';p.style.height=o.h+'px'};
+ if(old&&!REDUCE()&&(old.x!==go.x||old.w!==go.w)){p.style.transition='none';put(old);p.getBoundingClientRect();p.style.transition=''}
+ put(go);p.style.opacity=1;PILL[key]=go;
+}
+/* entrada ao rolar + contador: só quando a página (ou o conteúdo dela) muda */
+let lastKey='',io=null;
+function countUp(el){const n=+el.dataset.count;if(!n||REDUCE())return;const t0=performance.now(),D=800;
+ const f=now=>{const k=Math.min(1,(now-t0)/D),e=1-Math.pow(1-k,3);el.textContent=Math.round(n*e);if(k<1)requestAnimationFrame(f)};el.textContent='0';requestAnimationFrame(f)}
+function reveal(){
+ io?.disconnect();const els=[...document.querySelectorAll('#view .rv, #view .title, #view .fx-card, #view .fx-kpi')];
+ if(REDUCE()||!('IntersectionObserver' in window))return;
+ const show=el=>{el.classList.remove('esp');el.classList.add('in');el.querySelectorAll('[data-count]').forEach(countUp);if(el.matches('[data-count]'))countUp(el)};
+ io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){io.unobserve(x.target);show(x.target)}}),{rootMargin:'0px 0px -8% 0px'});
+ const H=innerHeight;
+ els.forEach(el=>{el.classList.remove('in','esp');const r=el.getBoundingClientRect();if(r.top<H*.95&&r.bottom>0)show(el);else{el.classList.add('esp');io.observe(el)}});
+}
+function afterRender(){
+ pill($('tabbar'),'tab');pill(document.querySelector('#view .fx-tabs'),'rot');
+ const key=view()+'|'+(S.loaded?1:0)+'|'+(S.rotLoaded?1:0);if(key!==lastKey){lastKey=key;reveal()}
+}
+addEventListener('resize',()=>{for(const k in PILL)delete PILL[k];pill($('tabbar'),'tab');pill(document.querySelector('#view .fx-tabs'),'rot')});
+/* cartazes se reorganizam ao filtrar (animação de layout) */
+function flipRec(){const m=new Map();document.querySelectorAll('#view .poster[data-pick]').forEach(el=>m.set(el.dataset.pick,el.getBoundingClientRect()));return m}
+function flipPlay(before){if(REDUCE())return;document.querySelectorAll('#view .poster[data-pick]').forEach(el=>{const a=before.get(el.dataset.pick),b=el.getBoundingClientRect();
+ if(a){const dx=a.left-b.left,dy=a.top-b.top;if(dx||dy)el.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:420,easing:'cubic-bezier(.22,1.2,.36,1)'})}
+ else el.animate([{opacity:0,transform:'scale(.92)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'})})}
+/* a onda da capa avança conforme a página rola */
+{let pend=false;addEventListener('scroll',()=>{if(pend||REDUCE())return;pend=true;requestAnimationFrame(()=>{pend=false;const h=$('hero');if(h&&!h.hidden)h.style.setProperty('--sy',Math.min(scrollY,900))})},{passive:true})}
 
 /* ---------- boot ---------- */
 render();
