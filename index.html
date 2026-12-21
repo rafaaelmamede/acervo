@@ -17,9 +17,91 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..900,0..100,0..1;1,9..144,400..700,0..100,0..1&family=Figtree:wght@400;500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css?v=42">
+<style>#abertura{position:fixed;inset:0;z-index:2147483000;background:#1b2639;cursor:pointer;transition:opacity .6s ease}#abertura.sai{opacity:0;pointer-events:none}#abertura canvas{display:block;width:100%;height:100%}</style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<div id="abertura" aria-hidden="true"><canvas></canvas></div>
+<script>
+/* Abertura em ASCII: o veleiro da capa e o mar se formam caractere por caractere.
+   Uma vez por sessão (cada vez que o app é aberto). ?abertura=1 força, ?abertura=0 desliga. */
+(()=>{
+ const el=document.getElementById('abertura'),q=new URLSearchParams(location.search).get('abertura');
+ let vista=null;try{vista=sessionStorage.getItem('abertura')}catch(e){}
+ if(q!=='1'&&(q==='0'||vista||matchMedia('(prefers-reduced-motion: reduce)').matches)){el.remove();return}
+ try{sessionStorage.setItem('abertura','1')}catch(e){}
+ const cv=el.firstElementChild,ctx=cv.getContext('2d'),D=Math.min(devicePixelRatio||1,2);
+ const RAMP=' .:-=+*#%@',GLY='!#$%&*+=?@^~<>/\\|01',TIT='A C E R V O',FUNDO='#1b2639',TAN='#D5B893';
+ const img=new Image();img.src='img/navio.webp';
+ let W,H,fs,cw,chh,cols,rows,wl,rnd,ship=null,ocup=new Set(),maxd=1,cx=0,cy=0,raf=0,ult=0,saindo=false;
+ const t0=performance.now(),DUR=3.2;
+ const fonte=b=>(b?'bold ':'')+fs+'px "Courier New",ui-monospace,Menlo,Consolas,monospace';
+ function layout(){
+  W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;ctx.setTransform(D,0,0,D,0,0);
+  fs=Math.max(9,Math.min(14,W/80));ctx.font=fonte();ctx.textBaseline='top';
+  cw=ctx.measureText('M').width;chh=fs*1.12;cols=Math.ceil(W/cw);rows=Math.ceil(H/chh);wl=Math.round(rows*.6);
+  rnd=new Float32Array(cols*rows);for(let i=0;i<rnd.length;i++)rnd[i]=Math.random();
+  cx=cols/2;cy=wl;maxd=Math.hypot(cols*cw/2,rows*chh*.6);amostra();
+ }
+ function amostra(){
+  ship=null;ocup=new Set();if(!img.complete||!img.naturalWidth)return;
+  let sr=Math.floor((wl-2)/.74),sc=Math.round(sr*img.naturalWidth/img.naturalHeight*chh/cw);
+  if(sc>cols*.92){sc=Math.round(cols*.92);sr=Math.round(sc*img.naturalHeight/img.naturalWidth*cw/chh)}
+  if(sc<4||sr<4)return;
+  const c=document.createElement('canvas');c.width=sc;c.height=sr;const x=c.getContext('2d');x.drawImage(img,0,0,sc,sr);
+  let d;try{d=x.getImageData(0,0,sc,sr).data}catch(e){return}
+  const top=wl-Math.round(sr*.74),left=Math.round((cols-sc)/2),cl=v=>Math.round(55+v*.82);
+  ship={top,left,sc,cel:[]};
+  for(let y=0;y<sr;y++){const row=top+y;if(row>=wl+3)break;
+   for(let i=0;i<sc;i++){const k=(y*sc+i)*4;if(d[k+3]<110)continue;
+    const r=d[k],g=d[k+1],b=d[k+2],l=(.3*r+.59*g+.11*b)/255,col=left+i;
+    ship.cel.push([col,row,RAMP[Math.max(1,Math.min(9,Math.round(l*9+.4)))],`rgb(${cl(r)},${cl(g)},${cl(b)})`,row>=wl?1-(row-wl+1)/4:1]);
+    if(row<wl+1)ocup.add(row*cols+col);
+   }}
+ }
+ // momento em que cada célula aparece: a luz "se espalha" a partir do navio
+ const quando=(x,y)=>.1+Math.hypot((x-cx)*cw,(y-cy)*chh)/maxd*1.05+rnd[(y*cols+x)%rnd.length]*.3;
+ function cel(ch,x,y,e,cor,a=1){
+  const t=quando(x,y);if(e<t-.22)return;
+  if(e<t){ctx.globalAlpha=.45*a;ctx.fillStyle=TAN;ch=GLY[(Math.random()*GLY.length)|0]}
+  else{ctx.globalAlpha=a;ctx.fillStyle=cor}
+  ctx.fillText(ch,x*cw,y*chh);
+ }
+ function quadro(now){
+  raf=requestAnimationFrame(quadro);
+  if(now-ult<33)return;ult=now;            // 30 quadros por segundo, ar de tela antiga
+  const e=(now-t0)/1000;
+  if(!ship&&img.complete&&img.naturalWidth)amostra();
+  ctx.globalAlpha=1;ctx.fillStyle=FUNDO;ctx.fillRect(0,0,W,H);
+  // estrelas
+  for(let y=0;y<wl;y++)for(let x=0;x<cols;x++){const i=y*cols+x,r=rnd[i];if(r>.014||ocup.has(i))continue;
+   const a=.35+.65*Math.abs(Math.sin(e*2.2+r*900));cel(r<.004?'*':'.',x,y,e,TAN,a)}
+  // mar
+  for(let y=wl;y<rows;y++){const p=(y-wl)/Math.max(1,rows-wl),fr=Math.round(200-p*110),fg=Math.round(212-p*112),fb=Math.round(222-p*92),cor=`rgb(${fr},${fg},${fb})`;
+   for(let x=0;x<cols;x++){if(ocup.has(y*cols+x))continue;
+    const v=Math.sin(x*.22-e*2.1+y*1.3)*.6+Math.sin(x*.07+e*1.2-y*.55)*.4;
+    let ch=v>.78?'^':v>.38?'~':v>.02?'-':v>-.42?'.':'';if(!ch)continue;
+    const brilho=Math.abs(x-cx)<cols*.07*(1-p*.6)&&rnd[(y*cols+x)%rnd.length]>.55&&Math.sin(e*5+x)>0;
+    cel(brilho?'*':ch,x,y,e,ch==='^'||brilho?'#efe6c4':cor,1-p*.25)}}
+  // navio, balançando de leve
+  if(ship){ctx.save();ctx.translate(0,Math.sin(e*1.6)*chh*.3);
+   for(const [x,y,ch,cor,a] of ship.cel)cel(ch,x,y,e,cor,a);ctx.restore();
+   // gaivota
+   if(e>.9){const gx=Math.round(ship.left+ship.sc*.88+Math.sin(e*.9)*3),gy=Math.max(1,ship.top+2+Math.round(Math.sin(e*1.3)));
+    ctx.globalAlpha=1;ctx.fillStyle='#efe6c4';ctx.fillText(Math.floor(e*4)%2?'\\v/':'-v-',gx*cw,gy*chh)}}
+  // nome
+  ctx.font=fonte(true);const ty=rows-3,tx=Math.round((cols-TIT.length)/2);
+  ctx.globalAlpha=1;ctx.fillStyle=FUNDO;ctx.fillRect((tx-2)*cw,(ty-.5)*chh,(TIT.length+4)*cw,chh*2);
+  for(let i=0;i<TIT.length;i++){const t=1.05+i*.07;if(e<t-.15||TIT[i]===' ')continue;
+   ctx.fillStyle=TAN;ctx.globalAlpha=e<t?.5:1;ctx.fillText(e<t?GLY[(Math.random()*GLY.length)|0]:TIT[i],(tx+i)*cw,ty*chh)}
+  ctx.font=fonte();ctx.globalAlpha=1;
+  if(e>DUR)sair();
+ }
+ function sair(){if(saindo)return;saindo=true;el.classList.add('sai');setTimeout(()=>{cancelAnimationFrame(raf);el.remove();removeEventListener('resize',layout);removeEventListener('keydown',sair)},650)}
+ el.addEventListener('pointerdown',sair);addEventListener('keydown',sair);addEventListener('resize',layout);
+ layout();raf=requestAnimationFrame(quadro);
+})();
+</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
  <symbol id="sprig" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M20 86 C40 66 54 46 80 14"/><path d="M34 70c-12-2-18-10-18-20 10 0 18 8 18 20zM34 70c2-12 10-18 20-18 0 10-8 18-20 18zM48 52c-12-2-17-10-17-19 10 0 17 8 17 19zM48 52c2-11 10-17 19-17 0 10-8 17-19 17zM62 34c-10-2-15-9-15-17 9 0 15 7 15 17zM62 34c2-10 9-15 17-15 0 9-7 15-17 15z" fill="currentColor" fill-opacity=".18"/></g></symbol>
  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
