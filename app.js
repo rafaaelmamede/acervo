@@ -143,6 +143,7 @@ const hashN=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;re
 const SPINE=['#632024','#25344F','#6F4D38','#617891','#4E6E42','#7a3b2e','#3b3355','#8c6a3f','#2f4a46'];
 const POSTER=['#632024','#25344F','#6F4D38','#3b3355','#2f4a46','#7a3b2e'];
 S.pick={};
+const E3={m:null}; // estante em 3D: m = cena pronta, nao = sem suporte, abrir = livro a tirar ao entrar
 function pickOf(kind,list){const id=S.pick[kind];return list.find(p=>p.id===id)||list[0]}
 function detail(p,label){
  const k=byK[p.kind],img=imgUrl(p.img),s=sub(p);
@@ -152,12 +153,12 @@ function bookshelf(list){
  const sel=pickOf('livro',list);
  const spine=(p,i)=>{const h=hashN(p.id||p.title),c=SPINE[h%SPINE.length],ht=150+h%56,w=34+(h>>4)%14,deco=(h>>8)%3,img=imgUrl(p.img);
   return`<button class="spine d${deco}${img?' cv':''}${p===sel?' on':''}" style="--c:${c};--h:${ht}px;--w:${w}px${img?`;--img:url('${img}')`:''}" data-pick="${esc(p.id)}" data-pk="livro" aria-pressed="${p===sel}" aria-label="${esc(p.title)}${p.meta?', de '+esc(p.meta):''}${i===0?' (mais recente)':''}">${img?'<span class="sp-bg" aria-hidden="true"></span><span class="sp-shade" aria-hidden="true"></span>':''}${i===0?'<span class="sp-new" aria-hidden="true"></span>':''}<span class="sp-t">${esc(p.title)}</span>${p.rating?`<span class="sp-r">${'★'.repeat(p.rating)}</span>`:''}</button>`};
- return`<div class="bookcase" role="group" aria-label="Estante de livros">
+ return`<div class="e3" id="e3"><div class="bookcase" role="group" aria-label="Estante de livros">
   ${list.map(spine).join('')}
   <span class="bookend" aria-hidden="true"></span>
- </div>
+ </div></div>
  <p class="note shelf-hint">${list.length} ${list.length===1?'livro':'livros'} na estante.</p>
- ${detail(sel,'Na mão')}`;
+ ${detail(sel,naMaoLabel())}`;
 }
 function photoWall(all){
  const a=curAlbum(),list=photoList();
@@ -217,6 +218,7 @@ function render(){
  }
  const k=byV[v],list=S.posts.filter(p=>p.kind===k.k);
  el.innerHTML=`<section class="band" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">${head(k.name,'',S.owner?`<button class="btn hot" data-new="${k.k}">Nova: ${k.one.toLowerCase()}</button>`:`<span class="side">${list.length} ${list.length===1?'publicação':'publicações'}</span>`)}${loadingNote()}${k.k==='livro'?readingBox():''}${list.length?(k.k==='livro'?bookshelf(list):k.k==='filme'?postersWall(list):k.k==='foto'?photoWall(list):feat(list[0])+(list.length>1?`<div class="grid">${list.slice(1).map(card).join('')}</div>`:'')):S.loaded?empty('Nada em '+k.name.toLowerCase()+' ainda',k.intro,k.k):''}${k.k==='livro'||k.k==='filme'?wishBox(k.k):''}</div></section>`;
+ est3d();
 }
 
 /* ---------- account ---------- */
@@ -744,7 +746,7 @@ document.addEventListener('click',async e=>{
  if(t.dataset.lk!==undefined){chooseLookup(+t.dataset.lk);return}
  if(t.id==='lk-go'){runLookup();return}
  if(t.id==='lk-clear'){S.cover=null;S.coverChanged=true;showPick();$('lk-st').textContent='Capa retirada.';return}
- if(t.dataset.goto){const i=t.dataset.goto.indexOf(':'),k=t.dataset.goto.slice(0,i),id=t.dataset.goto.slice(i+1),K=byK[k];if(!K)return;S.pick[k]=id;if(location.hash==='#'+K.v)render();else location.hash=K.v;return}
+ if(t.dataset.goto){const i=t.dataset.goto.indexOf(':'),k=t.dataset.goto.slice(0,i),id=t.dataset.goto.slice(i+1),K=byK[k];if(!K)return;S.pick[k]=id;if(k==='livro')E3.abrir=id;if(location.hash==='#'+K.v)render();else location.hash=K.v;return}
  if(t.dataset.mf!==undefined){const before=flipRec();S.mf=t.dataset.mf;render();flipPlay(before);return}
  if(await wishClick(t))return;
  if(t.dataset.photo){photoBox(t.dataset.photo);return}
@@ -950,13 +952,48 @@ setInterval(()=>{if(S.owner)updBell()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.owner)updBell()});
 
 
-/* ---------- animação: tirar o livro da estante ---------- */
+/* ---------- estante em 3D (estante3d.js, com three.js) ----------
+   A estante em HTML é feita sempre: ela é a reserva e é o que o teclado e o leitor de tela usam. */
+function naMaoLabel(){return E3.m&&!E3.m.naMao()?'Em destaque':'Na mão'}
+function temWebGL(){try{const g=document.createElement('canvas').getContext('webgl2');g?.getExtension('WEBGL_lose_context')?.loseContext();return!!g}catch(e){return false}}
+function est3d(){
+ const slot=$('e3');if(!slot||E3.nao)return;
+ if(E3.m){entra3d(slot);return}
+ if(E3.vindo)return;
+ E3.io?.disconnect();E3.io=new IntersectionObserver(es=>{if(!es.some(x=>x.isIntersecting))return;E3.io.disconnect();
+  if(!temWebGL()){E3.nao=true;return}
+  E3.vindo=true;
+  import('./estante3d.js?v=46').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
+   .then(m=>{E3.m=m;const s=$('e3');if(s){entra3d(s);troca3d()}}).catch(()=>{E3.nao=true}).finally(()=>{E3.vindo=false});
+ },{rootMargin:'500px 0px'});E3.io.observe(slot);
+}
+function entra3d(slot){
+ const list=S.posts.filter(p=>p.kind==='livro').map((p,i)=>{const h=hashN(p.id||p.title);return{id:p.id,title:clean(p.title),meta:clean(p.meta),rating:p.rating||0,body:clean(p.body),quando:fmtDate(p.date),img:imgUrl(p.img),cor:SPINE[h%SPINE.length],deco:(h>>8)%3,nova:i===0}});
+ try{if(!E3.m.entra(slot,list))return}catch(e){E3.m=null;E3.nao=true;render();return}
+ if(E3.abrir){const id=E3.abrir;E3.abrir=null;slot.scrollIntoView({behavior:'auto',block:'center'});pega3d(id)}
+}
+function troca3d(){ // atualiza só o detalhe e os botões, sem refazer a página
+ const list=S.posts.filter(p=>p.kind==='livro');if(!$('detail')||!list.length)return;const sel=pickOf('livro',list);
+ $('detail').outerHTML=detail(sel,naMaoLabel());
+ document.querySelectorAll('#e3 .spine').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pick===E3.m?.naMao()));
+}
+function pega3d(id){
+ const r=$('e3')?.getBoundingClientRect();if(!r||!E3.m)return;
+ // sem espaço visível para o livro: traz a estante para o meio antes
+ if(Math.min(r.bottom,innerHeight-(innerWidth<=760?84:12))-Math.max(r.top,76)<Math.min(400,r.height*.8))$('e3').scrollIntoView({behavior:'auto',block:r.height<innerHeight-160?'center':'nearest'});
+ S.pick.livro=id;E3.m.pega(id);troca3d();
+}
+document.addEventListener('focusin',e=>{const b=e.target.closest?.('#e3 .spine');if(b&&E3.m&&b.matches(':focus-visible'))E3.m.destaca(b.dataset.pick)});
+document.addEventListener('focusout',e=>{if(e.target.closest?.('#e3 .spine'))E3.m?.destaca(null)});
+
+/* ---------- animação: tirar o livro da estante (reserva, sem 3D) ---------- */
 function coverBox(img){
  const r=img.getBoundingClientRect(),cs=getComputedStyle(img),pl=parseFloat(cs.paddingLeft),pt=parseFloat(cs.paddingTop);
  const bw=r.width-pl-parseFloat(cs.paddingRight),bh=r.height-pt-parseFloat(cs.paddingBottom),nw=img.naturalWidth||2,nh=img.naturalHeight||3,sc=Math.min(bw/nw,bh/nh);
  const w=nw*sc,h=nh*sc;return{left:r.left+pl+(bw-w)/2,top:r.top+pt+(bh-h)/2,width:w,height:h};
 }
 async function pullBook(btn){
+ if(E3.m){pega3d(btn.dataset.pick);return}
  const id=btn.dataset.pick,prev=S.pick.livro,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  if(S.busyPull)return;
  const p=S.posts.find(x=>x.id===id);if(!p)return;
@@ -1182,6 +1219,7 @@ function reveal(){
  els.forEach(el=>{el.classList.remove('in','esp');const r=el.getBoundingClientRect();if(r.top<H*.95&&r.bottom>0)show(el);else{el.classList.add('esp');io.observe(el)}});
 }
 function afterRender(){
+ if(view()!=='livros')E3.m?.sai();
  pill($('tabbar'),'tab');pill(document.querySelector('#view .fx-tabs'),'rot');
  const key=view()+'|'+(S.loaded?1:0)+'|'+(S.rotLoaded?1:0);if(key!==lastKey){lastKey=key;reveal()}
 }

@@ -1074,3 +1074,17 @@ nav.subnav.fx-tabs a[aria-current=page]{background:none!important;color:var(--pa
 .reading{border:1px solid var(--cor-linha);outline:0;border-radius:24px;background:var(--cor-cartao)}
 .reading .rd-n,.rd-n{border-radius:14px}
 .feat,.card,.box{border-radius:var(--raio)}
+
+/* ---------- estante em 3D (estante3d.js) ---------- */
+.e3{position:relative}
+.e3 .bookcase{min-height:calc(2 * var(--row) + 32px);align-content:start}
+.e3.on{border-radius:4px;box-shadow:0 24px 40px -24px #25344faa}
+.e3.on .bookcase{position:absolute;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}
+.e3-cv{display:block;width:100%;border-radius:4px;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;animation:e3-surge .4s ease-out}
+.e3-ui{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:10px;pointer-events:none;animation:e3-surge .35s .55s ease-out backwards}
+.e3-ui[hidden]{display:none}
+.e3-ui .btn{pointer-events:auto;min-height:44px}
+.e3-ui .btn:not(.hot){background:#fffdf8;color:#25344f;border-color:#fffdf8}
+@keyframes e3-surge{from{opacity:0}}
+@media(max-width:600px){.e3 .bookcase{min-height:calc(2 * var(--row) + 20px)}}
+@media(prefers-reduced-motion:reduce){.e3-cv,.e3-ui{animation:none}}

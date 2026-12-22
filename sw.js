@@ -3,15 +3,16 @@
  *   usa a cópia salva, e a da rede continua baixando e atualiza a cópia para a próxima vez.
  * - Arquivos do próprio site (app.js, estilo.css, imagens, ícones, manifesto, SDK do Supabase):
  *   usa a cópia salva e atualiza em segundo plano.
- * - Fontes do Google e fotos publicadas (Supabase Storage): idem.
+ * - Fontes do Google, three.js (cdn.jsdelivr.net) e fotos publicadas (Supabase Storage): idem.
  * - Banco, login e demais APIs do Supabase: passam direto pela rede.
  * Ao mudar a lista de arquivos, ou ao trocar o ?v= de app.js/estilo.css, troque VERSAO.
  */
-const VERSAO = 'acervo-v45';
+const VERSAO = 'acervo-v46';
 const ARQUIVOS = [
   './',
-  './estilo.css?v=45',
-  './app.js?v=45',
+  './estilo.css?v=46',
+  './app.js?v=46',
+  './estante3d.js?v=46',
   './vendor/supabase.js',
   './manifest.json',
   './icons/icon-192.png',
@@ -25,7 +26,7 @@ const ARQUIVOS = [
   './img/sol.webp', './img/lua.webp', './img/gnomo.webp', './img/goblin.webp', './img/tomate.webp',
   './img/raposa.webp', './img/sapo.webp', './img/garfo.webp'
 ];
-const CDN = ['fonts.googleapis.com', 'fonts.gstatic.com'];
+const CDN = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 const ESPERA_REDE_MS = 4000;
 
 self.addEventListener('install', (e) => {
