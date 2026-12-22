@@ -447,11 +447,11 @@ function mago(mat, acesa) {
 }
 
 /* balão em pixels acima da cabeça */
-const LETRA = { '!': ['..##..', '..##..', '..##..', '..##..', '......', '..##..'], '?': ['.####.', '##..##', '...##.', '..##..', '......', '..##..'], '…': ['......', '......', '......', '##.##.', '##.##.', '......'], z: ['......', '#####.', '...#..', '..#...', '#####.', '......'], v: ['.....#', '....##', '#..##.', '####..', '.##...', '......'] };
+const LETRA = { '♥': ['.#..#.', '######', '######', '.####.', '..##..', '......'], '!': ['..##..', '..##..', '..##..', '..##..', '......', '..##..'], '?': ['.####.', '##..##', '...##.', '..##..', '......', '..##..'], '…': ['......', '......', '......', '##.##.', '##.##.', '......'], z: ['......', '#####.', '...#..', '..#...', '#####.', '......'], v: ['.....#', '....##', '#..##.', '####..', '.##...', '......'] };
 function balao(k) {
   const c = document.createElement('canvas'); c.width = c.height = 14; const x = c.getContext('2d');
   if (k !== 'z') { x.fillStyle = '#fffdf8'; x.fillRect(1, 0, 12, 11); x.fillRect(0, 1, 14, 9); x.fillRect(6, 11, 3, 1); x.fillRect(7, 12, 1, 1); }
-  x.fillStyle = k === '!' ? '#a8323a' : k === 'v' ? '#3f8f50' : k === 'z' ? '#dfe4ff' : '#25344f'; LETRA[k].forEach((l, j) => [...l].forEach((p, i) => p === '#' && x.fillRect(4 + i, 3 + j, 1, 1)));
+  x.fillStyle = k === '!' || k === '♥' ? '#a8323a' : k === 'v' ? '#3f8f50' : k === 'z' ? '#dfe4ff' : '#25344f'; LETRA[k].forEach((l, j) => [...l].forEach((p, i) => p === '#' && x.fillRect(4 + i, 3 + j, 1, 1)));
   const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); s.scale.setScalar(12); s.visible = false; s.renderOrder = 9; return s;
 }
@@ -460,10 +460,11 @@ function balao(k) {
 const LUGAR = { // o 5º número marca o segundo andar
   recebendo: [60, 88, 0], pensando: [82, 64, -.4], lendo: [90, 43, -.35], pesquisando: [62, 83, -.95], escrevendo: [109, 47, .25], executando: [88, 72, 0],
   testando: [107, 81, .5], esperando: [60, 113, 0], pronto: [82, 64, -.5], descansando: [73, 54, -.25, 7],
-  cama: [101, 61, -PI / 2, 12, 1], cha: [157, 43, .65], pocao: [10, 54, -1.2], folga: [90, 43, -.35], varanda: [70, 97, -.15, 0, 1]
+  cama: [101, 61, -PI / 2, 12, 1], cha: [157, 43, .65], pocao: [10, 54, -1.2], folga: [90, 43, -.35], varanda: [70, 97, -.15, 0, 1], saudando: [90, 62, -1.2]
 };
 const FALA = { esperando: '!', descansando: 'z', cama: 'z', pronto: 'v' };
 const OQUE = { descansando: 'Cochilando na poltrona', cama: 'Dormindo no quarto', cha: 'Tomando chá na cozinha', pocao: 'Preparando uma poção', folga: 'Lendo por prazer', varanda: 'Observando da varanda' };
+const VISITAS = { gnomo: 'o gnomo', tomate: 'o tomate', goblin: 'o duende', raposa: 'a raposa', sapo: 'o sapo mago', garfo: 'o goblin do garfo' };
 const PASSEIOS = { descansando: ['varanda', 'cha', 'pocao', 'descansando', 'varanda', 'folga', 'cama'], pensando: ['varanda', 'pocao', 'pensando', 'pocao', 'cha', 'pocao'] }; // só visita outros cômodos quando descansa ou pensa
 /* cômodos: cada um chega ao vizinho mais perto da sala por uma fila de pontos (x, z, altura) */
 const comodo = (x, y, z) => y > 50 ? (z > 82 ? 'varanda' : 'quarto') : z < 37 && x > 90 && x < 128 && y > 25 ? 'escada' : z > 99 ? 'fora' : x < 41 ? 'lab' : x > 129 ? 'cozinha' : 'sala';
@@ -516,6 +517,36 @@ export async function criaCasa(cb = {}) {
   /* ---------- estado ---------- */
   let lento = 34, nitidez = 2, slot = null, W = 0, H = 0, vivo = true, quadro = 0, antes = 0, tempo = 0, naTela = true, dentro = false, ab = 0, atv = 'descansando', ato = 'descansando', giraP = 0, deita = 0, senta = 1, desde = 0, rota = [], passo = 0, ultTela = -1, suja = 3;
   const v3 = { az: -.5, azA: -.5, el: .36, elA: .36 }, alvo = new THREE.Vector3(), olhar = { x: 75, z: 55 }, pos = { x: LUGAR.descansando[0], z: LUGAR.descansando[1], y: PISO + 7, giro: LUGAR.descansando[2] }; let abrePorta = 0, preparo = 0, jogou = -1, sobe = 0, nivel = 1, nivelMago = 1, escolhido = 0, mostrado = 0;
+  /* ---------- visitas: uma criatura do site chega pelo caminho, entra e faz companhia ---------- */
+  let vis = null, junto = false, proxima = cb.visita ? 1.5 : 9 + Math.random() * 10;
+  const amor = balao('♥'); amor.scale.setScalar(10); cena.add(amor); const peV = pe.clone(); peV.visible = false; cena.add(peV);
+  const livre = () => atv === 'descansando', noLabo = () => ato === 'pocao' && !rota.length;
+  function* roteiro() { // cada passo: ir a um ponto { p } ou ficar { s, modo, giro, amor, ate }
+    const vir = [[58, 140, 21], [61, 126, 21]]; for (const p of vir) yield { p }; yield { s: 3, modo: 'acena', giro: 0, amor: 1 };
+    const j = Math.random(); if (j < .3) { yield { p: [56, 134, 21] }; yield { p: [18, 133, 21] }; yield { s: 7, modo: 'senta', giro: -1.1 }; yield { p: [56, 134, 21] }; } // olha o lago
+    else if (j < .6) { yield { p: [58, 142, 21] }; yield { p: [108, 141, 21] }; yield { s: 6, giro: 1.2 }; yield { s: 1.6, modo: 'pula', giro: .4 }; yield { p: [58, 142, 21] }; } // ou a horta
+    for (const p of [[65, 114, 21], [60, 103, 21], [60, 90, PISO], [62, 80, PISO], [64, 62, PISO]]) yield { p };
+    if (livre()) { junto = true; vai('saudando'); yield { s: 18, giro: .8, ate: () => !livre() || (ato === 'saudando' && !rota.length) }; }
+    yield { s: 4, modo: 'acena', giro: livre() ? .7 : .3, amor: 1 };
+    if (livre()) { vai('cha'); for (const p of [[78, 72, PISO], [121, 70, PISO], [137, 70, PISO], [141, 53, PISO], [169, 52, PISO]]) yield { p }; yield { s: 9, giro: -.8 }; yield { s: 1.6, modo: 'pula', giro: -.5 }; yield { s: 7, giro: -.8 }; for (const p of [[141, 53, PISO], [137, 70, PISO], [121, 70, PISO], [78, 72, PISO]]) yield { p }; }
+    else if (noLabo()) { for (const p of [[50, 60, PISO], [33, 60, PISO], [25, 66, PISO]]) yield { p }; yield { s: 10, giro: -1.7 }; yield { s: 1.6, modo: 'pula', giro: -.9 }; yield { s: 5, giro: -1.7 }; for (const p of [[33, 60, PISO], [50, 60, PISO], [62, 64, PISO]]) yield { p }; }
+    else { yield { s: 11, modo: 'senta', giro: .8 }; yield { s: 1.6, modo: 'pula', giro: .8 }; }
+    junto = false; for (const p of [[62, 80, PISO], [60, 90, PISO], [60, 103, 21], [65, 114, 21], [61, 126, 21]]) yield { p }; yield { s: 2.4, modo: 'acena', giro: 0, amor: 1 }; for (const p of [[58, 140, 21], [59, 151, 21]]) yield { p };
+  }
+  async function chama() {
+    proxima = Infinity; try { const m = await cb.criaturas(), q = cb.quem?.(), nome = m.NOMES.includes(q) ? q : m.NOMES[Math.floor(Math.random() * m.NOMES.length)], g = m.monta(nome, mat); g.scale.setScalar(.001); cena.add(g); vis = { nome, g, m, x: 59, y: 21, z: 151, giro: PI, k: 0, r: roteiro(), a: null, t: 0, some: false }; } catch (e) { console.error(e); }
+  }
+  function visita(dt, t) {
+    if (!vis) { if (cb.criaturas && !calmo() && t > proxima) chama(); return; } const v = vis; let andando = 0, alvo = v.giro;
+    if (!v.a && !v.some) { const n = v.r.next(); v.t = 0; if (n.done) v.some = true; else v.a = n.value; }
+    if (v.a?.p) { const [x, z, y] = v.a.p, dx = x - v.x, dz = z - v.z, d = Math.hypot(dx, dz), q = 40 * dt; andando = 1; if (d > .5) alvo = Math.atan2(dx, dz); if (d <= q) { v.x = x; v.z = z; v.y = y; v.a = null; } else { v.x += dx / d * q; v.z += dz / d * q; v.y += (y - v.y) * q / d; } }
+    else if (v.a) { v.t += dt; if (v.a.giro != null) alvo = v.a.giro; if (v.t > v.a.s || v.a.ate?.()) v.a = null; }
+    v.k = lim(v.k + (v.some ? -dt : dt) * 2.2, 0, 1); const s = Math.max(.001, .5 * suave(v.k)); if (v.some && !v.k) { v.m.descarta(v.g); vis = null; amor.visible = peV.visible = false; proxima = t + 45 + Math.random() * 60; return; }
+    let g = alvo - v.giro; g = Math.atan2(Math.sin(g), Math.cos(g)); v.giro += g * (1 - Math.exp(-dt * 9)); v.m.mexe(v.g, t, andando, v.a?.modo);
+    const ve = !dentro || nivel === 1 || v.z > 99; v.g.visible = peV.visible = ve; v.g.position.set(v.x, v.y, v.z); v.g.rotation.y = v.giro; v.g.scale.setScalar(s); peV.position.set(v.x, v.y + .14, v.z); peV.scale.setScalar(s * 1.7);
+    amor.visible = ve && !!v.a?.amor && (v.z > 99 || ab > .6); if (amor.visible) amor.position.set(v.x, v.y + v.m.ALTURA[v.nome] * .5 + 9 + Math.sin(t * 2.2) * .8, v.z);
+  }
+
   const piso = L => L[4] ? ALTO : L[1] > 99 ? 21 : PISO;
   function vai(k, ja) {
     const L = LUGAR[k]; ato = k; rota = [];
@@ -553,14 +584,15 @@ export async function criaCasa(cb = {}) {
 
     // passear pela casa quando não há tarefa (ou enquanto pensa)
     if (preparo && !rota.length && t - desde > preparo) { preparo = 0; if (atv !== 'pensando') vai(atv); desde = t; }
-    if (!preparo && !rota.length && PASSEIOS[atv] && t - desde > (atv === 'pensando' ? 11 : 34)) { const L = PASSEIOS[atv]; vai(L[giraP++ % L.length]); desde = t; }
+    visita(dt, t); if (junto && !livre()) junto = false;
+    if (!junto && !preparo && !rota.length && PASSEIOS[atv] && t - desde > (atv === 'pensando' ? 11 : 34)) { const L = PASSEIOS[atv]; vai(L[giraP++ % L.length]); desde = t; }
     // andar
     let anda = 0; if (rota.length) {
       const [x, z, y] = rota[0], dx = x - pos.x, dz = z - pos.z, d = Math.hypot(dx, dz), v = 58 * dt; if (d <= v) { pos.x = x; pos.z = z; pos.y = y; rota.shift(); if (!rota.length) desde = t; } else { pos.x += dx / d * v; pos.z += dz / d * v; pos.y += (y - pos.y) * v / d; anda = 1; }
       if (d > .5) viraPara(Math.atan2(dx, dz), 12); passo += dt * 14;
     } else { const L = LUGAR[ato]; viraPara(L[2] + (ato === 'pensando' ? Math.sin(t * .7) * .7 : ato === 'varanda' ? Math.sin(t * .28) * .45 : 0), 8); pos.y += (piso(L) + (L[3] || 0) - pos.y) * f(8); }
     function viraPara(g, k) { let d = g - pos.giro; d = Math.atan2(Math.sin(d), Math.cos(d)); pos.giro += d * f(k); }
-    const perto = pos.y < 40 && pos.z > 88 && pos.x < 68 && pos.x > 52 && (rota.length || pos.z > 99); abrePorta += ((perto ? 1 : 0) - abrePorta) * f(7); folha.rotation.y = -abrePorta * 1.9; if (Math.abs((perto ? 1 : 0) - abrePorta) > .01 && frente < .95) R.shadowMap.needsUpdate = true;
+    const perto = (pos.y < 40 && pos.z > 88 && pos.x < 68 && pos.x > 52 && (rota.length || pos.z > 99)) || (vis && vis.z > 84 && vis.z < 118); abrePorta += ((perto ? 1 : 0) - abrePorta) * f(7); folha.rotation.y = -abrePorta * 1.9; if (Math.abs((perto ? 1 : 0) - abrePorta) > .01 && frente < .95) R.shadowMap.needsUpdate = true;
 
     // pose
     const at = anda || rota.length ? null : ato, p = t - desde, [be, bd] = B.bracos, S = Math.sin; let pulo = 0, inc = 0, tomba = 0, cab = 0, lado = 0; be.rotation.set(0, 0, -.12); bd.rotation.set(0, 0, .12);
@@ -575,6 +607,7 @@ export async function criaCasa(cb = {}) {
     else if (at === 'lendo' || at === 'folga') { be.rotation.set(-.95, .25, 0); bd.rotation.set(-.95, -.25, 0); cab = .16; lado = S(t * .9) * .16; }
     else if (at === 'testando') { be.rotation.set(-1.45 + S(t * 2.2) * .2, 0, -.15); bd.rotation.set(-1.45 - S(t * 2.2) * .2, 0, .15); lado = .3; if (hz(Math.floor(t * 30), 8) < .16) solta(116 + S(t * 9) * 5, 38, 86 + Math.cos(t * 9) * 5, 0, 7, 0, 1, .9, hz(Math.floor(t * 30)) < .5 ? 0x9fd6ff : 0xc9a9ff); }
     else if (at === 'esperando') { bd.rotation.set(0, 0, 2.35 + S(t * 8) * .3); pulo = Math.abs(S(t * 3)) * .6; lado = S(t * .8) * .12; }
+    else if (at === 'saudando') { bd.rotation.set(0, 0, 2.35 + S(t * 8) * .3); pulo = Math.abs(S(t * 3)) * .5; }
     else if (at === 'pensando') { bd.rotation.set(-1.9, -.5, 0); cab = -.08; tomba = S(t * 1.2) * .03; lado = S(t * .6) * .25; }
     else if (at === 'pronto') { be.rotation.z = -2.4 + S(t * 14) * .25; bd.rotation.z = 2.4 - S(t * 14) * .25; pulo = Math.abs(S(t * 5)) * 5; if (p < 3 && hz(Math.floor(t * 30), 3) < .6) { const n = Math.floor(t * 97); solta(82 + hz(n) * 26 - 13, 56, 64 + hz(n, 2) * 20 - 10, S(n) * 5, 2, Math.cos(n) * 5, 1.7, 1.2, [0xe88fd0, 0xf6e27a, 0x7fd1a0, 0x8fb8ff, 0xd97757][n % 5], 22); } }
     else if (at === 'descansando') { be.rotation.x = bd.rotation.x = -.75; cab = .24 + S(t * 1.3) * .05; lado = .1; }
@@ -599,8 +632,8 @@ export async function criaCasa(cb = {}) {
 
     // câmera
     const largo = cam.aspect > 1.25, n2 = a * (1 - b1), n1 = a * b1, mix = (x, y, z) => x * (1 - a) + y * n1 + z * n2; // de fora, térreo, segundo andar
-    const r = mix(100, 66, 62), rx = mix(largo ? 158 : 122, largo ? 104 : 58, largo ? 92 : 56), tg = Math.tan(cam.fov * PI / 360), D = Math.max(r / tg, rx / (tg * cam.aspect)), el = lim(v3.el + a * .42, .1, 1.35), junto = nivel === nivelMago ? 1 : 0; // dentro da casa, a câmera acompanha o mago
-    olhar.x += ((junto ? pos.x : 82) - olhar.x) * f(1.8); olhar.z += ((junto ? pos.z : 62) - olhar.z) * f(1.8); const seg = a * (largo ? .5 : .92);
+    const r = mix(100, 66, 62), rx = mix(largo ? 158 : 122, largo ? 104 : 58, largo ? 92 : 56), tg = Math.tan(cam.fov * PI / 360), D = Math.max(r / tg, rx / (tg * cam.aspect)), el = lim(v3.el + a * .42, .1, 1.35), segue = nivel === nivelMago ? 1 : 0; // dentro da casa, a câmera acompanha o mago
+    olhar.x += ((segue ? pos.x : 82) - olhar.x) * f(1.8); olhar.z += ((segue ? pos.z : 62) - olhar.z) * f(1.8); const seg = a * (largo ? .5 : .92);
     alvo.set(lerp(80, olhar.x, seg), mix(66, 34, 77), lerp(68, lim(olhar.z, 45, 96), seg));
     cam.position.set(alvo.x + Math.sin(v3.az) * Math.cos(el) * D, alvo.y + Math.sin(el) * D, alvo.z + Math.cos(v3.az) * Math.cos(el) * D); cam.lookAt(alvo); R.render(cena, cam);
     if (!parado || mexe || suja > 0) pede();
@@ -626,11 +659,11 @@ export async function criaCasa(cb = {}) {
       else if (!t || !preparo) { preparo = 0; desde = tempo; vai(lugarDe(k)); } // no meio do preparo, a tarefa nova espera a poção
       pede();
     },
-    oque: () => TRABALHO.includes(atv) && ato === 'pocao' ? OQUE.pocao : atv !== 'descansando' ? null : rota.length ? 'Passeando pela casa' : OQUE[ato],
+    oque: () => TRABALHO.includes(atv) && ato === 'pocao' ? OQUE.pocao : atv !== 'descansando' ? null : junto && vis ? (ato === 'cha' && !rota.length ? 'Tomando chá com ' : 'Recebendo ') + VISITAS[vis.nome] : rota.length ? 'Passeando pela casa' : OQUE[ato],
     ensaia(k) { if (LUGAR[k]) { preparo = 0; vai(k); desde = tempo; pede(); } },
     dentro(b) { dentro = b; pede(); },
     andar() { escolhido = nivel === 1 ? 2 : 1; pede(); return escolhido; },
     rotulo(s) { cv.setAttribute('aria-label', s); },
-    info: () => ({ tri: R.info.render.triangles, chamadas: R.info.render.calls, atv, pos: { ...pos }, ab })
+    info: () => ({ tri: R.info.render.triangles, chamadas: R.info.render.calls, atv, pos: { ...pos }, ab, vis: vis && [vis.nome, Math.round(vis.x), Math.round(vis.z)] })
   };
 }

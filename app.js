@@ -1005,7 +1005,7 @@ function casa3d(){
  if(CASA.m){casaEntra();return}if(CASA.vindo||CASA.nao)return;
  const falha=()=>{CASA.m=null;CASA.nao=true;const c=$('casaC');if(c){c.hidden=false;c.textContent='Este aparelho não consegue mostrar a casa em 3D.'}$('casa')?.classList.remove('on')};
  if(!temWebGL()){falha();return}
- CASA.vindo=true;import('./casa3d.js?v=51').then(m=>m.criaCasa({falhou:falha,nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
+ CASA.vindo=true;import('./casa3d.js?v=52').then(m=>m.criaCasa({falhou:falha,criaturas:criaMod,quem(){const q=CASA_Q.get('visita')||criaQuem;criaQuem=null;return q},visita:CASA_Q.has('visita'),nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
 }
 function casaEntra(){const s=$('casa');if(!s||!CASA.m)return;if(!CASA.m.entra(s))return;$('casaC').hidden=true;CASA.m.dentro(CASA.dentro||!!$('casaPop'));const v=CASA_Q.get('ato');if(v){casaMostra();CASA.m.ensaia(v);return}casaMostra()}
 function casaSai(){if(!$('casaPop'))CASA.m?.sai()}
@@ -1028,7 +1028,7 @@ function est3d(){
  E3.io?.disconnect();E3.io=new IntersectionObserver(es=>{if(!es.some(x=>x.isIntersecting))return;E3.io.disconnect();
   if(!temWebGL()){E3.nao=true;return}
   E3.vindo=true;
-  import('./estante3d.js?v=51').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
+  import('./estante3d.js?v=52').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
    .then(m=>{E3.m=m;const s=$('e3');if(s){entra3d(s);troca3d()}}).catch(()=>{E3.nao=true}).finally(()=>{E3.vindo=false});
  },{rootMargin:'500px 0px'});E3.io.observe(slot);
 }
@@ -1113,7 +1113,7 @@ new MutationObserver(placeSea).observe($('hero'),{attributes:true,attributeFilte
 {const b=$('barco'); // sem 3D no aparelho (ou sem internet na primeira vez), volta a pintura do veleiro
  const pintura=()=>{if(b.classList.contains('pintura'))return;b.classList.add('pintura');b.insertAdjacentHTML('beforeend','<img src="img/navio.webp" alt="Pintura de um veleiro de velas abertas atravessando o mar agitado">');placeSea()};
  const io=new IntersectionObserver(es=>{if(!es.some(e=>e.isIntersecting))return;io.disconnect();if(!temWebGL()){pintura();return}
-  import('./barco3d.js?v=51').then(m=>m.criaBarco(b,{falhou:pintura})).catch(e=>{console.error(e);pintura()})});io.observe(b)}
+  import('./barco3d.js?v=52').then(m=>m.criaBarco(b,{falhou:pintura})).catch(e=>{console.error(e);pintura()})});io.observe(b)}
 
 
 /* ---------- céu da capa: dia (sol) e noite (lua e estrelas), pela hora do aparelho ---------- */
@@ -1123,8 +1123,7 @@ function skyTick(){const H=$('hero');if(!H)return;const n=isNight();H.classList.
 skyTick();setInterval(skyTick,60000);
 
 /* ---------- criaturas que aparecem de vez em quando ---------- */
-const CRIAS=[{img:'gnomo',modo:'baixo',w:[92,120]},{img:'tomate',modo:'lado',w:[100,130]},{img:'goblin',modo:'anda',w:[110,150]},{img:'raposa',modo:'baixo',w:[96,124]},{img:'sapo',modo:'anda',w:[110,140]},{img:'garfo',modo:'lado',w:[104,134]}];
-let criaT=null;
+let criaT=null,PALCO=null,criaQuem=null;const criaMod=()=>import('./criaturas3d.js?v=52');
 /* falas: cada criatura tem o seu jeito; {m} vira uma meta de hoje ainda não marcada */
 const FALAS={
  gnomo:{f:['Psiu! Já tomou água hoje? Nem eu. Vai lá.','Na minha idade, ler 10 páginas por dia é lei.','Larga esse celular e alonga essa coluna, jovem.','Eu tenho 300 anos e ainda faço as minhas metas. E você?'],n:['Acordado a essa hora? Eu tô de olho, hein.'],m:['Resmungo oficial: “{m}” ainda não foi feita hoje.','No meu tempo, “{m}” se fazia antes do almoço!']},
@@ -1141,31 +1140,14 @@ function criaFala(img){
  if(isNight()&&Math.random()<.35)return esc(sorteia(F.n));
  return esc(sorteia(F.f));
 }
-function criaClear(){clearTimeout(criaT);document.querySelectorAll('.cria').forEach(c=>c.remove())}
-function criaSpawn(f){
- if(document.hidden||$('dlg')?.open||$('lb')?.open||document.querySelector('.cria'))return;
- const c=CRIAS.find(x=>x.img===f)||CRIAS[Math.floor(Math.random()*CRIAS.length)],reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const el=document.createElement('div');el.className='cria cria-'+c.modo;el.setAttribute('aria-hidden','true');
- const w=Math.round(c.w[0]+Math.random()*(c.w[1]-c.w[0]))*(innerWidth<600?.8:1);el.style.setProperty('--w',w+'px');
- el.innerHTML=`<img src="img/${c.img}.webp" alt=""><p class="fala">${criaFala(c.img)}</p>`;
- let enter,exit,stay=7000+Math.random()*2500;const fala=el.querySelector('.fala');
- if(c.modo==='baixo'){const x=8+Math.random()*74;el.style.left=x+'%';fala.classList.add(x>50?'ad':'ae');enter=[{transform:'translateY(105%)'},{transform:'translateY(22%)',offset:.7},{transform:'translateY(30%)'}];exit=[{transform:'translateY(30%)'},{transform:'translateY(105%)'}]}
- else if(c.modo==='lado'){const dir=Math.random()<.5?'l':'r';el.classList.add(dir);el.style.top=(28+Math.random()*40)+'%';
-  fala.classList.add(dir==='l'?'ae':'ad');
-  const k=dir==='l'?-1:1,rot=dir==='l'?14:-14;enter=[{transform:`translateX(${k*110}%) rotate(${rot}deg)`},{transform:`translateX(${k*30}%) rotate(${rot}deg)`,offset:.75},{transform:`translateX(${k*38}%) rotate(${rot}deg)`}];exit=[{transform:`translateX(${k*38}%) rotate(${rot}deg)`},{transform:`translateX(${k*110}%) rotate(${rot}deg)`}]}
- else{const ltr=Math.random()<.5;el.classList.add(ltr?'ltr':'rtl');stay=0;fala.style.setProperty('--fd','1.4s');
-  const from=ltr?`calc(-1 * var(--w) - 20px)`:`calc(100vw + 20px)`,to=ltr?`calc(100vw + 20px)`:`calc(-1 * var(--w) - 20px)`;
-  enter=[{left:from},{left:to}]}
- document.body.appendChild(el);
- const bye=()=>{if(!el.isConnected)return;if(!exit||reduce){el.remove();return}el.querySelector('img').getAnimations().forEach(a=>a.cancel());el.animate(exit,{duration:500,easing:'ease-in',fill:'forwards'}).finished.then(()=>el.remove())};
- el.addEventListener('click',()=>{el.classList.add('pulo');setTimeout(bye,350)});
- if(reduce){setTimeout(()=>el.remove(),6000);el.style.transform=enter[enter.length-1].transform||'';if(c.modo==='anda')el.style.left='70%';return}
- if(c.modo==='anda'){el.animate(enter,{duration:9000+Math.random()*2000,easing:'linear',fill:'forwards'}).finished.then(()=>el.remove()).catch(()=>{});return}
- el.animate(enter,{duration:900,easing:'cubic-bezier(.3,.7,.3,1.2)',fill:'forwards'});
- setTimeout(bye,900+stay);
+function criaClear(){clearTimeout(criaT);PALCO?.limpa()}
+async function criaSpawn(f){
+ if(document.hidden||$('dlg')?.open||$('lb')?.open)return;
+ try{if(!PALCO){const m=await criaMod();PALCO=PALCO||m.criaPalco({fala(n){criaQuem=n;return criaFala(n)}})}}catch(e){console.error(e);return}
+ if(view()==='casa'||PALCO.ocupado())return;PALCO.solta(f,f==='dupla'||(!f&&Math.random()<.25));
 }
-/* em ~30% das trocas de página aparece uma criatura, 4 a 12 s depois (uma por página) */
-function criaSchedule(){criaClear();if(CASA.janela)return;const f=new URLSearchParams(location.search).get('cria');if(f||Math.random()<.3)criaT=setTimeout(()=>criaSpawn(f),f?600:4000+Math.random()*8000)}
+/* em ~30% das trocas de página aparece uma criatura (às vezes duas, que se encontram), 4 a 12 s depois. Na Casa, quem aparece são as visitas (casa3d.js) */
+function criaSchedule(){criaClear();if(CASA.janela||view()==='casa')return;const f=new URLSearchParams(location.search).get('cria');if(f||Math.random()<.3)criaT=setTimeout(()=>criaSpawn(f),f?600:4000+Math.random()*8000)}
 addEventListener('hashchange',criaSchedule);
 
 /* ---------- lista "quero ler" e "quero assistir" ---------- */

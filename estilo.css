@@ -822,25 +822,9 @@ dialog.lb::backdrop{background:#000a}
 @media(max-width:760px){.sun,.moon{right:14px;top:14px}}
 
 /* ---------- criaturas ---------- */
-.cria{position:fixed;z-index:15;width:var(--w);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.cria img{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 8px #25344f40);user-select:none;-webkit-user-drag:none}
-.cria-baixo{bottom:0;transform:translateY(105%)}
-.cria-lado{transform:translateX(-110%)}
-.cria-lado.l{left:0;transform-origin:left center}
-.cria-lado.r{right:0;transform:translateX(110%);transform-origin:right center}
-.cria-lado.r img{scale:-1 1}
-.cria-anda{bottom:6px}
-.cria-anda.rtl img{scale:-1 1}
-@media(prefers-reduced-motion:no-preference){
- .cria-anda img{animation:passo .45s ease-in-out infinite alternate}
- @keyframes passo{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-10px) rotate(4deg)}}
- .cria-baixo img,.cria-lado img{animation:balanca 2.4s ease-in-out .9s infinite alternate}
- @keyframes balanca{to{transform:rotate(4deg)}}
- .cria.pulo img{animation:pulo .35s ease-out}
- @keyframes pulo{50%{transform:translateY(-24px) scale(1.06)}}
-}
-@media(max-width:760px){.cria-baixo,.cria-anda{bottom:calc(68px + env(safe-area-inset-bottom,0px))}}
-@media(max-width:760px){.cria-baixo,.cria-anda{z-index:9}}
+.cria-cv{position:fixed;left:0;bottom:0;z-index:15;width:100%;height:260px;pointer-events:none}
+.cria{position:fixed;bottom:0;z-index:16;width:var(--w);translate:-50% 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+@media(max-width:760px){.cria-cv,.cria{bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:9}}
 .hero.night .sea .s1{background:#3f4a5e}.hero.night .sea::before{background:linear-gradient(180deg,#0000,#2a355233 60%,#2f3a52)}
 
 /* ---------- falas das criaturas ---------- */
@@ -853,8 +837,6 @@ dialog.lb::backdrop{background:#000a}
 .fala::after{content:'';position:absolute;top:100%;left:50%;margin-left:-8px;border:8px solid transparent;border-top-color:#25344f}
 .fala.ae{left:30%;translate:0 0;transform-origin:0 100%}.fala.ae::after{left:22px}
 .fala.ad{left:auto;right:30%;translate:0 0;transform-origin:100% 100%}.fala.ad::after{left:auto;right:6px}
-.cria-lado.l .fala{rotate:-14deg;left:50%}.cria-lado.r .fala{rotate:14deg;right:50%}
-.cria-baixo .fala{bottom:calc(100% - 4px)}
 @keyframes fala{to{opacity:1;scale:1}}
 @media(max-width:600px){.fala{max-width:170px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){.fala{animation:none;opacity:1;scale:1}}

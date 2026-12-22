@@ -7,14 +7,15 @@
  * - Banco, login e demais APIs do Supabase: passam direto pela rede.
  * Ao mudar a lista de arquivos, ou ao trocar o ?v= de app.js/estilo.css, troque VERSAO.
  */
-const VERSAO = 'acervo-v51';
+const VERSAO = 'acervo-v52';
 const ARQUIVOS = [
   './',
-  './estilo.css?v=51',
-  './app.js?v=51',
-  './estante3d.js?v=51',
-  './casa3d.js?v=51',
-  './barco3d.js?v=51',
+  './estilo.css?v=52',
+  './app.js?v=52',
+  './estante3d.js?v=52',
+  './casa3d.js?v=52',
+  './barco3d.js?v=52',
+  './criaturas3d.js?v=52',
   './vendor/supabase.js',
   './manifest.json',
   './icons/icon-192.png',
@@ -25,8 +26,7 @@ const ARQUIVOS = [
   './icons/favicon.png',
   './img/navio.webp', './img/gaivota.webp', './img/baleia.webp', './img/farol.webp',
   './img/foto-ipe.webp', './img/livro-tolkien.webp', './img/filme-seven.webp',
-  './img/sol.webp', './img/lua.webp', './img/gnomo.webp', './img/goblin.webp', './img/tomate.webp',
-  './img/raposa.webp', './img/sapo.webp', './img/garfo.webp'
+  './img/sol.webp', './img/lua.webp'
 ];
 const CDN = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 const ESPERA_REDE_MS = 4000;
