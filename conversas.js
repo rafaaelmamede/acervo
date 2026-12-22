@@ -5,6 +5,7 @@
  * pocao (o mago está no caldeirão), trabalho (ele está em outra tarefa), sai (chegou um pedido no meio do chá), tchau.
  * Para criar outra, basta acrescentar uma lista no momento certo.
  */
+import { HISTORIAS } from './historias.js?v=54';
 export const CONVERSAS = {
   /* velho resmungão de 300 anos, que no fundo gosta do mago */
   gnomo: {
@@ -181,12 +182,16 @@ export const CONVERSAS = {
   }
 };
 
-/* sorteia sem repetir as últimas: lembra das que já saíram neste aparelho */
-let vistas = []; try { vistas = JSON.parse(localStorage.getItem('casaPapo')) || []; } catch (_) { }
+/* sorteia sem repetir até acabarem todas (lembra neste aparelho). Na maioria das vezes sai uma história longa; as curtas entram de vez em quando.
+ * História interrompida por um pedido fica guardada, e a criatura continua de onde parou na próxima folga. */
+const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) || p; } catch (_) { return p; } }, grava = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { } };
+let vistas = le('casaPapo', []); const pausa = le('casaPausa', {});
+export function guarda(nome, papo) { const n = Math.max(0, (papo.parou || 0) - 1); if (papo.titulo && papo.length - n > 3) { pausa[nome] = { titulo: papo.titulo, falas: papo.slice(n) }; grava('casaPausa', pausa); } }
 export function sorteiaConversa(nome, momento) {
-  const N = CONVERSAS[nome], h = new Date().getHours(), noite = h >= 18 || h < 6; if (!N) return []; if (momento === 'cha' && noite && Math.random() < .4) momento = 'noite';
-  const L = N[momento] || [], id = i => nome[0] + nome[2] + momento[0] + momento[1] + i, novas = L.map((_, i) => i).filter(i => !vistas.includes(id(i)));
-  if (!novas.length) { vistas = vistas.filter(v => !v.startsWith(nome[0] + nome[2] + momento[0] + momento[1])); novas.push(...L.keys()); }
-  const i = novas[Math.floor(Math.random() * novas.length)]; vistas.push(id(i)); try { localStorage.setItem('casaPapo', JSON.stringify(vistas)); } catch (_) { }
-  return [].concat(L[i]);
+  const h = new Date().getHours(), noite = h >= 18 || h < 6; if (!CONVERSAS[nome]) return [];
+  if (momento === 'cha' && pausa[nome]) { const p = pausa[nome]; delete pausa[nome]; grava('casaPausa', pausa); return Object.assign(['Onde foi que a gente parou? Ah, já sei!', ...p.falas], { titulo: p.titulo }); }
+  if (momento === 'cha' && noite && Math.random() < .3) momento = 'noite';
+  const longa = HISTORIAS[nome]?.[momento], usa = longa && Math.random() < .9, L = usa ? longa : CONVERSAS[nome][momento] || [], p = (usa ? 'h.' : 'c.') + nome + '.' + momento + '.';
+  let novas = L.map((_, i) => i).filter(i => !vistas.includes(p + i)); if (!novas.length) { const ult = vistas.filter(v => v.startsWith(p)).pop(); vistas = vistas.filter(v => !v.startsWith(p)); novas = L.map((_, i) => i).filter(i => L.length < 2 || p + i !== ult); }
+  const i = novas[Math.floor(Math.random() * novas.length)]; vistas.push(p + i); grava('casaPapo', vistas); return Object.assign([].concat(L[i]), { titulo: L[i]?.titulo });
 }
