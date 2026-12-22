@@ -79,16 +79,16 @@ async function refreshSession(session){
 }
 
 /* ---------- views ---------- */
-function view(){const h=location.hash.slice(1);if(h==='financas')return S.owner?'financas':'conta';if(h==='rotina'||ROT.includes(h))return S.owner?(h==='rotina'?S.rot:h):'conta';if(h==='conta'||h==='colecoes')return h;return byV[h]?h:'inicio'}
+function view(){const h=location.hash.slice(1);if(h==='financas')return S.owner?'financas':'conta';if(h==='rotina'||ROT.includes(h))return S.owner?(h==='rotina'?S.rot:h):'conta';if(h==='conta'||h==='colecoes'||h==='casa')return h;return byV[h]?h:'inicio'}
 function nav(){
- const v=view(),items=[['inicio','Início'],...KINDS.map(k=>[k.v,k.name])];if(S.owner)items.push(['rotina','Rotina'],['financas','Finanças']);items.push(['conta',S.user?'Conta':'Entrar']);
+ const v=view(),items=[['inicio','Início'],...KINDS.map(k=>[k.v,k.name]),['casa','Casa']];if(S.owner)items.push(['rotina','Rotina'],['financas','Finanças']);items.push(['conta',S.user?'Conta':'Entrar']);
  $('nav').innerHTML=items.map(([h,t])=>`<a href="#${h}"${h===v||(h==='rotina'&&ROT.includes(v))?' aria-current="page"':''}>${t}</a>`).join('');
  $('newBtn').hidden=!S.owner;if(typeof updBell==='function')queueMicrotask(updBell);
  const tabs=[['inicio','Início','i-home'],['colecoes','Coleções','i-grid']];
  if(S.owner)tabs.push(['+','Publicar','']);
  if(S.owner)tabs.push(['rotina','Rotina','i-cal'],['financas','Finanças','i-coin']);
  tabs.push(['conta',S.user?'Conta':'Entrar','i-user']);
- const on=h=>h===v||(h==='colecoes'&&byV[v])||(h==='rotina'&&ROT.includes(v));
+ const on=h=>h===v||(h==='colecoes'&&(byV[v]||v==='casa'))||(h==='rotina'&&ROT.includes(v));
  $('tabbar').innerHTML=tabs.map(([h,t,i])=>h==='+'?`<button class="fab" data-new="" aria-label="Publicar"><span>+</span></button>`:`<a href="#${h}"${on(h)?' aria-current="page"':''}><svg aria-hidden="true"><use href="#${i}"/></svg><span>${t}</span></a>`).join('');
  $('hero').hidden=v!=='inicio';
  const rg=$('regn');if(rg)rg.textContent=S.posts.length?'Registro nº '+S.posts.length:'';
@@ -123,7 +123,7 @@ function indice(){return`<ol class="ix">${KINDS.map((k,i)=>{
  if(k.k==='foto'){const w=mine.find(p=>imgUrl(p.img));if(w)art=`<img class="ix-bg" src="${imgUrl(w.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`}
  if(k.k==='livro'){const sp=mine.slice(0,8).map(p=>[SPINE[hashN(p.id)%SPINE.length],58+hashN(p.title)%16]);art=`<span class="ix-spines" aria-hidden="true">${(sp.length?sp:SPINE.slice(0,5).map((c,j)=>[c,60+j*3])).map(([c,h])=>`<i style="--c:${c};--h:${h}px"></i>`).join('')}</span>`}
  if(k.k==='filme'){const ps=mine.filter(p=>imgUrl(p.img)).slice(0,3);if(ps.length)art=`<span class="ix-posters" aria-hidden="true">${ps.map(p=>`<img src="${imgUrl(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join('')}</span>`}
- return`<li class="ix-${k.k} rv" style="--i:${i}"><a href="#${k.v}">${art}<span class="ix-n">${String(i+1).padStart(2,'0')} · <b data-count="${n}">${n}</b> ${n===1?'registro':'registros'}</span><span class="ix-t">${k.name}</span>${line?`<span class="ix-l">${line}</span>`:''}<span class="ix-go" aria-hidden="true">→</span></a></li>`}).join('')}</ol>`}
+ return`<li class="ix-${k.k} rv" style="--i:${i}"><a href="#${k.v}">${art}<span class="ix-n">${String(i+1).padStart(2,'0')} · <b data-count="${n}">${n}</b> ${n===1?'registro':'registros'}</span><span class="ix-t">${k.name}</span>${line?`<span class="ix-l">${line}</span>`:''}<span class="ix-go" aria-hidden="true">→</span></a></li>`}).join('')}<li class="ix-casa rv" style="--i:${KINDS.length}"><a href="#casa"><span class="ix-n">${String(KINDS.length+1).padStart(2,'0')} · em 3D</span><span class="ix-t">Casa do Claude</span><span class="ix-go" aria-hidden="true">→</span></a></li></ol>`}
 function logList(list){return`<ol class="log">${list.map((p,i)=>{const img=imgUrl(p.img);
  return`<li class="rv" style="--i:${i}"><button class="log-r" data-goto="${esc(p.kind)}:${esc(p.id)}"><span class="log-d">${p.date?ddmm(p.date):'—'}</span><span class="log-k">${esc(kindLabel(p))}</span><span class="log-t">${img?`<img src="${img}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<span><b>${esc(p.title)}</b>${p.meta?` <i>· ${esc(p.meta)}</i>`:''}</span></span><span class="log-go" aria-hidden="true">→</span></button></li>`}).join('')}</ol>`}
 function hojeBox(){
@@ -202,6 +202,7 @@ function render(){
  nav();const v=view(),el=$('view');
  if(ROT.includes(v)){el.innerHTML=`<section class="band fin rot" style="background:var(--band) var(--grain)"><div class="wrap">${rotView(v)}</div></section>`;return}
  if(v==='financas'){el.innerHTML=`<section class="band fin" style="background:var(--band) var(--grain)"><div class="wrap">${finView()}</div></section>`;return}
+ if(v==='casa'){if(!$('casa'))el.innerHTML=casaView();casa3d();return}
  if(v==='conta'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${accountView()}</div></section>`;return}
  if(v==='colecoes'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${head('Coleções','',`<span class="side">${S.posts.length} ${S.posts.length===1?'registro':'registros'}</span>`)}${indice()}</div></section>`;return}
  if(v==='inicio'){
@@ -952,6 +953,40 @@ setInterval(()=>{if(S.owner)updBell()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.owner)updBell()});
 
 
+/* ---------- Casa do Claude (casa3d.js, com three.js) ----------
+   O computador do dono avisa o que o Claude está fazendo (só o tipo de atividade, nunca o texto do pedido).
+   A atividade fica na tabela claude_status, que só o dono lê: para visitantes o boneco apenas descansa. */
+const CASA_T={recebendo:'Recebendo o seu pedido',pensando:'Pensando',lendo:'Lendo os arquivos',pesquisando:'Pesquisando',escrevendo:'Escrevendo',executando:'Executando comandos',testando:'Testando no navegador',esperando:'Esperando a sua resposta',pronto:'Terminei!',descansando:'Descansando'};
+const CASA={m:null,vindo:false,nao:false,dentro:false,t:0,st:null,ensaio:new URLSearchParams(location.search).get('casa')};
+function casaView(){return`<section class="casa" id="casa"><div class="casa-h"><h2>Casa do Claude</h2><p class="casa-st" id="casaSt" role="status"></p></div><p class="casa-c" id="casaC">${CASA.nao?'Este aparelho não consegue mostrar a casa em 3D.':'Construindo a casa…'}</p><div class="casa-ui"><button class="btn" id="casaB" aria-pressed="${CASA.dentro}">${CASA.dentro?'Ver por fora':'Ver por dentro'}</button></div></section>`}
+function casaAgora(){ // atividade de agora: [qual, desde quando]
+ const e=CASA.ensaio;if(e){const L=Object.keys(CASA_T);return[CASA_T[e]?e:L[Math.floor(Date.now()/7000)%L.length],0]}
+ const s=CASA.st;if(!s)return['descansando',0];
+ const idade=Date.now()-Date.parse(s.updated_at),a=s.activity,ini=Date.parse(s.started_at)||0;
+ if(!CASA_T[a]||a==='descansando'||(a==='pronto'?idade>45e3:a==='esperando'?idade>36e5:idade>12e5))return['descansando',0];
+ return[a==='recebendo'&&idade>6e3?'pensando':a,ini];
+}
+function casaMostra(){
+ const el=$('casaSt');if(!el)return;const [a,ini]=casaAgora(),m=ini?Math.floor((Date.now()-ini)/60000):0;
+ const txt=(CASA.ensaio?'Ensaio: ':'')+CASA_T[a]+(m>0&&a!=='pronto'?`, há ${m} min`:'');
+ if(el.textContent!==txt)el.textContent=txt;el.classList.toggle('viva',a!=='descansando');CASA.m?.estado(a);CASA.m?.rotulo('Casa do Claude em 3D. '+CASA_T[a]+'. Use as setas para girar.');
+}
+async function casaBusca(){
+ if(sb&&S.owner&&!document.hidden&&!CASA.ensaio){const {data,error}=await sb.from('claude_status').select('activity,started_at,updated_at').maybeSingle();if(!error)CASA.st=data}
+ else if(!S.owner)CASA.st=null;
+ casaMostra();
+}
+function casa3d(){
+ casaMostra();casaBusca();if(!CASA.t)CASA.t=setInterval(casaBusca,2500);
+ if(CASA.m){casaEntra();return}if(CASA.vindo||CASA.nao)return;
+ const falha=()=>{CASA.m=null;CASA.nao=true;const c=$('casaC');if(c){c.hidden=false;c.textContent='Este aparelho não consegue mostrar a casa em 3D.'}$('casa')?.classList.remove('on')};
+ if(!temWebGL()){falha();return}
+ CASA.vindo=true;import('./casa3d.js?v=47').then(m=>m.criaCasa({falhou:falha})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
+}
+function casaEntra(){const s=$('casa');if(!s||!CASA.m)return;if(!CASA.m.entra(s))return;$('casaC').hidden=true;CASA.m.dentro(CASA.dentro);casaMostra()}
+function casaSai(){if(CASA.t){clearInterval(CASA.t);CASA.t=0}CASA.m?.sai()}
+document.addEventListener('click',e=>{const b=e.target.closest?.('#casaB');if(!b)return;CASA.dentro=!CASA.dentro;b.textContent=CASA.dentro?'Ver por fora':'Ver por dentro';b.setAttribute('aria-pressed',CASA.dentro);CASA.m?.dentro(CASA.dentro)});
+
 /* ---------- estante em 3D (estante3d.js, com three.js) ----------
    A estante em HTML é feita sempre: ela é a reserva e é o que o teclado e o leitor de tela usam. */
 function naMaoLabel(){return E3.m&&!E3.m.naMao()?'Em destaque':'Na mão'}
@@ -963,7 +998,7 @@ function est3d(){
  E3.io?.disconnect();E3.io=new IntersectionObserver(es=>{if(!es.some(x=>x.isIntersecting))return;E3.io.disconnect();
   if(!temWebGL()){E3.nao=true;return}
   E3.vindo=true;
-  import('./estante3d.js?v=46').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
+  import('./estante3d.js?v=47').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
    .then(m=>{E3.m=m;const s=$('e3');if(s){entra3d(s);troca3d()}}).catch(()=>{E3.nao=true}).finally(()=>{E3.vindo=false});
  },{rootMargin:'500px 0px'});E3.io.observe(slot);
 }
@@ -1220,6 +1255,7 @@ function reveal(){
 }
 function afterRender(){
  if(view()!=='livros')E3.m?.sai();
+ if(view()!=='casa')casaSai();
  pill($('tabbar'),'tab');pill(document.querySelector('#view .fx-tabs'),'rot');
  const key=view()+'|'+(S.loaded?1:0)+'|'+(S.rotLoaded?1:0);if(key!==lastKey){lastKey=key;reveal()}
 }
