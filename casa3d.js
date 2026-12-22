@@ -464,7 +464,7 @@ const LUGAR = { // o 5º número marca o segundo andar
 };
 const FALA = { esperando: '!', descansando: 'z', cama: 'z', pronto: 'v' };
 const OQUE = { descansando: 'Cochilando na poltrona', cama: 'Dormindo no quarto', cha: 'Tomando chá na cozinha', pocao: 'Preparando uma poção', folga: 'Lendo por prazer', varanda: 'Observando da varanda' };
-const PASSEIOS = { descansando: ['varanda', 'cha', 'pocao', 'descansando', 'varanda', 'folga', 'cama'], pensando: ['varanda', 'pensando', 'pocao', 'pensando', 'cha', 'pensando'] }; // só visita outros cômodos quando descansa ou pensa
+const PASSEIOS = { descansando: ['varanda', 'cha', 'pocao', 'descansando', 'varanda', 'folga', 'cama'], pensando: ['varanda', 'pocao', 'pensando', 'pocao', 'cha', 'pocao'] }; // só visita outros cômodos quando descansa ou pensa
 /* cômodos: cada um chega ao vizinho mais perto da sala por uma fila de pontos (x, z, altura) */
 const comodo = (x, y, z) => y > 50 ? (z > 82 ? 'varanda' : 'quarto') : z < 37 && x > 90 && x < 128 && y > 25 ? 'escada' : z > 99 ? 'fora' : x < 41 ? 'lab' : x > 129 ? 'cozinha' : 'sala';
 const SAIDA = { lab: ['sala', [[33, 60, 24], [50, 60, 24]]], cozinha: ['sala', [[137, 70, 24], [121, 70, 24]]], fora: ['sala', [[60, 103, 21], [60, 90, 24]]], quarto: ['sala', [[124, 43, 60], [124, 30, 60], [90, 30, 24], [85, 41, 24]]], varanda: ['quarto', [[70, 89, 60], [70, 73, 60]]] };
@@ -474,6 +474,9 @@ function caminho(de, para) { // cômodos em árvore, com a sala na raiz
   for (const c of B.slice(0, B.indexOf(comum)).reverse()) r.push(...[...SAIDA[c][1]].reverse());
   return r;
 }
+
+const TRABALHO = ['pensando', 'lendo', 'pesquisando', 'escrevendo', 'executando', 'testando'], PREPARO = 22; // todo trabalho começa no laboratório: segundos mexendo a poção antes de ir ao lugar da tarefa
+const lugarDe = k => k === 'pensando' ? 'pocao' : k;
 
 export async function criaCasa(cb = {}) {
   const calmo = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -512,7 +515,7 @@ export async function criaCasa(cb = {}) {
 
   /* ---------- estado ---------- */
   let lento = 34, nitidez = 2, slot = null, W = 0, H = 0, vivo = true, quadro = 0, antes = 0, tempo = 0, naTela = true, dentro = false, ab = 0, atv = 'descansando', ato = 'descansando', giraP = 0, deita = 0, senta = 1, desde = 0, rota = [], passo = 0, ultTela = -1, suja = 3;
-  const v3 = { az: -.5, azA: -.5, el: .36, elA: .36 }, alvo = new THREE.Vector3(), olhar = { x: 75, z: 55 }, pos = { x: LUGAR.descansando[0], z: LUGAR.descansando[1], y: PISO + 7, giro: LUGAR.descansando[2] }; let abrePorta = 0, sobe = 0, nivel = 1, nivelMago = 1, escolhido = 0, mostrado = 0;
+  const v3 = { az: -.5, azA: -.5, el: .36, elA: .36 }, alvo = new THREE.Vector3(), olhar = { x: 75, z: 55 }, pos = { x: LUGAR.descansando[0], z: LUGAR.descansando[1], y: PISO + 7, giro: LUGAR.descansando[2] }; let abrePorta = 0, preparo = 0, jogou = -1, sobe = 0, nivel = 1, nivelMago = 1, escolhido = 0, mostrado = 0;
   const piso = L => L[4] ? ALTO : L[1] > 99 ? 21 : PISO;
   function vai(k, ja) {
     const L = LUGAR[k]; ato = k; rota = [];
@@ -549,7 +552,8 @@ export async function criaCasa(cb = {}) {
     if (mexe || suja > 0) { R.shadowMap.needsUpdate = true; suja--; }
 
     // passear pela casa quando não há tarefa (ou enquanto pensa)
-    if (!rota.length && PASSEIOS[atv] && t - desde > (atv === 'pensando' ? 11 : 34)) { const L = PASSEIOS[atv]; vai(L[giraP++ % L.length]); desde = t; }
+    if (preparo && !rota.length && t - desde > preparo) { preparo = 0; if (atv !== 'pensando') vai(atv); desde = t; }
+    if (!preparo && !rota.length && PASSEIOS[atv] && t - desde > (atv === 'pensando' ? 11 : 34)) { const L = PASSEIOS[atv]; vai(L[giraP++ % L.length]); desde = t; }
     // andar
     let anda = 0; if (rota.length) {
       const [x, z, y] = rota[0], dx = x - pos.x, dz = z - pos.z, d = Math.hypot(dx, dz), v = 58 * dt; if (d <= v) { pos.x = x; pos.z = z; pos.y = y; rota.shift(); if (!rota.length) desde = t; } else { pos.x += dx / d * v; pos.z += dz / d * v; pos.y += (y - pos.y) * v / d; anda = 1; }
@@ -576,7 +580,9 @@ export async function criaCasa(cb = {}) {
     else if (at === 'descansando') { be.rotation.x = bd.rotation.x = -.75; cab = .24 + S(t * 1.3) * .05; lado = .1; }
     else if (at === 'cama') { be.rotation.set(-.55, .6, 0); bd.rotation.set(-.55, -.6, 0); }
     else if (at === 'cha') { const m = (t * .22) % 1, gole = m > .55 && m < .85 ? S((m - .55) / .3 * PI) : 0; bd.rotation.set(-1.05 - gole * .85, -.25 * gole, 0); cab = -gole * .16; if (hz(Math.floor(t * 30), 21) < .1) solta(165, 38, 42, S(t) * 1.5, 5, 0, 1.2, .8, 0xeef0ff); }
-    else if (at === 'pocao') { bd.rotation.set(-1.25 + S(t * 2.6) * .16, Math.cos(t * 2.6) * .3, 0); be.rotation.x = -.5; inc = .08; cab = .1; }
+    else if (at === 'pocao') { bd.rotation.set(-1.25 + S(t * 2.6) * .16, Math.cos(t * 2.6) * .3, 0); be.rotation.x = -.5; inc = .08; cab = .1;
+      const n = Math.floor(p / 3.6), m = p / 3.6 - n; if (m < .3) be.rotation.set(-.5 - S(m / .3 * PI) * 1.9, .3, 0); // de tempo em tempo joga um ingrediente e o caldeirão responde
+      if (m > .18 && jogou !== n) { jogou = n; const c = [0xe05fa8, 0x58c4ff, 0xffd75e, 0x9d7bff, 0xff8a2b][n % 5]; for (let i = 0; i < 16; i++) solta(-2 + (hz(i, n) - .5) * 7, 38, 52 + (hz(i, n, 1) - .5) * 7, (hz(i, n, 2) - .5) * 16, 14 + hz(i, n, 3) * 18, (hz(i, n, 4) - .5) * 16, 1.3, 1.5, i % 4 ? c : 0xc8ff8a, 26); } }
     else if (at === 'varanda') { be.rotation.set(-.95, 0, -.1); bd.rotation.set(-.95, 0, .1); cab = -.1 + S(t * .5) * .05; lado = S(t * .37 + 1) * .55; }
     if (ato === 'recebendo') { be.rotation.set(-1.25, .3, 0); bd.rotation.set(-1.25, -.3, 0); B.cajado.visible = false; pulo = at ? Math.abs(S(t * 7)) * 1.5 : pulo; }
     const sono = at === 'descansando' || at === 'cama', pisca = sono ? .22 : (t % 3.7) < .13 ? .15 : 1; B.olhos.forEach(o => { o.scale.y = pisca; });
@@ -614,9 +620,14 @@ export async function criaCasa(cb = {}) {
   return {
     entra(novo) { if (!vivo) return false; if (slot !== novo) { ro.disconnect(); io.disconnect(); slot = novo; slot.prepend(cv); naTela = true; ro.observe(slot); io.observe(slot); } slot.classList.add('on'); suja = 3; arruma(); return true; },
     sai() { if (!slot) return; ro.disconnect(); io.disconnect(); cancelAnimationFrame(quadro); quadro = 0; slot = null; },
-    estado(k) { if (!LUGAR[k] || k === atv) return; atv = k; desde = tempo; vai(k); pede(); },
-    oque: () => atv !== 'descansando' ? null : rota.length ? 'Passeando pela casa' : OQUE[ato],
-    ensaia(k) { if (LUGAR[k]) { vai(k); desde = tempo; pede(); } },
+    estado(k) {
+      if (!LUGAR[k] || k === atv) return; const t = TRABALHO.includes(k), antes = TRABALHO.includes(atv); atv = k;
+      if (t && !antes && !calmo()) { preparo = PREPARO; jogou = -1; desde = tempo; vai('pocao'); } // começou um trabalho
+      else if (!t || !preparo) { preparo = 0; desde = tempo; vai(lugarDe(k)); } // no meio do preparo, a tarefa nova espera a poção
+      pede();
+    },
+    oque: () => TRABALHO.includes(atv) && ato === 'pocao' ? OQUE.pocao : atv !== 'descansando' ? null : rota.length ? 'Passeando pela casa' : OQUE[ato],
+    ensaia(k) { if (LUGAR[k]) { preparo = 0; vai(k); desde = tempo; pede(); } },
     dentro(b) { dentro = b; pede(); },
     andar() { escolhido = nivel === 1 ? 2 : 1; pede(); return escolhido; },
     rotulo(s) { cv.setAttribute('aria-label', s); },

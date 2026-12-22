@@ -977,8 +977,8 @@ function casaAgora(){ // atividade de agora: [qual, desde quando]
 }
 function casaMostra(){
  const [a,ini]=casaAgora();casaPop(a);
- const el=$('casaSt');if(!el)return;const m=ini?Math.floor((Date.now()-ini)/60000):0;CASA.m?.estado(a);
- const txt=(CASA.ensaio?'Ensaio: ':'')+(CASA.m?.oque()||CASA_T[a])+(m>0&&a!=='pronto'?`, há ${m} min`:'');
+ const el=$('casaSt');if(!el)return;const m=ini?Math.floor((Date.now()-ini)/60000):0;CASA.m?.estado(a);const q=CASA.m?.oque();
+ const txt=(CASA.ensaio?'Ensaio: ':'')+(q?a==='descansando'?q:q+' · '+CASA_T[a]:CASA_T[a])+(m>0&&a!=='pronto'?`, há ${m} min`:'');
  if(el.textContent!==txt)el.textContent=txt;el.classList.toggle('viva',a!=='descansando');CASA.m?.rotulo('Casa do Claude em 3D. '+CASA_T[a]+'. Use as setas para girar.');
  if(CASA.janela&&!CASA.ensaio){ // a janelinha se fecha sozinha um pouco depois de terminar
   if(a!=='pronto'&&a!=='descansando'){CASA.viva=true;CASA.fim=0}else if(CASA.viva){CASA.fim=CASA.fim||Date.now();if(Date.now()-CASA.fim>15e3)window.close()}
@@ -1005,7 +1005,7 @@ function casa3d(){
  if(CASA.m){casaEntra();return}if(CASA.vindo||CASA.nao)return;
  const falha=()=>{CASA.m=null;CASA.nao=true;const c=$('casaC');if(c){c.hidden=false;c.textContent='Este aparelho não consegue mostrar a casa em 3D.'}$('casa')?.classList.remove('on')};
  if(!temWebGL()){falha();return}
- CASA.vindo=true;import('./casa3d.js?v=48').then(m=>m.criaCasa({falhou:falha,nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
+ CASA.vindo=true;import('./casa3d.js?v=49').then(m=>m.criaCasa({falhou:falha,nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
 }
 function casaEntra(){const s=$('casa');if(!s||!CASA.m)return;if(!CASA.m.entra(s))return;$('casaC').hidden=true;CASA.m.dentro(CASA.dentro||!!$('casaPop'));const v=CASA_Q.get('ato');if(v){casaMostra();CASA.m.ensaia(v);return}casaMostra()}
 function casaSai(){if(!$('casaPop'))CASA.m?.sai()}
@@ -1028,7 +1028,7 @@ function est3d(){
  E3.io?.disconnect();E3.io=new IntersectionObserver(es=>{if(!es.some(x=>x.isIntersecting))return;E3.io.disconnect();
   if(!temWebGL()){E3.nao=true;return}
   E3.vindo=true;
-  import('./estante3d.js?v=48').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
+  import('./estante3d.js?v=49').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
    .then(m=>{E3.m=m;const s=$('e3');if(s){entra3d(s);troca3d()}}).catch(()=>{E3.nao=true}).finally(()=>{E3.vindo=false});
  },{rootMargin:'500px 0px'});E3.io.observe(slot);
 }
