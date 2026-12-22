@@ -1105,7 +1105,7 @@ nav.subnav.fx-tabs a[aria-current=page]{background:none!important;color:var(--pa
 @keyframes casa-pulsa{50%{opacity:.25}}
 .casa-c{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:20px;text-align:center;color:var(--areia-300)}
 .casa-c[hidden]{display:none}
-.casa-ui{position:absolute;z-index:1;left:0;right:0;bottom:clamp(18px,3vw,32px);display:flex;justify-content:center;pointer-events:none}
+.casa-ui{position:absolute;z-index:1;left:0;right:0;bottom:clamp(18px,3vw,32px);display:flex;gap:10px;justify-content:center;pointer-events:none}
 .casa-ui .btn{pointer-events:auto;background:#f3e8d2;border-color:#f3e8d2;color:#25344f}
 .casa:not(.on) .casa-ui{visibility:hidden}
 .ix-casa{grid-column:1/-1}
@@ -1114,3 +1114,24 @@ nav.subnav.fx-tabs a[aria-current=page]{background:none!important;color:var(--pa
 @media(max-width:860px){.ix-casa .ix-n{color:var(--cor-acao)}.ix-casa a{background:none!important;color:var(--cor-texto)!important;border:0;border-bottom:1px solid var(--cor-linha)}}
 @media(max-width:760px){.casa{height:calc(100svh - 150px)}}
 @media(prefers-reduced-motion:reduce){.casa-cv,.casa-st.viva::before{animation:none}}
+/* cartão flutuante e janelinha da Casa */
+.casa-pop{position:fixed;z-index:60;right:20px;bottom:20px;width:min(400px,calc(100vw - 24px));height:min(440px,62svh);border-radius:18px;overflow:hidden;box-shadow:0 28px 60px -18px #0b1020e6,0 0 0 1px #d5b89344;animation:casa-pop .45s cubic-bezier(.2,1.2,.36,1)}
+@keyframes casa-pop{from{opacity:0;transform:translateY(24px) scale(.94)}}
+.casa-pop .casa{height:100%}
+.casa-pop .casa-ui{display:none}
+.casa-pop .casa-h{top:14px;left:18px;right:104px}
+.casa-pop h2{font-size:20px}
+.casa-pop .casa-st{margin-top:4px;font-size:13px}
+.casa-pop-b{position:absolute;z-index:2;top:8px;right:8px;display:flex;gap:4px}
+.casa-pop-b>*{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:#10162acc;color:#f3e8d2;font:500 22px/1 Figtree,sans-serif;text-decoration:none;cursor:pointer}
+.casa-pop-b>*:hover{background:#3a3f6b}
+.casa-pop-b>*:focus-visible{outline:2px solid var(--areia-300);outline-offset:-3px}
+@media(max-width:760px){.casa-pop{right:12px;bottom:calc(78px + env(safe-area-inset-bottom,0px));height:min(360px,50svh)}}
+@media(prefers-reduced-motion:reduce){.casa-pop{animation:none}}
+.janela header,.janela footer,.janela .tabbar,.janela .toast{display:none!important}
+.janela body{margin:0;padding:0;overflow:hidden}
+.janela .casa{height:100svh}
+.janela .casa-h h2{font-size:24px}
+.casa-ui .btn[hidden]{display:none}
+.casa-h{text-shadow:0 1px 3px #0b1020,0 0 14px #0b1020cc}
+.janela .casa.on::after,.casa-pop .casa.on::after{content:"";position:absolute;inset:0 0 auto;height:120px;background:linear-gradient(#0d1226e0,#0d122699 55%,#0d122600);pointer-events:none}

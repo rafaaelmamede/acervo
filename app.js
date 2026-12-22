@@ -202,7 +202,7 @@ function render(){
  nav();const v=view(),el=$('view');
  if(ROT.includes(v)){el.innerHTML=`<section class="band fin rot" style="background:var(--band) var(--grain)"><div class="wrap">${rotView(v)}</div></section>`;return}
  if(v==='financas'){el.innerHTML=`<section class="band fin" style="background:var(--band) var(--grain)"><div class="wrap">${finView()}</div></section>`;return}
- if(v==='casa'){if(!$('casa'))el.innerHTML=casaView();casa3d();return}
+ if(v==='casa'){casaPopFecha();if(!$('casa'))el.innerHTML=casaView();casa3d();casaBusca();return}
  if(v==='conta'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${accountView()}</div></section>`;return}
  if(v==='colecoes'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${head('Coleções','',`<span class="side">${S.posts.length} ${S.posts.length===1?'registro':'registros'}</span>`)}${indice()}</div></section>`;return}
  if(v==='inicio'){
@@ -955,10 +955,19 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.owner)u
 
 /* ---------- Casa do Claude (casa3d.js, com three.js) ----------
    O computador do dono avisa o que o Claude está fazendo (só o tipo de atividade, nunca o texto do pedido).
-   A atividade fica na tabela claude_status, que só o dono lê: para visitantes o boneco apenas descansa. */
+   A atividade fica na tabela claude_status, que só o dono lê: para visitantes o mago apenas passeia e descansa.
+   Quando chega um pedido novo, a Casa aparece num cartão flutuante em qualquer página do Acervo.
+   ?janela=1 é a janelinha que o computador abre sozinho a cada pedido; ela lê a atividade com a chave de leitura recebida no endereço. */
 const CASA_T={recebendo:'Recebendo o seu pedido',pensando:'Pensando',lendo:'Lendo os arquivos',pesquisando:'Pesquisando',escrevendo:'Escrevendo',executando:'Executando comandos',testando:'Testando no navegador',esperando:'Esperando a sua resposta',pronto:'Terminei!',descansando:'Descansando'};
-const CASA={m:null,vindo:false,nao:false,dentro:false,t:0,st:null,ensaio:new URLSearchParams(location.search).get('casa')};
-function casaView(){return`<section class="casa" id="casa"><div class="casa-h"><h2>Casa do Claude</h2><p class="casa-st" id="casaSt" role="status"></p></div><p class="casa-c" id="casaC">${CASA.nao?'Este aparelho não consegue mostrar a casa em 3D.':'Construindo a casa…'}</p><div class="casa-ui"><button class="btn" id="casaB" aria-pressed="${CASA.dentro}">${CASA.dentro?'Ver por fora':'Ver por dentro'}</button></div></section>`}
+const CASA_Q=new URLSearchParams(location.search);
+const CASA={m:null,vindo:false,nao:false,dentro:false,st:null,visto:null,viva:false,fim:0,n:0,ensaio:CASA_Q.get('casa'),janela:CASA_Q.has('janela'),chave:null};
+if(CASA.janela){
+ document.documentElement.classList.add('janela');CASA.dentro=true;
+ const k=location.hash.match(/^#casa~([0-9a-f]{64})$/)?.[1];if(k){LS('casaK',k);history.replaceState(null,'',location.pathname+location.search+'#casa')}
+ CASA.chave=k||LS('casaK')||null;
+ try{const w=Math.min(480,screen.availWidth),h=Math.min(600,screen.availHeight);resizeTo(w,h);moveTo(screen.availWidth-w-16,screen.availHeight-h-16)}catch(e){}
+}
+function casaView(){const d=CASA.dentro;return`<section class="casa" id="casa"><div class="casa-h"><h2>Casa do Claude</h2><p class="casa-st" id="casaSt" role="status"></p></div><p class="casa-c" id="casaC">${CASA.nao?'Este aparelho não consegue mostrar a casa em 3D.':'Construindo a casa…'}</p><div class="casa-ui"><button class="btn" id="casaB" aria-pressed="${d}">${d?'Ver por fora':'Ver por dentro'}</button><button class="btn" id="casaA"${d?'':' hidden'}>${CASA.nivel===2?'Ver o térreo':'Ver o 2º andar'}</button></div></section>`}
 function casaAgora(){ // atividade de agora: [qual, desde quando]
  const e=CASA.ensaio;if(e){const L=Object.keys(CASA_T);return[CASA_T[e]?e:L[Math.floor(Date.now()/7000)%L.length],0]}
  const s=CASA.st;if(!s)return['descansando',0];
@@ -967,25 +976,46 @@ function casaAgora(){ // atividade de agora: [qual, desde quando]
  return[a==='recebendo'&&idade>6e3?'pensando':a,ini];
 }
 function casaMostra(){
- const el=$('casaSt');if(!el)return;const [a,ini]=casaAgora(),m=ini?Math.floor((Date.now()-ini)/60000):0;
- const txt=(CASA.ensaio?'Ensaio: ':'')+CASA_T[a]+(m>0&&a!=='pronto'?`, há ${m} min`:'');
- if(el.textContent!==txt)el.textContent=txt;el.classList.toggle('viva',a!=='descansando');CASA.m?.estado(a);CASA.m?.rotulo('Casa do Claude em 3D. '+CASA_T[a]+'. Use as setas para girar.');
+ const [a,ini]=casaAgora();casaPop(a);
+ const el=$('casaSt');if(!el)return;const m=ini?Math.floor((Date.now()-ini)/60000):0;CASA.m?.estado(a);
+ const txt=(CASA.ensaio?'Ensaio: ':'')+(CASA.m?.oque()||CASA_T[a])+(m>0&&a!=='pronto'?`, há ${m} min`:'');
+ if(el.textContent!==txt)el.textContent=txt;el.classList.toggle('viva',a!=='descansando');CASA.m?.rotulo('Casa do Claude em 3D. '+CASA_T[a]+'. Use as setas para girar.');
+ if(CASA.janela&&!CASA.ensaio){ // a janelinha se fecha sozinha um pouco depois de terminar
+  if(a!=='pronto'&&a!=='descansando'){CASA.viva=true;CASA.fim=0}else if(CASA.viva){CASA.fim=CASA.fim||Date.now();if(Date.now()-CASA.fim>15e3)window.close()}
+ }
 }
 async function casaBusca(){
- if(sb&&S.owner&&!document.hidden&&!CASA.ensaio){const {data,error}=await sb.from('claude_status').select('activity,started_at,updated_at').maybeSingle();if(!error)CASA.st=data}
- else if(!S.owner)CASA.st=null;
+ if(sb&&!CASA.ensaio&&(S.owner||CASA.chave)){
+  const {data,error}=CASA.chave?await sb.rpc('claude_ler',{p_chave:CASA.chave}).maybeSingle():await sb.from('claude_status').select('activity,started_at,updated_at').maybeSingle();if(!error)CASA.st=data;
+ }else CASA.st=null;
  casaMostra();
 }
+/* cartão flutuante: abre a cada pedido novo; fechado, só volta no próximo */
+function casaPop(a){
+ if(CASA.janela)return;const aberto=$('casaPop'),ini=CASA.ensaio||CASA.st?.started_at;
+ if(view()==='casa'||a==='descansando'){if(view()==='casa')CASA.visto=ini;casaPopFecha();return}
+ if(aberto||!ini||ini===CASA.visto||document.querySelector('dialog[open]'))return;
+ CASA.visto=ini;const el=document.createElement('aside');el.id='casaPop';el.className='casa-pop';el.setAttribute('aria-label','Casa do Claude');
+ el.innerHTML=casaView()+'<div class="casa-pop-b"><a href="#casa" aria-label="Abrir a Casa do Claude em tela cheia" title="Abrir">↗</a><button type="button" id="casaX" aria-label="Fechar" title="Fechar">×</button></div>';
+ document.body.append(el);casa3d();
+}
+function casaPopFecha(){const p=$('casaPop');if(!p)return;CASA.m?.sai();p.remove()}
 function casa3d(){
- casaMostra();casaBusca();if(!CASA.t)CASA.t=setInterval(casaBusca,2500);
+ casaMostra();
  if(CASA.m){casaEntra();return}if(CASA.vindo||CASA.nao)return;
  const falha=()=>{CASA.m=null;CASA.nao=true;const c=$('casaC');if(c){c.hidden=false;c.textContent='Este aparelho não consegue mostrar a casa em 3D.'}$('casa')?.classList.remove('on')};
  if(!temWebGL()){falha();return}
- CASA.vindo=true;import('./casa3d.js?v=47').then(m=>m.criaCasa({falhou:falha})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
+ CASA.vindo=true;import('./casa3d.js?v=48').then(m=>m.criaCasa({falhou:falha,nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
 }
-function casaEntra(){const s=$('casa');if(!s||!CASA.m)return;if(!CASA.m.entra(s))return;$('casaC').hidden=true;CASA.m.dentro(CASA.dentro);casaMostra()}
-function casaSai(){if(CASA.t){clearInterval(CASA.t);CASA.t=0}CASA.m?.sai()}
-document.addEventListener('click',e=>{const b=e.target.closest?.('#casaB');if(!b)return;CASA.dentro=!CASA.dentro;b.textContent=CASA.dentro?'Ver por fora':'Ver por dentro';b.setAttribute('aria-pressed',CASA.dentro);CASA.m?.dentro(CASA.dentro)});
+function casaEntra(){const s=$('casa');if(!s||!CASA.m)return;if(!CASA.m.entra(s))return;$('casaC').hidden=true;CASA.m.dentro(CASA.dentro||!!$('casaPop'));const v=CASA_Q.get('ato');if(v){casaMostra();CASA.m.ensaia(v);return}casaMostra()}
+function casaSai(){if(!$('casaPop'))CASA.m?.sai()}
+/* confere a atividade: a cada 2,5 s com a Casa na tela; nas outras páginas, a cada 5 s */
+setInterval(()=>{if(document.hidden&&!CASA.janela)return;if($('casa')||(++CASA.n%2===0&&(S.owner||CASA.ensaio)))casaBusca()},2500);
+document.addEventListener('click',e=>{
+ if(e.target.closest?.('#casaX')){casaPopFecha();return}
+ if(e.target.closest?.('#casaA')){CASA.m?.andar();return}
+ const b=e.target.closest?.('#casaB');if(!b)return;CASA.dentro=!CASA.dentro;b.textContent=CASA.dentro?'Ver por fora':'Ver por dentro';b.setAttribute('aria-pressed',CASA.dentro);$('casaA').hidden=!CASA.dentro;CASA.m?.dentro(CASA.dentro)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('casaPop')?.contains(document.activeElement))casaPopFecha()});
 
 /* ---------- estante em 3D (estante3d.js, com three.js) ----------
    A estante em HTML é feita sempre: ela é a reserva e é o que o teclado e o leitor de tela usam. */
@@ -998,7 +1028,7 @@ function est3d(){
  E3.io?.disconnect();E3.io=new IntersectionObserver(es=>{if(!es.some(x=>x.isIntersecting))return;E3.io.disconnect();
   if(!temWebGL()){E3.nao=true;return}
   E3.vindo=true;
-  import('./estante3d.js?v=47').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
+  import('./estante3d.js?v=48').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
    .then(m=>{E3.m=m;const s=$('e3');if(s){entra3d(s);troca3d()}}).catch(()=>{E3.nao=true}).finally(()=>{E3.vindo=false});
  },{rootMargin:'500px 0px'});E3.io.observe(slot);
 }
@@ -1132,7 +1162,7 @@ function criaSpawn(f){
  setTimeout(bye,900+stay);
 }
 /* em ~30% das trocas de página aparece uma criatura, 4 a 12 s depois (uma por página) */
-function criaSchedule(){criaClear();const f=new URLSearchParams(location.search).get('cria');if(f||Math.random()<.3)criaT=setTimeout(()=>criaSpawn(f),f?600:4000+Math.random()*8000)}
+function criaSchedule(){criaClear();if(CASA.janela)return;const f=new URLSearchParams(location.search).get('cria');if(f||Math.random()<.3)criaT=setTimeout(()=>criaSpawn(f),f?600:4000+Math.random()*8000)}
 addEventListener('hashchange',criaSchedule);
 
 /* ---------- lista "quero ler" e "quero assistir" ---------- */
