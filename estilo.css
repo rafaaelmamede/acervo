@@ -1143,3 +1143,10 @@ nav.subnav.fx-tabs a[aria-current=page]{background:none!important;color:var(--pa
 body{min-height:100vh;min-height:100svh}
 body>footer{position:sticky;top:100vh}
 @media(min-width:761px){.casa{height:max(460px,calc(100svh - 52px))}}
+/* conversa entre o mago e a visita */
+.casa-fala{position:absolute;z-index:2;left:0;top:0;width:max-content;max-width:min(250px,calc(100% - 20px));margin:0;padding:9px 13px;border-radius:14px;border:2px solid #25344f;background:#fffaf0;color:#25344f;font:500 14.5px/1.35 Figtree,system-ui,sans-serif;text-align:left;box-shadow:0 6px 16px #0b102066;pointer-events:none;animation:casa-fala .25s ease-out}
+.casa-fala.mago{background:#dfe0fb;border-color:#3a3f8f}
+.casa-fala::after{content:"";position:absolute;top:100%;left:var(--r,50%);margin-left:-8px;margin-top:-1px;border:8px solid transparent;border-top-color:#fffaf0}
+.casa-fala.mago::after{border-top-color:#dfe0fb}
+.casa-pop .casa-fala{font-size:13px;max-width:200px}
+@keyframes casa-fala{from{opacity:0}}

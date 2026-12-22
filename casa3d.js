@@ -521,28 +521,40 @@ export async function criaCasa(cb = {}) {
   let vis = null, junto = false, proxima = cb.visita ? 1.5 : 9 + Math.random() * 10;
   const amor = balao('♥'); amor.scale.setScalar(10); cena.add(amor); const peV = pe.clone(); peV.visible = false; cena.add(peV);
   const livre = () => atv === 'descansando', noLabo = () => ato === 'pocao' && !rota.length;
-  function* roteiro() { // cada passo: ir a um ponto { p } ou ficar { s, modo, giro, amor, ate }
-    const vir = [[58, 140, 21], [61, 126, 21]]; for (const p of vir) yield { p }; yield { s: 3, modo: 'acena', giro: 0, amor: 1 };
-    const j = Math.random(); if (j < .3) { yield { p: [56, 134, 21] }; yield { p: [18, 133, 21] }; yield { s: 7, modo: 'senta', giro: -1.1 }; yield { p: [56, 134, 21] }; } // olha o lago
+  /* balão de conversa: texto de verdade por cima da cena, que segue quem fala */
+  const papo = document.createElement('p'), PV = new THREE.Vector3(); papo.className = 'casa-fala'; papo.hidden = true; papo.setAttribute('aria-hidden', 'true'); let quem = null, pw = 0, ph = 0;
+  function diz(f) { quem = f ? (f[0] === '>' ? 'mago' : 'vis') : null; papo.hidden = true; if (!f) return; papo.textContent = f.replace(/^[>*]/, ''); papo.classList.toggle('mago', quem === 'mago'); papo.style.animation = 'none'; papo.hidden = false; pw = papo.offsetWidth; ph = papo.offsetHeight; papo.style.animation = ''; }
+  function poePapo() { // depois da câmera
+    if (!quem) return; const doMago = quem === 'mago', dentroDeCasa = doMago || vis?.z < 100, ve = (doMago || vis) && (!dentro || nivel === (doMago ? nivelMago : 1) || !dentroDeCasa); papo.style.visibility = ve ? '' : 'hidden'; if (!ve) return;
+    if (doMago) PV.set(pos.x, pos.y + 35, pos.z); else PV.set(vis.x, vis.y + vis.m.ALTURA[vis.nome] * .5 + 3, vis.z); cam.updateMatrixWorld(); PV.project(cam);
+    const x = (PV.x + 1) / 2 * W, y = (1 - PV.y) / 2 * H, X = lim(x, pw / 2 + 10, Math.max(pw / 2 + 10, W - pw / 2 - 10)), Y = lim(y, ph + 14, H - 12); papo.style.transform = `translate(${Math.round(X - pw / 2)}px,${Math.round(Y - ph - 8)}px)`; papo.style.setProperty('--r', Math.round(lim(x - X + pw / 2, 16, pw - 16)) + 'px');
+  }
+  const conv = k => cb.conversa?.(vis.nome, k) || [];
+  function* roteiro() { // cada passo: ir a um ponto { p }, conversar { papo } ou ficar { s }; e mais modo, giro, amor, ate
+    const vir = [[58, 140, 21], [61, 126, 21]]; for (const p of vir) yield { p }; yield { papo: conv('grito'), modo: 'acena', giro: 0 };
+    const j = cb.visita ? 1 : Math.random(); if (j < .3) { yield { p: [56, 134, 21] }; yield { p: [18, 133, 21] }; yield { s: 7, modo: 'senta', giro: -1.1 }; yield { p: [56, 134, 21] }; } // olha o lago
     else if (j < .6) { yield { p: [58, 142, 21] }; yield { p: [108, 141, 21] }; yield { s: 6, giro: 1.2 }; yield { s: 1.6, modo: 'pula', giro: .4 }; yield { p: [58, 142, 21] }; } // ou a horta
     for (const p of [[65, 114, 21], [60, 103, 21], [60, 90, PISO], [62, 80, PISO], [64, 62, PISO]]) yield { p };
     if (livre()) { junto = true; vai('saudando'); yield { s: 18, giro: .8, ate: () => !livre() || (ato === 'saudando' && !rota.length) }; }
-    yield { s: 4, modo: 'acena', giro: livre() ? .7 : .3, amor: 1 };
-    if (livre()) { vai('cha'); for (const p of [[78, 72, PISO], [121, 70, PISO], [137, 70, PISO], [141, 53, PISO], [169, 52, PISO]]) yield { p }; yield { s: 9, giro: -.8 }; yield { s: 1.6, modo: 'pula', giro: -.5 }; yield { s: 7, giro: -.8 }; for (const p of [[141, 53, PISO], [137, 70, PISO], [121, 70, PISO], [78, 72, PISO]]) yield { p }; }
-    else if (noLabo()) { for (const p of [[50, 60, PISO], [33, 60, PISO], [25, 66, PISO]]) yield { p }; yield { s: 10, giro: -1.7 }; yield { s: 1.6, modo: 'pula', giro: -.9 }; yield { s: 5, giro: -1.7 }; for (const p of [[33, 60, PISO], [50, 60, PISO], [62, 64, PISO]]) yield { p }; }
-    else { yield { s: 11, modo: 'senta', giro: .8 }; yield { s: 1.6, modo: 'pula', giro: .8 }; }
-    junto = false; for (const p of [[62, 80, PISO], [60, 90, PISO], [60, 103, 21], [65, 114, 21], [61, 126, 21]]) yield { p }; yield { s: 2.4, modo: 'acena', giro: 0, amor: 1 }; for (const p of [[58, 140, 21], [59, 151, 21]]) yield { p };
+    yield { s: 2, modo: 'acena', giro: livre() ? .7 : .3, amor: 1 }; if (livre()) yield { papo: conv('oi'), giro: .7, ate: () => !livre() };
+    if (livre()) { vai('cha'); for (const p of [[78, 72, PISO], [121, 70, PISO], [137, 70, PISO], [141, 53, PISO], [169, 52, PISO]]) yield { p }; yield { s: 12, giro: -.8, ate: () => !livre() || (ato === 'cha' && !rota.length) }; yield { papo: conv('cha'), giro: -.8, ate: () => !livre() }; if (livre()) yield { s: 3, giro: -.8 }; else yield { papo: conv('sai'), giro: -.6 }; for (const p of [[141, 53, PISO], [137, 70, PISO], [121, 70, PISO], [78, 72, PISO]]) yield { p }; }
+    else if (noLabo()) { for (const p of [[50, 60, PISO], [33, 60, PISO], [25, 66, PISO]]) yield { p }; yield { s: 2, giro: -1.7 }; yield { papo: conv('pocao'), giro: -1.5 }; yield { s: 2, giro: -1.7 }; for (const p of [[33, 60, PISO], [50, 60, PISO], [62, 64, PISO]]) yield { p }; }
+    else { yield { s: 2, modo: 'senta', giro: .8 }; yield { papo: conv('trabalho'), modo: 'senta', giro: .8 }; yield { s: 3, modo: 'senta', giro: .8 }; }
+    junto = false; for (const p of [[62, 80, PISO], [60, 90, PISO], [60, 103, 21], [65, 114, 21], [61, 126, 21]]) yield { p }; yield { papo: conv('tchau'), modo: 'acena', giro: 0 }; for (const p of [[58, 140, 21], [59, 151, 21]]) yield { p };
   }
   async function chama() {
-    proxima = Infinity; try { const m = await cb.criaturas(), q = cb.quem?.(), nome = m.NOMES.includes(q) ? q : m.NOMES[Math.floor(Math.random() * m.NOMES.length)], g = m.monta(nome, mat); g.scale.setScalar(.001); cena.add(g); vis = { nome, g, m, x: 59, y: 21, z: 151, giro: PI, k: 0, r: roteiro(), a: null, t: 0, some: false }; } catch (e) { console.error(e); }
+    proxima = Infinity; try { const m = await cb.criaturas(), q = cb.quem?.(); await cb.prontas?.(); const nome = m.NOMES.includes(q) ? q : m.NOMES[Math.floor(Math.random() * m.NOMES.length)], g = m.monta(nome, mat); g.scale.setScalar(.001); cena.add(g); vis = { nome, g, m, x: 59, y: 21, z: 151, giro: PI, k: 0, r: roteiro(), a: null, t: 0, some: false }; } catch (e) { console.error(e); }
   }
   function visita(dt, t) {
     if (!vis) { if (cb.criaturas && !calmo() && t > proxima) chama(); return; } const v = vis; let andando = 0, alvo = v.giro;
     if (!v.a && !v.some) { const n = v.r.next(); v.t = 0; if (n.done) v.some = true; else v.a = n.value; }
     if (v.a?.p) { const [x, z, y] = v.a.p, dx = x - v.x, dz = z - v.z, d = Math.hypot(dx, dz), q = 40 * dt; andando = 1; if (d > .5) alvo = Math.atan2(dx, dz); if (d <= q) { v.x = x; v.z = z; v.y = y; v.a = null; } else { v.x += dx / d * q; v.z += dz / d * q; v.y += (y - v.y) * q / d; } }
+    else if (v.a?.papo) { // conversa: uma fala por vez, com tempo para ler
+      const a = v.a, f = a.papo; if (v.t <= 0) { a.i = (a.i ?? -1) + 1; if (a.i < f.length) { diz(f[a.i]); v.t = 1.5 + f[a.i].length * .062; } else a.fim = 1; } v.t -= dt; if (a.giro != null) alvo = a.giro; if (a.fim || a.ate?.()) { diz(null); v.a = null; v.t = 0; }
+    }
     else if (v.a) { v.t += dt; if (v.a.giro != null) alvo = v.a.giro; if (v.t > v.a.s || v.a.ate?.()) v.a = null; }
     v.k = lim(v.k + (v.some ? -dt : dt) * 2.2, 0, 1); const s = Math.max(.001, .5 * suave(v.k)); if (v.some && !v.k) { v.m.descarta(v.g); vis = null; amor.visible = peV.visible = false; proxima = t + 45 + Math.random() * 60; return; }
-    let g = alvo - v.giro; g = Math.atan2(Math.sin(g), Math.cos(g)); v.giro += g * (1 - Math.exp(-dt * 9)); v.m.mexe(v.g, t, andando, v.a?.modo);
+    let g = alvo - v.giro; g = Math.atan2(Math.sin(g), Math.cos(g)); v.giro += g * (1 - Math.exp(-dt * 9)); const pf = v.a?.papo?.[v.a.i]; v.m.mexe(v.g, t, andando, pf?.[0] === '*' ? 'pula' : v.a?.modo); if (pf && quem === 'vis') v.g.userData.cabeca.rotation.x += Math.sin(t * 11) * .06;
     const ve = !dentro || nivel === 1 || v.z > 99; v.g.visible = peV.visible = ve; v.g.position.set(v.x, v.y, v.z); v.g.rotation.y = v.giro; v.g.scale.setScalar(s); peV.position.set(v.x, v.y + .14, v.z); peV.scale.setScalar(s * 1.7);
     amor.visible = ve && !!v.a?.amor && (v.z > 99 || ab > .6); if (amor.visible) amor.position.set(v.x, v.y + v.m.ALTURA[v.nome] * .5 + 9 + Math.sin(t * 2.2) * .8, v.z);
   }
@@ -618,10 +630,11 @@ export async function criaCasa(cb = {}) {
       if (m > .18 && jogou !== n) { jogou = n; const c = [0xe05fa8, 0x58c4ff, 0xffd75e, 0x9d7bff, 0xff8a2b][n % 5]; for (let i = 0; i < 16; i++) solta(-2 + (hz(i, n) - .5) * 7, 38, 52 + (hz(i, n, 1) - .5) * 7, (hz(i, n, 2) - .5) * 16, 14 + hz(i, n, 3) * 18, (hz(i, n, 4) - .5) * 16, 1.3, 1.5, i % 4 ? c : 0xc8ff8a, 26); } }
     else if (at === 'varanda') { be.rotation.set(-.95, 0, -.1); bd.rotation.set(-.95, 0, .1); cab = -.1 + S(t * .5) * .05; lado = S(t * .37 + 1) * .55; }
     if (ato === 'recebendo') { be.rotation.set(-1.25, .3, 0); bd.rotation.set(-1.25, -.3, 0); B.cajado.visible = false; pulo = at ? Math.abs(S(t * 7)) * 1.5 : pulo; }
+    if (junto && at === 'cha') { lado = .5; if (vis) cab *= .5; } if (quem === 'mago') cab += S(t * 11) * .06; // vira para a visita e mexe a cabeça ao falar
     const sono = at === 'descansando' || at === 'cama', pisca = sono ? .22 : (t % 3.7) < .13 ? .15 : 1; B.olhos.forEach(o => { o.scale.y = pisca; });
     B.cabeca.rotation.set(cab - .2, lado, 0); B.barba.rotation.x = -inc * .6 + S(t * 1.7) * .015 + (anda ? S(passo * 2) * .03 : 0); B.chapeu.rotation.z = S(t * 1.4) * .02 + (anda ? S(passo) * .05 : 0);
     B.corpo.position.y = 2 + pulo; B.corpo.rotation.set(inc, 0, tomba); B.corpo.scale.y = 1 - senta * .2 + (sono ? S(t * 1.3) * .012 : 0); const chao = pos.y; bon.position.set(pos.x, chao, pos.z); bon.rotation.set(-PI / 2 * deita, pos.giro, 0); pe.position.set(pos.x, chao + .12, pos.z); pe.scale.setScalar(.85 - pulo * .04); const some = dentro && nivel !== nivelMago; bon.visible = !some; pe.visible = !sono && !some; // no andar que não está à vista, ele não aparece
-    const fala = anda ? null : atv === 'pensando' ? '…' : FALA[ato]; for (const k in baloes) { const b = baloes[k]; b.visible = !some && k === fala && (ab > .6 || atv === 'esperando'); if (b.visible) { b.position.set(pos.x + (at === 'cama' ? 22 : k === 'z' ? 7 : 0), chao + (at === 'cama' ? 12 : 34) + pulo * .5 + S(t * 2.2) * .8, pos.z); if (k === 'z') { const z = (t * .45) % 1; b.position.y += z * 9 - 4; b.material.opacity = parado ? 1 : S(z * PI); } } }
+    const fala = anda ? null : atv === 'pensando' ? '…' : FALA[ato]; for (const k in baloes) { const b = baloes[k]; b.visible = !some && !(quem === 'mago') && k === fala && (ab > .6 || atv === 'esperando'); if (b.visible) { b.position.set(pos.x + (at === 'cama' ? 22 : k === 'z' ? 7 : 0), chao + (at === 'cama' ? 12 : 34) + pulo * .5 + S(t * 2.2) * .8, pos.z); if (k === 'z') { const z = (t * .45) % 1; b.position.y += z * 9 - 4; b.material.opacity = parado ? 1 : S(z * PI); } } }
 
     // vida da casa
     chamas.forEach((c, i) => { c.scale.set(1.6, 3 + Math.abs(S(t * (7 + i) + i * 2)) * 5 * (i === 2 ? 1.5 : 1), 1.4); }); fogo.position.set(...(nivel === 2 ? [84, 86, 56] : [54, 33, 37])); fogo.intensity = a * ((nivel === 2 ? 420 : 380) + S(t * 11) * 60 + S(t * 17) * 40); lamp.intensity = 850 + S(t * 6) * 60;
@@ -635,7 +648,7 @@ export async function criaCasa(cb = {}) {
     const r = mix(100, 66, 62), rx = mix(largo ? 158 : 122, largo ? 104 : 58, largo ? 92 : 56), tg = Math.tan(cam.fov * PI / 360), D = Math.max(r / tg, rx / (tg * cam.aspect)), el = lim(v3.el + a * .42, .1, 1.35), segue = nivel === nivelMago ? 1 : 0; // dentro da casa, a câmera acompanha o mago
     olhar.x += ((segue ? pos.x : 82) - olhar.x) * f(1.8); olhar.z += ((segue ? pos.z : 62) - olhar.z) * f(1.8); const seg = a * (largo ? .5 : .92);
     alvo.set(lerp(80, olhar.x, seg), mix(66, 34, 77), lerp(68, lim(olhar.z, 45, 96), seg));
-    cam.position.set(alvo.x + Math.sin(v3.az) * Math.cos(el) * D, alvo.y + Math.sin(el) * D, alvo.z + Math.cos(v3.az) * Math.cos(el) * D); cam.lookAt(alvo); R.render(cena, cam);
+    cam.position.set(alvo.x + Math.sin(v3.az) * Math.cos(el) * D, alvo.y + Math.sin(el) * D, alvo.z + Math.cos(v3.az) * Math.cos(el) * D); cam.lookAt(alvo); R.render(cena, cam); poePapo();
     if (!parado || mexe || suja > 0) pede();
   }
 
@@ -651,7 +664,7 @@ export async function criaCasa(cb = {}) {
   pintaTela(0, false); vai('descansando', true);
 
   return {
-    entra(novo) { if (!vivo) return false; if (slot !== novo) { ro.disconnect(); io.disconnect(); slot = novo; slot.prepend(cv); naTela = true; ro.observe(slot); io.observe(slot); } slot.classList.add('on'); suja = 3; arruma(); return true; },
+    entra(novo) { if (!vivo) return false; if (slot !== novo) { ro.disconnect(); io.disconnect(); slot = novo; slot.prepend(cv, papo); naTela = true; ro.observe(slot); io.observe(slot); } slot.classList.add('on'); suja = 3; arruma(); return true; },
     sai() { if (!slot) return; ro.disconnect(); io.disconnect(); cancelAnimationFrame(quadro); quadro = 0; slot = null; },
     estado(k) {
       if (!LUGAR[k] || k === atv) return; const t = TRABALHO.includes(k), antes = TRABALHO.includes(atv); atv = k;
