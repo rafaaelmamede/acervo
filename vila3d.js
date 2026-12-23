@@ -3,6 +3,8 @@
  * - O terreno fica mais baixo que o da casa, ligado pelos degraus. Cada construção tem uma casca (paredes altas e telhado) que sobe quando o mago entra.
  * - registraVila(m) desenha os moradores; criaVila(K) monta tudo e cuida da rotina deles. Falas e trocas ficam no vila.js.
  */
+import { registraNovos, criaArredores, ROTINA_NOVA, TRILHAS_NOVAS } from './arredores3d.js?v=61';
+
 const CH = 15; // altura em que se pisa
 export const CENTRO = [75, 248];
 export const vilaR = (x, z) => { const a = Math.atan2(z - 265, x - 75); return Math.hypot((x - 75) / 166, (z - 265) / 106) / (1 - .04 + .035 * Math.sin(a * 5 + 2) + .03 * Math.sin(a * 8 + 1)); };
@@ -15,7 +17,7 @@ const CASAS = {
   guilda: { x0: 160, z0: 266, x1: 208, z1: 306, H: 31, porta: [184, 8], tipo: 'reboco', cores: [0x7a55b8, 0x5f4aa6, 0x9a6fc4, 0x46508f], jan: [['f', 168], ['f', 200], ['e', 286], ['d', 286]] },
   estufa: { x0: 2, z0: 316, x1: 42, z1: 344, H: 20, porta: [22, 7], tipo: 'vidro', jan: [] }
 };
-const TRILHAS = [[62, 156, 73, 226, 7], [60, 246, -10, 246, 6], [-10, 236, -10, 246, 8], [90, 246, 161, 246, 6], [161, 236, 161, 246, 6], [60, 262, -20, 316, 5], [-36, 306, -20, 316, 6], [92, 264, 172, 316, 5], [184, 306, 172, 316, 6], [75, 270, 60, 312, 5], [60, 312, 22, 350, 4]];
+const TRILHAS = [[62, 156, 73, 226, 7], [60, 246, -10, 246, 6], [-10, 236, -10, 246, 8], [90, 246, 161, 246, 6], [161, 236, 161, 246, 6], [60, 262, -20, 316, 5], [-36, 306, -20, 316, 6], [92, 264, 172, 316, 5], [184, 306, 172, 316, 6], [75, 270, 60, 312, 5], [60, 312, 22, 350, 4], ...TRILHAS_NOVAS];
 
 export function registraVila(m) {
   const { P, bola, vara, tubo, pupila, tom, pano, luz, hz, S, lerp } = m.FERR, PI2 = Math.PI * 2;
@@ -66,6 +68,7 @@ export function registraVila(m) {
       b.naMao(0, () => { for (let y = -2; y <= 4; y++) { const r = 5 + y * .4; for (let x = -7; x <= 7; x++) for (let z = -7; z <= 7; z++) { const d = Math.hypot(x, z); if (d <= r && (d > r - 1.5 || y === -2)) P(x, y, z, (x + y + z & 1) ? 0xc98a45 : 0x9a6430); } } for (const [x, z, c] of [[-2, 1, 0xe88fd0], [2, -1, 0x5fd0c0], [1, 3, 0xf6e27a]]) vara([x, 2, z], [x, 7, z], 1.8, 1.8, tom(c)); }, .5);
     }
   }, { bigorna: 50, jacira: 48, fuba: 60, lia: 52, nana: 50, odete: 52 });
+  registraNovos(m, { gente, avental });
 }
 
 export async function criaVila(K) {
@@ -93,8 +96,8 @@ export async function criaVila(K) {
   function casca(b, i) { // paredes altas, empenas e telhado
     const { x0, z0, x1, z1, H } = b, c = (z0 + z1) / 2, m = (z1 - z0) / 2, base = CH + H; paredes(b, 8, H);
     if (b.tipo === 'vidro') { for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const y = base + (m - Math.abs(z - c)) * .8, q = (x - x0) % 10 < 1 || Math.abs(z - c) < 1; q ? poe(x, y, z, mad(0xe9e2d0)) : vidro(x, y, z); if ((x === x0 || x === x1)) for (let k = base; k < y; k++) vidro(x, k, z); } return; }
-    for (const x of [x0, x0 + 1, x1 - 1, x1]) for (let z = z0; z <= z1; z++) for (let y = base, t = base + (m - Math.abs(z - c)) * .95 - 2; y <= t; y++) { const r = Math.hypot(z - c, y - base - 7); if (r < 3.4) vidro(x, y, z, true); else poe(x, y, z, r < 5 ? mad(TABUA) : Math.abs(z - c) < 1.5 || y > t - 3 ? mad(VIGA, 1) : b.tipo === 'pedra' ? PED2 : b.tipo === 'tora' ? TORA : reboco); }
-    telhado({ ao: 0, c, meia: m, beiral: 6, a0: x0 - 5, a1: x1 + 5, base, incl: .95, curva: 3, dt: 40 + i * 17, tel: 6, grossa: 2, cores: b.cores });
+    for (const x of [x0, x0 + 1, x1 - 1, x1]) for (let z = z0; z <= z1; z++) for (let y = base, t = base + (m - Math.abs(z - c)) * (b.incl || .95) - 2; y <= t; y++) { const r = Math.hypot(z - c, y - base - 7); if (r < 3.4) vidro(x, y, z, true); else poe(x, y, z, r < 5 ? mad(TABUA) : Math.abs(z - c) < 1.5 || y > t - 3 ? mad(VIGA, 1) : b.tipo === 'pedra' ? PED2 : b.tipo === 'tora' ? TORA : reboco); }
+    telhado({ ao: 0, c, meia: m, beiral: 6, a0: x0 - 5, a1: x1 + 5, base, incl: b.incl || .95, curva: b.curva || 3, dt: 40 + i * 17, tel: 6, grossa: 2, cores: b.cores });
   }
   const chamine = (x, z, y0, y1) => { caixa(x - 3, y0, z - 3, x + 3, y1, z + 3, PED2); caixa(x - 4, y1, z - 4, x + 4, y1 + 1, z + 4, PEDRA); caixa(x - 1, y1 + 2, z - 1, x + 1, y1 + 2, z + 1, 0x2a2430); };
 
@@ -155,45 +158,48 @@ export async function criaVila(K) {
 
     // cercas, barris, caixotes, árvores e flores
     cerca(96, 316, 116, 316); cerca(132, 316, 152, 316); cerca(-6, 312, -6, 330); barril(22, 240); barril(127, 240); caixote(24, 246); caixote(125, 224); caixote(126, 225, 5, CH + 8); barril(214, 296); caixote(-68, 300, 6);
-    arvore(-72, 222, 19, 11, 0xd9792b, 0xf0b13a, 1.4); arvore(212, 244, 20, 12, 0xb8433a, 0xe58a3a, 2.6); arvore(40, 206, 15, 8, 0x5f8f3f, 0xa8b84a, 3.4); arvore(118, 196, 16, 8, 0xd9792b, 0xf4c84f, 5); arvore(164, 334, 16, 9, 0x5f8f3f, 0xc9b545, .6);
-    for (const [x, z, h, s] of [[-78, 262, 38, 1], [-74, 282, 30, 2], [-66, 316, 40, 3], [-52, 330, 32, 4], [-36, 340, 26, 5], [-80, 242, 26, 6], [-28, 184, 28, 7]]) if (vilaR(x, z) < .97) pinho(x, z, h, s);
+    arvore(-72, 222, 19, 11, 0xd9792b, 0xf0b13a, 1.4); arvore(196, 344, 16, 9, 0xb8433a, 0xe58a3a, 2.6); arvore(40, 206, 15, 8, 0x5f8f3f, 0xa8b84a, 3.4); arvore(118, 196, 16, 8, 0xd9792b, 0xf4c84f, 5); arvore(164, 334, 16, 9, 0x5f8f3f, 0xc9b545, .6);
+    for (const [x, z, h, s] of [[-72, 290, 34, 2], [-66, 316, 40, 3], [-52, 330, 32, 4], [-36, 340, 26, 5], [-80, 242, 26, 6], [-28, 184, 28, 7]]) if (vilaR(x, z) < .97) pinho(x, z, h, s);
     for (const [x, z, n, r, s] of [[50, 222, 30, 9, 1], [104, 222, 30, 9, 2], [48, 286, 36, 10, 3], [100, 290, 34, 9, 4], [66, 336, 40, 12, 5], [206, 318, 20, 7, 6], [150, 256, 24, 8, 7], [14, 262, 24, 8, 8], [88, 196, 24, 8, 9]]) flores(x, z, n, r, s);
     for (let i = 0; i < 18; i++) { const x = Math.round(-70 + hz(i, 71) * 290), z = Math.round(180 + hz(i, 72) * 170); if (vilaR(x, z) < .88 && chaoR(x, z) > 1 && !naCasa(x, z, 8) && !naTrilha(x, z) && !noTrigo(x, z, 5)) bola(x, 14, z, 1.6 + hz(i, 73) * 2, PEDRA, .7); }
   }
   const POSTES = [[44, 236], [106, 236], [48, 270], [98, 274], [10, 256], [140, 256], [-6, 284], [152, 290]];
 
   /* ---------- montagem, uma peça por vez para não travar a tela ---------- */
-  const monta = f => { K.zera(false, OX, OZ); f(); const g = K.peca(K.malhas()); g.position.set(K.DX - OX, 0, K.DZ - OZ); return g; };
+  const monta = (f, ox = OX, oz = OZ) => { K.zera(false, ox, oz); f(); const g = K.peca(K.malhas()); g.position.set(K.DX - ox, 0, K.DZ - oz); return g; };
   monta(chao); K.anota(); await K.respira();
   const cascas = []; let i = 0; for (const k in CASAS) { const b = CASAS[k]; cascas.push({ b, k: 0, g: monta(() => { casca(b, i++); if (k === 'ferraria') chamine(-24, 205, CH + 26, CH + 58); if (k === 'taberna') chamine(180, 203, CH + 28, CH + 62); if (k === 'cabana') chamine(-26, 274, CH + 24, CH + 50); if (k === 'guilda') { caixa(184, CH + 50, 286, 184, CH + 74, 286, mad(VIGA, 1)); for (let x = 1; x <= 14; x++) for (let y = 0; y < 9 - x * .3; y++) poe(184 + x, CH + 73 - y - Math.round(S(x * .5)), 286, x % 5 < 3 ? 0x7a55b8 : 0xf4c84f); } }) }); await K.respira(); }
   const festaG = monta(() => { const C = [0xe0563a, 0xf6d35a, 0x5fd0c0, 0xe88fd0, 0x8fb8ff], laço = (a, b) => { const n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1])); for (let q = 0; q <= n; q++) { const k = q / n, x = lerp(a[0], b[0], k), z = lerp(a[1], b[1], k), y = CH + 25 - S(k * PI) * 5; poe(x, y, z, 0x3a2418); const c = Math.floor(q / 5); if (q % 5 && q % 5 < 4 && c % 2 === 0) for (let h = 1; h <= (q % 5 === 2 ? 5 : 3); h++) poe(x, y - h, z, C[c / 2 % 5]); if (q % 10 === 7) caixa(x, y - 2, z, x + 1, y - 1, z, 0xffe08a, true); } }; const P = POSTES; laço(P[0], P[1]); laço(P[1], P[3]); laço(P[3], P[2]); laço(P[2], P[0]); laço(P[0], P[3]); laço(P[1], P[2]); }); festaG.visible = false;
+  const ARR = await criaArredores(K, { PED2, paredes, casca, chamine, barril, caixote, mesa, cerca, arvore, pinho, flores, poste, monta, lerp, lim }); cascas.push(...ARR.cascas);
   K.pronto();
 
   /* ---------- moradores: cada um tem os seus lugares [x, z, giro, o que faz] ---------- */
   const ROTINA = {
     bigorna: [[-6, 222, PI, 'bate'], [-20, 217, PI, 'bate'], [30, 254, .9, null], [-10, 246, .3, null]], jacira: [[-2, 330, PI, 'bate'], [-34, 296, .2, null], [-14, 288, .8, 'bate'], [48, 252, 1.2, null]],
     fuba: [[178, 212, PI, 'mexe'], [153, 210, 0, null], [161, 246, 0, null], [96, 240, -.9, null]], lia: [[184, 296, PI, null], [172, 312, -.4, null], [146, 270, -.8, null], [98, 254, -1, null]],
-    nana: [[20, 329, 0, 'mexe'], [36, 329, PI, 'mexe'], [60, 330, .2, null], [52, 294, .6, 'mexe']], odete: [[110, 278, 0, null], [92, 262, -.7, null], [120, 279, .3, null], [82, 270, .2, null]]
+    nana: [[20, 329, 0, 'mexe'], [36, 329, PI, 'mexe'], [60, 330, .2, null], [52, 294, .6, 'mexe']], odete: [[110, 278, 0, null], [92, 262, -.7, null], [120, 279, .3, null], [82, 270, .2, null]], ...ROTINA_NOVA
   };
-  const { monta: boneco, mexe, ALTURA } = K.cria, gente = Object.keys(ROTINA).map((nome, n) => { const g = boneco(nome, K.mat); g.scale.setScalar(.5); K.cena.add(g); const [x, z, giro] = ROTINA[nome][0], pe = K.sombraPe(); return { nome, g, pe, x, y: CH, z, giro, i: 0, ate: 25 + n * 9, rota: [], p: [x, CH + 30, z], saudou: -99, perto: false, fase: n * 1.7 }; });
+  const { monta: boneco, mexe, ALTURA } = K.cria, gente = Object.keys(ROTINA).map((nome, n) => { const g = boneco(nome, K.mat); g.scale.setScalar(.5); K.cena.add(g); const [x, z, giro] = ROTINA[nome][0], pe = K.sombraPe(); return { nome, g, pe, x, y: K.altura(x, z), z, giro, i: 0, ate: 25 + (n % 6) * 9, rota: [], p: [x, CH + 30, z], saudou: -99, perto: false, fase: n * 1.7 }; });
   let com = null, quemFala = null, relogio = 0; const pega = n => gente.find(q => q.nome === n);
 
   return {
     gente, CASAS, onde: n => pega(n).p, com(n) { com = n; quemFala = null; }, fala(q) { quemFala = q; }, get mago() { return quemFala === 'mago'; }, espera(n) { const q = pega(n); q.rota = []; q.ate = relogio + 25; },
     festa(b) { if (festaG.visible !== b) { festaG.visible = b; K.sombra(); } },
+    enfeita: ARR.enfeita,
     anda(dt, t, { guiado, perto }) {
+      ARR.anda(dt, t);
       relogio = t; const M = K.pos, f = k => K.calmo() ? 1 : 1 - Math.exp(-dt * k); let mexeu = false;
-      for (const c of cascas) { const { b } = c, em = P => P.z > 166 && P.x > b.x0 - 1 && P.x < b.x1 + 1 && P.z > b.z0 - 1 && P.z < b.z1 + 3, d = em(M) || (com && em(pega(com))) ? 1 : 0; if (c.k !== d) { c.k = K.calmo() ? d : lim(c.k + Math.sign(d - c.k) * dt * 1.6, 0, 1); c.g.position.y = c.k * c.k * 90; c.g.visible = c.k < 1; mexeu = true; } }
+      for (const c of cascas) { const { b } = c, em = P => P.x > b.x0 - 1 && P.x < b.x1 + 1 && P.z > b.z0 - 1 && P.z < b.z1 + 3, d = em(M) || (com && em(pega(com))) ? 1 : 0; if (c.k !== d) { c.k = K.calmo() ? d : lim(c.k + Math.sign(d - c.k) * dt * 1.6, 0, 1); c.g.position.y = c.k * c.k * 90; c.g.visible = c.k < 1; mexeu = true; } }
       if (mexeu) K.sombra();
       for (const q of gente) {
-        const S0 = ROTINA[q.nome][q.i], dx = M.x - q.x, dz = M.z - q.z, d = Math.hypot(dx, dz), junto = com === q.nome || (guiado && d < 32 && M.z > 160); let anda = 0, alvo = S0[2], modo = S0[3];
+        const S0 = ROTINA[q.nome][q.i], dx = M.x - q.x, dz = M.z - q.z, d = Math.hypot(dx, dz), junto = com === q.nome || (guiado && d < 32 && Math.abs(M.y - q.y) < 14); let anda = 0, alvo = S0[2], modo = S0[3];
         if (junto) { alvo = Math.atan2(dx, dz); modo = quemFala === q.nome ? 'fala' : null; if (!q.perto && t - q.saudou > 45 && !com) { q.saudou = t; perto?.(q); modo = 'acena'; } }
         else if (q.rota.length) { const [x, z] = q.rota[0], ax = x - q.x, az = z - q.z, m = Math.hypot(ax, az), v = 30 * dt; anda = 1; if (m > .3) alvo = Math.atan2(ax, az); if (m <= v) { q.x = x; q.z = z; q.rota.shift(); if (!q.rota.length) q.ate = t + 28 + hz(q.i, t | 0) * 30; } else { q.x += ax / m * v; q.z += az / m * v; } }
         else if (t > q.ate && !K.calmo()) { q.i = (q.i + 1) % ROTINA[q.nome].length; const [x, z] = ROTINA[q.nome][q.i], r = K.rota(q.x, q.z, x, z); q.rota = r || []; q.ate = t + 40; }
         q.perto = junto; let g = alvo - q.giro; g = Math.atan2(S(g), Math.cos(g)); q.giro += g * f(8); const acena = junto && t - q.saudou < 2.4 && !com;
         mexe(q.g, t + q.fase, anda, acena ? 'acena' : null); const U = q.g.userData, w = t * 5 + q.fase; if (!anda && modo === 'bate') { const k = (w * .22) % 1; U.bracos[1].rotation.x = k < .6 ? -1 - k * 2.4 : -2.4 + Math.min(1, (k - .6) / .12) * 1.7; if (k > .66 && q.bateu !== Math.floor(w * .22)) { q.bateu = Math.floor(w * .22); if (q.nome === 'bigorna') for (let i = 0; i < 5; i++) K.solta(q.x + S(q.giro) * 7, CH + 13, q.z + Math.cos(q.giro) * 7, (hz(i, q.bateu) - .5) * 24, 10 + hz(i, q.bateu, 1) * 14, (hz(i, q.bateu, 2) - .5) * 24, .5, .9, i % 2 ? 0xffd75e : 0xff8a2b, 60); } } else if (!anda && modo === 'mexe') U.bracos[1].rotation.set(-1.15 + S(w) * .2, 0, S(w * .8) * .35);
         if (modo === 'fala') { U.cabeca.rotation.x += S(t * 11) * .07; U.bracos[0].rotation.x -= .5 + S(t * 3) * .3; }
-        q.g.position.set(q.x, CH, q.z); q.g.rotation.y = q.giro; q.p[0] = q.x; q.p[1] = CH + (ALTURA[q.nome] || 50) * .5 + 6; q.p[2] = q.z; q.pe.position.set(q.x, CH + .12, q.z);
+        if (q.rota.length || !q.pronto) { q.pronto = 1; q.y += (K.altura(q.x, q.z) - q.y) * (dt ? f(16) : 1); } q.g.position.set(q.x, q.y, q.z); q.g.rotation.y = q.giro; q.p[0] = q.x; q.p[1] = q.y + (ALTURA[q.nome] || 50) * .5 + 6; q.p[2] = q.z; q.pe.position.set(q.x, q.y + .12, q.z);
       }
       if (!K.calmo()) { const n = Math.floor(t * 30); for (const [x, y, z, s] of [[-24, CH + 60, 205, 1], [180, CH + 64, 203, 2], [-26, CH + 52, 274, 3]]) if (hz(n, s, 77) < .09) K.solta(x + S(n) * 1.5, y, z, 2 + hz(n, s) * 2, 6, hz(n, s, 3) * 2 - 1, 2.6, 2, 0x9a9ec4); if (hz(n, 78) < .3) { const a = hz(n, 79) * 6.3; K.solta(CENTRO[0] + Math.cos(a) * 2, CH + 17, CENTRO[1] + S(a) * 2, Math.cos(a) * 9, 5, S(a) * 9, .75, .9, 0xbfe8ff, 30); } if (hz(n, 80) < .06) K.solta(lerp(-40, 190, hz(n, 81)), CH + 5 + hz(n, 82) * 14, lerp(230, 340, hz(n, 83)), S(n) * 3, 2, Math.cos(n) * 3, 3, .9, 0xffd75e); }
     }

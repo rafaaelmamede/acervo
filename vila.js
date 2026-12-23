@@ -8,9 +8,11 @@ export const ITENS_VILA = { // nome, lugar, ponto na vila, desenho, cores
   lenha: ['Lenha', 'vila', [-3, 34, 304], 'tora', '#a8703f', '#e0b478'], minerio: ['Minério azul', 'vila', [-62, 32, 250], 'gema', '#5f8fd8', '#bcd8ff'], trigo: ['Trigo', 'vila', [124, 30, 326], 'palha', '#f4d069', '#c99a3f'],
   amora: ['Amoras', 'vila', [128, 28, 290], 'fruta', '#7a2a6a', '#4f8a3f'], mel: ['Mel', 'vila', [58, 38, 342], 'frasco', '#f0a92f', '#fff2b0'], pescado: ['Peixe fresco', 'pesca', [1, 26, 120], 'peixe', '#9fc4d8', '#5f86a0'],
   ferramenta: ['Ferramenta', 'troca', [0, 0, 0], 'martelo', '#9aa4b6', '#a3683a'], tabua: ['Tábua', 'troca', [0, 0, 0], 'tabua', '#c98a4f', '#8a5a34'], torta: ['Torta', 'troca', [0, 0, 0], 'torta', '#d99a4a', '#8f2f5a'],
-  buque: ['Buquê', 'troca', [0, 0, 0], 'flor', '#e88fd0', '#4f9a3f'], tecido: ['Tecido', 'troca', [0, 0, 0], 'pano', '#7a4aa8', '#f6d35a']
+  buque: ['Buquê', 'troca', [0, 0, 0], 'flor', '#e88fd0', '#4f9a3f'], tecido: ['Tecido', 'troca', [0, 0, 0], 'pano', '#7a4aa8', '#f6d35a'],
+  moido: ['Farinha do moinho', 'vila', [286, 72, 146], 'saco', '#e9dcc0', '#b98a4a'], ovo: ['Ovos', 'vila', [355, 34, 306], 'ovo', '#fff3dc', '#d9b98a'], leite: ['Leite', 'vila', [278, 40, 304], 'frasco', '#fbf8f0', '#e9f0f8'], alga: ['Algas', 'vila', [-118, 26, 324], 'alga', '#3f8a5a', '#7ac08a'], nuvem: ['Flor-de-nuvem', 'vila', [-130, 60, 188], 'flor', '#f4ecfb', '#8fd8c0'],
+  broa: ['Broa', 'troca', [0, 0, 0], 'pao', '#d99a4a', '#f4d8a0'], coalho: ['Queijo da serra', 'troca', [0, 0, 0], 'queijo', '#f4c84f', '#d99a2f'], quadro: ['Quadro', 'troca', [0, 0, 0], 'quadro', '#b5703f', '#7fc0e0']
 };
-export const COLHE = { lenha: ['bate', 'Rache a lenha'], minerio: ['bate', 'Quebre o minério'], trigo: ['puxa', 'Puxe o trigo'], amora: ['puxa', 'Puxe as amoras'], mel: ['segura', 'Segure: recolher o mel'] }, VOLTA = 5; // minutos até nascer de novo
+export const COLHE = { lenha: ['bate', 'Rache a lenha'], minerio: ['bate', 'Quebre o minério'], trigo: ['puxa', 'Puxe o trigo'], amora: ['puxa', 'Puxe as amoras'], mel: ['segura', 'Segure: recolher o mel'], moido: ['segura', 'Segure: encher de farinha'], ovo: ['puxa', 'Puxe: pegar os ovos'], leite: ['segura', 'Segure: ordenhar a Mimosa'], alga: ['puxa', 'Puxe as algas'], nuvem: ['puxa', 'Puxe a flor-de-nuvem'] }, VOLTA = 5; // minutos até nascer de novo
 export const DO_DIA = [[{ mel: 2 }, { orvalho: 1 }], [{ torta: 1 }, { sol: 1 }], [{ pescado: 2 }, { perola: 1 }], [{ lenha: 3 }, { trovao: 1 }], [{ minerio: 2 }, { raio: 1 }], [{ amora: 2 }, { chuva: 1 }], [{ tabua: 2 }, { dragao: 1 }]]; // oferta da Odete, uma por dia
 
 export const MORADORES = {
@@ -90,6 +92,84 @@ export const MORADORES = {
         [['E o primeiro conselho?', '"Nade em frente, mas olhe para os lados."', '>Isso vale três guarda-chuvas.', 'Foi o que eu pensei. Agora estou devendo a ele.'], ['Me vende um também?', 'Para você tenho um que abre sozinho quando alguém vai chorar.', '>E funciona?', 'Está abrindo, olha. Mas acho que é de rir.']]],
       ['Todo mundo pergunta o preço. Ninguém pergunta a história.', '>Então me conta a daquela xícara.', 'Era de um capitão. Ele bebia o café e lia o fundo para achar o rumo.', '>E achava?', 'Achava sempre a mesma ilha. Um dia trocou de xícara e foi parar em casa.', '>E por que vendeu esta?', 'Porque já tinha chegado.',
         [['Quanto custa a história?', 'Já está paga. Você ficou até o fim.', '>Então volto amanhã.', 'Traz biscoito. A de amanhã é comprida.'], ['A Capitã Maré conhece essa xícara?', 'Era do avô dela. Ela vem olhar todo mês e nunca pede.', '>Dá de presente, Odete.', 'Já embrulhei. Estou só esperando ela perguntar o preço.']]]
+    ]
+  },
+  ze: {
+    nome: 'Zé do Vento', quem: 'Moleiro', cor: '#f0e6d2', pele: '#f0c6a4', ola: ['Sobe, sobe! Cuidado com a pá, que ela não olha.', 'Atchim! Desculpa. É a farinha.', 'Hoje o vento acordou de bom humor.'],
+    trocas: [[{ trigo: 2 }, { moido: 2 }], [{ moido: 2, ovo: 1 }, { broa: 2 }], [{ broa: 1, coalho: 1 }, { raio: 1 }]],
+    dom: ['adubo', 'Adubo do moinho', 'O seu canteiro rende o dobro na colheita', { broa: 2, moido: 3 }],
+    papos: [
+      ['O vento do norte está me devendo três dias.', '>Devendo como?', 'Combinamos: ele sopra de segunda a sábado. Faltou quarta, quinta e sexta.', '>E o que ele alegou?', 'Que passou numa aldeia com pipas e perdeu a noção do tempo.', '>Eu também perderia.', 'Eu sei. Por isso só descontei dois.',
+        [['Como se cobra uma dívida do vento?', 'Deixo a janela fechada. Ele não aguenta não saber o que tem dentro.', '>E funciona?', 'Ontem me trouxe uma brisa extra e um chapéu que não é meu.'], ['Posso conversar com ele por você?', 'Pode. Mas fala de perfil, senão ele leva a sua barba.', '>Já levou uma vez.', 'Então é por isso que vocês se conhecem!']]],
+      ['>Zé, por que o moinho fica tão alto?', 'Meu bisavô construiu lá embaixo. O morro é que foi crescendo.', '>Morro não cresce.', 'Este cresce. Um dedo por ano, quando ninguém está olhando.', '>E vocês nunca desceram?', 'Para quê? Cada ano a vista fica melhor e as visitas, mais sinceras.',
+        [['Mais sinceras por quê?', 'Depois de tanta escada, ninguém tem fôlego para mentir.', '>Uf... é verdade.', 'Viu? Senta um pouco.'], ['Então daqui a cem anos ele encosta na lua.', 'É o plano da família. Já guardei farinha para o bolo.', '>Lua gosta de bolo?', 'Você já viu ela minguar? É fome.']]],
+      ['Escuta. Ouviu esse rangido?', '>Ouvi. Precisa de óleo.', 'Óleo nada, é a pá do sul cantando. As outras três só acompanham.', '>E que música é essa?', 'A que minha mãe assobiava. O moinho aprendeu antes de mim.', '>Vocês cantam juntos?', 'Todo fim de tarde. Eu esqueço a letra, ele esquece o tom.',
+        [['Posso cantar também?', 'Deve! Está faltando uma voz grave desde que o bode se mudou.', '>Eu substituo um bode?', 'Com essa barba? Ninguém vai notar.'], ['Um dia ele vai parar de cantar?', 'Só se faltar trigo. Ou se alguém passar óleo.', '>Vou esconder o meu.', 'Obrigado. O Bigorna vive oferecendo.']]]
+    ]
+  },
+  filo: {
+    nome: 'Dona Filó', quem: 'Fazendeira', cor: '#c9382f', pele: '#c98a62', ola: ['Limpa o pé! Aqui é terra limpa, mas é terra.', 'Chegou na hora do milho. Das galinhas, não o seu.', 'Bom dia! Já é de tarde? Bom dia mesmo assim.'],
+    trocas: [[{ moido: 1 }, { ovo: 3 }], [{ broa: 1 }, { leite: 2 }], [{ ovo: 2, leite: 1, moido: 1 }, { torta: 1 }]],
+    dom: ['pinto', 'Pintinho', 'Um pintinho que segue o mago por toda parte', { ovo: 3, torta: 1 }],
+    papos: [
+      ['As galinhas fizeram uma reunião hoje cedo.', '>Sobre o quê?', 'Não me deixaram entrar. Mas saiu fumaça.', '>Fumaça branca ou preta?', 'Branca. Acho que elegeram a Genoveva.', '>Ela é boa líder?', 'É a única que sabe contar até quatro. Isso, em galinha, é um império.',
+        [['O que muda com a Genoveva?', 'Ovo só depois das nove. E ninguém mais corre atrás do galo.', '>Vocês têm galo?', 'Tínhamos. Ele corria de volta.'], ['Leve os meus parabéns a ela.', 'Leva você. Faz reverência, mas não muito baixa.', '>Por quê?', 'Ela bica chapéu. O da vizinha tinha uma cereja e não tem mais.']]],
+      ['Esse celeiro vermelho eu pintei sozinha.', '>Ficou lindo. Por que vermelho?', 'Porque sobrou tinta de uma briga.', '>Vocês brigaram com tinta?', 'Eu e a minha irmã. Ela queria azul. Fizemos uma guerra de pincel e choveu no meio.', '>E quem ganhou?', 'A vaca. Ficou roxa duas semanas. Nunca foi tão elogiada.',
+        [['E a sua irmã?', 'Tem um celeiro azul do outro lado da serra. A gente se escreve pela cor do telhado.', '>Como assim?', 'Se ela pinta de amarelo, eu faço bolo. Quer dizer que está vindo.'], ['Eu pintaria de roxo.', 'Então a vaca votaria em você.', '>É uma honra.', 'É mesmo. Ela não vota em qualquer um.']]],
+      ['Vou te contar o segredo de uma boa horta.', '>Estou ouvindo.', 'Elogio. De manhã eu digo para cada abóbora que ela está enorme.', '>E elas crescem?', 'Crescem de vaidade. Uma já pediu espelho.', '>Você deu?', 'Dei. Agora ela não cabe na porteira e só quer sair de perfil.',
+        [['E se você contasse a verdade?', 'Para abóbora, não. Verdade a gente conta para pepino, que é fresco e aguenta.', '>Anotado.', 'E para nabo não conta nada. Nabo espalha.'], ['Eu elogio o meu caldeirão.', 'E ele rende mais?', '>Transborda.', 'É o que eu digo. Todo mundo é um pouco abóbora.']]]
+    ]
+  },
+  tonico: {
+    nome: 'Tonico', quem: 'Vaqueiro', cor: '#4f8f5a', pele: '#d9a274', ola: ['Opa, seu mago! Fala baixo que a Mimosa cochilou.', 'Eita! Pensei que era a ovelha voltando.', 'Viu um laço por aí? Estou amarrado nele.'],
+    trocas: [[{ trigo: 2 }, { leite: 2 }], [{ leite: 2 }, { coalho: 1 }], [{ torta: 1 }, { coalho: 2 }]],
+    dom: ['ferradura', 'Ferraduras de vento', 'O mago atravessa a vila num galope', { coalho: 2, ferramenta: 1 }],
+    papos: [
+      ['Seu mago, o senhor sabe contar ovelha?', '>Sei. Uma, duas...', 'Pois é. Eu sempre durmo na três.', '>É para isso que serve.', 'Mas eu sou o vigia! Ontem acordei com a ovelha me contando.', '>Até quanto ela chegou?', 'Até um. E ficou orgulhosa.',
+        [['Experimente contar de trás para a frente.', 'Tentei. Comecei no zero e fiquei sem ovelha nenhuma.', '>Que susto.', 'Procurei até de noite. Estavam todas atrás de mim.'], ['Quer uma poção para ficar acordado?', 'Tem sabor de quê?', '>De manhã de segunda-feira.', 'Prefiro a ovelha.']]],
+      ['Quando eu crescer, vou ser herói igual ao Bravo.', '>E quem cuida da Mimosa?', 'Vai comigo! Vaca de batalha.', '>Ela concordou?', 'Eu perguntei e ela mastigou. Duas vezes. É sim.', '>E o que uma vaca de batalha faz?', 'Fica parada no meio do caminho. Nenhum dragão passa.',
+        [['É uma ótima estratégia.', 'Já testei com o carteiro. As cartas estão aqui desde junho.', '>Tonico!', 'Eu entrego hoje. Assim que ela levantar.'], ['Heróis também tiram leite.', 'Sério? Isso ninguém canta nas histórias.', '>Porque eles bebem antes do final.', 'Então eu já estou na metade do caminho.']]],
+      ['Eu inventei um queijo novo.', '>Que gosto ele tem?', 'De saudade.', '>Como se faz um queijo de saudade?', 'Esqueci um na prateleira e viajei uma semana. Quando voltei, ele estava assim.', '>Assim como?', 'Meio duro por fora. Mas quando a gente chega perto, amolece.',
+        [['Posso provar um pedaço?', 'Pode. Mas pensa em alguém enquanto mastiga.', '>Hum. Lembrei da minha avó.', 'Funciona com todo mundo. O Rato chorou e pediu mais.'], ['Você sentiu saudade dele também?', 'Do queijo? Senti. E da Mimosa, e da cama, e do barulho da porteira.', '>Então não viaje tanto.', 'Eu vou. Mas agora sei o que levar no bolso.']]]
+    ]
+  },
+  bento: {
+    nome: 'Seu Bento', quem: 'Peixeiro', cor: '#f0b82f', pele: '#b97a55', ola: ['Olha o peixe! Fresco, brilhante e meio convencido.', 'Pisa no meio da tábua. A da ponta é brincalhona.', 'Maré boa, mago bom. Encosta aí.'],
+    trocas: [[{ alga: 2 }, { pescado: 1 }], [{ broa: 1 }, { pescado: 3 }], [{ pescado: 1, coalho: 1 }, { perola: 1 }]],
+    dom: ['rede', 'Rede de duas bocas', 'Cada peixe fresco pescado vale por dois', { tecido: 1, pescado: 3 }],
+    papos: [
+      ['Está vendo aquele peixe pendurado ali?', '>O turquesa? É enorme.', 'É de cobre. O de verdade era maior.', '>Quanto maior?', 'Olha... quando eu puxei a linha, foi o lago que veio.', '>E você soltou?', 'Soltei. O pessoal da outra margem estava reclamando.',
+        [['Ninguém acredita nessa história, não é?', 'Ninguém. Só o peixe, que conta igualzinho do lado dele.', '>E o que ele diz?', 'Que pescou um velho de chapéu amarelo e devolveu porque era pequeno.'], ['Eu acredito em você.', 'Acredita? Então fico sem graça de aumentar.', '>Pode aumentar um pouco.', 'Ele tinha bigode. Pronto, falei.']]],
+      ['>Bento, por que a casa fica em cima da água?', 'Porque eu ronco.', '>E o que tem a ver?', 'Em terra, ninguém dormia. Aqui, os peixes acham que é trovão e vêm ver a chuva.', '>Então você pesca dormindo?', 'Os melhores! Acordo e a rede já está cheia de curiosos.',
+        [['E eles não ficam bravos?', 'Ficam. Por isso eu solto os que fazem cara de quem ia perguntar alguma coisa.', '>E são muitos?', 'Quase todos. Sou um peixeiro muito pobre e muito querido.'], ['O meu caldeirão também ronca.', 'Traz ele aqui uma noite. A gente faz um dueto.', '>E se vier peixe demais?', 'Aí cozinha. Ele já está aqui mesmo.']]],
+      ['Achei uma garrafa com um bilhete dentro.', '>O que dizia?', '"Socorro, estou preso numa ilha." Fui lá correndo.', '>E quem era?', 'Um caranguejo. Preso, nada! Queria companhia para jogar dama.', '>E você jogou?', 'Três dias. Ele anda de lado, mas a dama dele vem de frente.',
+        [['Quem ganhou?', 'Ele. Agora toda quinta eu levo a revanche e um pão.', '>E ele divide o pão?', 'Corta certinho no meio. Com aquelas mãos, também, pudera.'], ['Que letra bonita para um caranguejo.', 'Foi a gaivota que escreveu. Ele ditou.', '>E ela não quis jogar?', 'Gaivota rouba. No jogo e no lanche.']]]
+    ]
+  },
+  iris: {
+    nome: 'Íris', quem: 'Guardiã do jardim', cor: '#b795e0', pele: '#c08a68', ola: ['Você subiu! As nuvens fizeram cócegas?', 'Shh. Uma borboleta está decidindo onde pousar.', 'Fica à vontade. A ilha aguenta. Eu acho.'],
+    trocas: [[{ nuvem: 2 }, { buque: 1 }], [{ nuvem: 1, leite: 1 }, { orvalho: 1 }], [{ quadro: 1 }, { cometa: 1 }]],
+    dom: ['lume', 'Noite das lanternas', 'Lanternas de papel flutuam no céu da vila', { nuvem: 3, mel: 1, tecido: 1 }],
+    papos: [
+      ['>Íris, o que segura esta ilha no ar?', 'Ninguém contou para ela que é pesada.', '>Só isso?', 'Só. Por isso, por favor, fala baixo. Um engenheiro veio aqui e ela desceu dois palmos.', '>E como você consertou?', 'Li poesia até ela esquecer os números.',
+        [['Que poesia você leu?', 'Uma sobre uma pedra que sonhava ser pipa. Ela pediu bis.', '>E a pedra conseguiu?', 'Olha para baixo, mago. O que você acha?'], ['Prometo não falar de peso.', 'Obrigada. Pode falar de chapéu, de chuva, de sopa...', '>De sopa grossa?', 'Rala. Só por garantia.']]],
+      ['A água desta cascata nunca acaba. Quer saber por quê?', '>É mágica?', 'É teimosa. Cai, vira neblina, sobe de fininho e se joga outra vez.', '>Ela gosta de cair?', 'Adora! Diz que o meio é a melhor parte.', '>O meio da queda?', 'Quando já não dá para voltar e ainda não chegou. Ela chama isso de férias.',
+        [['Eu costumo sentir medo nessa parte.', 'Ela também sente. Só que grita, e a gente acha que é barulho de água.', '>Então é por isso que é tão alto.', 'Grita com ela um dia. Alivia.'], ['A Helena dança desse jeito.', 'A bailarina? Ela ensaiou aqui. A cascata copiou um giro dela.', '>Qual deles?', 'Aquele ali, no finzinho, que levanta espuma.']]],
+      ['Hoje nasceu uma flor que ninguém conhece.', '>Como ela é?', 'Tímida. Abre quando eu viro de costas.', '>Então como você sabe a cor?', 'Pelo cheiro. Tem cheiro de lilás com vontade de ser amarelo.', '>E que nome você deu?', 'Nenhum ainda. Estou esperando ela se apresentar.',
+        [['Vamos virar de costas juntos.', 'Um, dois... sentiu? Ela abriu.', '>Senti. É bem amarela.', 'Que coragem! Vou contar para as outras.'], ['Quem sabe ela tenha medo do nome.', 'Você acha? Nome fica para sempre, não é?', '>Diga que ela pode trocar.', 'Ela ouviu. Olha, mexeu uma folhinha.']]]
+    ]
+  },
+  aurelio: {
+    nome: 'Mestre Aurélio', quem: 'Pintor', cor: '#6f9fd0', pele: '#6d4329', ola: ['Não se mexa! Não, pode se mexer. Já passou.', 'Esse chapéu é azul ou é saudade do azul?', 'Cuidado, tinta fresca. Em tudo.'],
+    trocas: [[{ nuvem: 1, ovo: 1 }, { quadro: 1 }], [{ alga: 1, amora: 1 }, { quadro: 1 }], [{ tecido: 1 }, { quadro: 2 }]],
+    dom: ['retrato', 'O seu retrato', 'Um retrato do mago exposto na praça', { quadro: 2, tabua: 1 }],
+    papos: [
+      ['Estou pintando o mesmo lago há onze anos.', '>E ainda não acabou?', 'Toda vez que eu acerto a água, ela muda.', '>Pinte mais rápido.', 'Tentei. O lago achou graça e acelerou.', '>Então pinte de memória.', 'Aí quem muda sou eu.',
+        [['Talvez o quadro seja sobre você.', 'Você acha? Eu apareço pouco. Ali, no reflexo, meio torto.', '>É onde está mais parecido.', 'Droga. Agora vou ter que assinar.'], ['E se você deixar inacabado?', 'Minha mãe dizia que o inacabado é só um convite.', '>Para quem?', 'Para voltar amanhã. Eu sempre aceito.']]],
+      ['Preciso de um azul que não existe.', '>Como você sabe que precisa, se não existe?', 'Porque sobrou um buraco no quadro exatamente do tamanho dele.', '>Já tentou misturar?', 'Céu com amora. Alga com madrugada. Saiu verde, mas um verde muito educado.', '>E onde você viu esse azul?', 'Num sonho. Era a cor da voz de alguém me chamando para jantar.',
+        [['Eu tenho uma poção dessa cor.', 'Não brinca. Ela mancha?', '>Só a memória.', 'Perfeito. Traz um pingo, e traz fome também.'], ['Deixe o buraco no quadro.', 'Vazio?', '>Cada um põe o azul que lembrar.', 'Mago... você nunca pense em largar o chapéu e virar pintor. Eu perderia o emprego.']]],
+      ['Pintei o retrato do Bigorna. Ele detestou.', '>Não ficou parecido?', 'Ficou parecido demais. Eu pintei ele sorrindo.', '>Ele não sorri.', 'Sorri, sim! Para o martelo, quando acha que está sozinho.', '>E onde está o quadro?', 'Ele levou embora, resmungando. Pendurou ao lado da cama.',
+        [['Então ele gostou.', 'Foi a melhor crítica que eu já recebi: três resmungos e um prego.', '>O prego foi ele que fez?', 'Com a Dona Cotinha. Isso é amor, em língua de ferreiro.'], ['Como você me pintaria?', 'De costas, saindo, com a porta aberta e a luz acesa.', '>Por que saindo?', 'Porque todo mundo gosta de quem deixa a luz acesa para voltar.']]]
     ]
   }
 };

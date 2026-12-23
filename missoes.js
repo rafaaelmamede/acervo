@@ -10,8 +10,8 @@
  * Todo ingrediente usado precisa estar em ITENS e em `leva` (com a quantidade).
  */
 
-import { som, liga as ligaSom, laço } from './sons.js?v=60';
-import { MORADORES, ITENS_VILA, COLHE, VOLTA, DO_DIA } from './vila.js?v=60';
+import { som, liga as ligaSom, laço } from './sons.js?v=61';
+import { MORADORES, ITENS_VILA, COLHE, VOLTA, DO_DIA } from './vila.js?v=61';
 
 /* ---------- lugares e ingredientes (p: ponto na casa, em cubinhos; nv: andar) ---------- */
 const LUGARES = { sala: 'Sala', cozinha: 'Cozinha', lab: 'Laboratório', quarto: 'Quarto', horta: 'Horta', lago: 'Lago', quintal: 'Quintal' };
@@ -93,6 +93,7 @@ const DESENHOS = {
   pao: '........|..aaaa..|.abaabaa|aabaabaa|aaaaaaaa|aaaaaaaa|kaaaaaak|.kkkkkk.', lua: '...aaa..|..aa....|.aa...b.|.aa.....|.aa.....|.aaa..a.|..aaaaa.|...aaa..',
   pocao: '..kkkk..|...bb...|...bb...|..baab..|.baaaab.|baaaabab|baaaaaab|.bbbbbb.', peixe: '........|...aa..a|.aaaaaba|abaaaabb|aaaaaaba|.aaaa..a|...b....|........', semente: '........|...bb...|..abba..|.aabaaa.|.aaaaaa.|..aaaa..|...aa...|........',
   cesto: '..bbbb..|.b....b.|b......b|aaaaaaaa|abababab|.bababa.|.ababab.|..aaaa..', bota: '..aaa...|..aaa...|..bbb...|..aaa...|..aaaa..|..aaaaaa|..aaaaaa|..bbbbbb', tora: '........|.aaaaa..|aakaabb.|akaaabkb|aaaaabbb|.aakabb.|........|........', martelo: '.aaaaaa.|.aaaaaaa|.aaaaaa.|...bb...|...bb...|...bb...|...bb...|...bb...', tabua: '......aa|.....aba|....abaa|...aaba.|..abaa..|.aabk...|abak....|aak.....', torta: '........|..b..b..|...bb...|.aababa.|aabaabaa|kkkkkkkk|.aaaaaa.|..kkkk..', pano: '.aaaaaa.|bbbbbbbb|aaaaaaaa|aababbaa|aaaaaaaa|bbbbbbbb|.aaaaaka|..aaaak.',
+  saco: '..bbbb..|...bb...|..aaaa..|.aaaaaa.|aaabbaaa|aaabbaaa|aaaaaaaa|.aaaaaa.', ovo: '........|...aa...|..aaaa..|..aaaab.|.aaaaab.|.aaaaab.|..aaab..|........', alga: '.a....b.|.aa...b.|..a..bb.|.aa..b..|.a...bb.|.aa.a.b.|..aaabb.|..aaab..', quadro: 'aaaaaaaa|abbbbbba|abbabbba|abaaabba|aaaaaaaa|aaaaaaaa|aaaaaaaa|.a....a.',
   gente: '..aaaa..|.aaaaaa.|.abbbba.|.bkbbkb.|.bbbbbb.|..bbbb..|.aaaaaa.|aaaaaaaa', casa: '...aa...|..aaaa..|.aaaaaa.|aaaaaaaa|.bbbbbb.|.bkbbkb.|.bbkkbb.|.bbkkbb.', concha: '........|..aaaa..|.akakaa.|akaakaka|akabbaka|.aabbaa.|..aaaa..|........'
 };
 const cache = {};
@@ -247,7 +248,7 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
     }
     if (tela === 'passeio') L.forEach(q => { q.passeio = true; }); lugares = Object.fromEntries(L.map(q => [q.k, q.p]));
     raiz.querySelector('.jg-ctl').hidden = !anda; if (!anda) { paraTudo(); perto(null); } if (!(jogando() && folga && a.fase === 'coleta')) x?.some(), levou = ladrao = null;
-    const pescando = (tela === 'pesca' || tela === 'vizinho') && folga, mexendo = tela === 'livre' && folga; c.marcas(L); c.guia(anda ? L : pescando ? [] : null); c.mexendo(mexendo); c.conversa(tela === 'vizinho' && folga ? viz.q : null); c.botas(!!S.vila.dom.botas); c.vila?.festa(!!S.vila.dom.festa); vizFala();
+    const pescando = (tela === 'pesca' || tela === 'vizinho') && folga, mexendo = tela === 'livre' && folga; c.marcas(L); c.guia(anda ? L : pescando ? [] : null); c.mexendo(mexendo); c.conversa(tela === 'vizinho' && folga ? viz.q : null); c.botas(S.vila.dom.botas, S.vila.dom.ferradura); c.vila?.enfeita(S.vila.dom); c.vila?.festa(!!S.vila.dom.festa); vizFala();
     if (!anda && !pescando) c.foco((tela === 'fim' || (mexendo && livre.f === 'fim' && livre.r)) && !calmo() ? 'sala' : (on && a.fase === 'preparo') || mexendo ? 'caldeirao' : null);
     if (on && a.fase === 'preparo') c.caldo(mistura(a, M(a.id))); if (mexendo) c.caldo(corAgora());
     if (x) { x.presentes(ganhos()); mostraHorta(true); x.chuva(chove()); x.vara(tela === 'pesca' && folga && pesca.f !== 'fim' ? pesca.f : null); x.turma((a?.id === 'final' && folga) || (tela === 'fim' && S.fim?.id === 'final') || oferta?.id === 'final'); }
@@ -338,7 +339,7 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
   const novaPesca = () => ({ f: 'lanca', forca: 0 });
   function lancou() { if (!passo('lanca')) return; if (pesca.forca < 20) { pesca.forca = 0; avisa('Segure um pouco mais e solte.'); return; } som('joga'); pesca = { f: 'espera', forca: pesca.forca, ate: performance.now() + (2200 + Math.random() * 4500) * (chove() ? .6 : 1) * (S.vila.dom.anzol ? .5 : 1) }; diz(''); desenha(); }
   function pescou() { const L = Object.entries(PEIXES).filter(([, p]) => !p[2] || (p[2] === 'noite' ? noite() : chove())), peso = ([k, p]) => p[1] * (['concha', 'carpa'].includes(k) ? .6 + pesca.forca / 80 : 1); let x = Math.random() * L.reduce((s, q) => s + peso(q), 0), r = L[0]; for (const q of L) if ((x -= peso(q)) <= 0) { r = q; break; }
-    const [k, p] = r, nova = !S.peixes[k], ganha = p[3] && Math.random() < p[4] ? p[3] : null; S.peixes[k] = (S.peixes[k] || 0) + 1; if (ganha) poeCesto(ganha); if (FRESCO.includes(k)) poeCesto('pescado'); salva(); som('certo'); pesca = { f: 'fim', k, nova, ganha, b: k === 'bilhete' ? BILHETES[Math.floor(Math.random() * BILHETES.length)] : '' }; diz(''); desenha(); }
+    const [k, p] = r, nova = !S.peixes[k], ganha = p[3] && Math.random() < p[4] ? p[3] : null; S.peixes[k] = (S.peixes[k] || 0) + 1; if (ganha) poeCesto(ganha); if (FRESCO.includes(k)) poeCesto('pescado', S.vila.dom.rede ? 2 : 1); salva(); som('certo'); pesca = { f: 'fim', k, nova, ganha, b: k === 'bilhete' ? BILHETES[Math.floor(Math.random() * BILHETES.length)] : '' }; diz(''); desenha(); }
   /* ---------- vila: amizade, conversa e troca ---------- */
   const hoje = () => new Date().toLocaleDateString('sv'), amigo = q => S.vila.amigo[q] || 0, trocasDe = q => MORADORES[q].trocas.map(t => t === 'dia' ? DO_DIA[Math.floor((Date.now() / 6e4 - new Date().getTimezoneOffset()) / 1440) % DO_DIA.length] : t);
   const paga = d => Object.entries(d).every(([k, n]) => (S.cesto[k] || 0) >= n), coracoes = n => `<span class="jg-c" role="img" aria-label="Amizade: ${n} de 5">${'♥'.repeat(n)}<i>${'♥'.repeat(5 - n)}</i></span>`;
@@ -409,7 +410,7 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
       const q = pesca, volta = '<button type="button" class="jg-l" data-j="passeia">Voltar ao passeio</button>'; if (q.f === 'fim') { const p = PEIXES[q.k]; return cab(p[0], q.nova ? 'Novo no álbum!' : `${S.peixes[q.k]} no total`) + `<p class="jg-pocao g">${icone('p_' + q.k, 72)}</p>${q.b ? `<p class="jg-fala">${q.b}</p>` : ''}${q.ganha || FRESCO.includes(q.k) ? `<p class="jg-ganho"><b>No cesto:</b> ${[FRESCO.includes(q.k) && 'pescado', q.ganha].filter(Boolean).map(k => nomeDe(k).toLowerCase()).join(' e ')}</p>` : ''}<div class="jg-b"><button type="button" class="btn" data-j="pesca">Pescar de novo</button>${volta}</div>`; }
       return cab('Pesca', chove() ? 'Chovendo: eles mordem mais' : noite() ? 'Noite no lago' : 'Dia no lago') + (q.f === 'lanca' ? `<div class="jg-forca"><b></b></div><button type="button" class="jg-pilao" data-g="lanca"><span>Segure e solte para lançar</span></button>` : q.f === 'puxa' ? `<div class="jg-roda" data-g="manivela" role="button" tabindex="0" aria-label="Manivela: gire com as setas"><i></i></div>${barra(prog, q.voltas)}` : `<button type="button" class="jg-pilao${q.f === 'fisga' ? ' ja' : ''}" data-j="fisga"><span>${q.f === 'fisga' ? 'Mordeu! Toque agora' : 'Espere a boia afundar'}</span></button>`) + `<div class="jg-b">${volta}</div>`;
     },
-    vila() { return cab('Vila', `${Object.keys(MORADORES).reduce((s, k) => s + amigo(k), 0)} de 30 ♥`) + `<div class="jg-b" style="margin-top:0"><button type="button" class="btn" data-j="desce">Passear pela vila</button></div><ul class="jg-v">${Object.entries(MORADORES).map(([k, m]) => `<li><button type="button" data-j="visita:${k}">${icone('v_' + k, 40)}<span>${m.nome}<small>${m.quem}</small></span>${coracoes(amigo(k))}</button></li>`).join('')}</ul>`; },
+    vila() { return cab('Vila', `${Object.keys(MORADORES).reduce((s, k) => s + amigo(k), 0)} de ${Object.keys(MORADORES).length * 5} ♥`) + `<div class="jg-b" style="margin-top:0"><button type="button" class="btn" data-j="desce">Passear pela vila</button></div><ul class="jg-v">${Object.entries(MORADORES).map(([k, m]) => `<li><button type="button" data-j="visita:${k}">${icone('v_' + k, 40)}<span>${m.nome}<small>${m.quem}</small></span>${coracoes(amigo(k))}</button></li>`).join('')}</ul>`; },
     vizinho() {
       const m = MORADORES[viz.q], cor = coracoes(amigo(viz.q)), c0 = cab(m.nome, m.quem + ' · ' + cor), sai = '<button type="button" class="jg-l" data-j="passeia">Despedir-se</button>', l = viz.L?.[viz.i];
       if (viz.f === 'papo') return c0 + (Array.isArray(l) ? `<p class="jg-diz ele"><b>${m.nome}</b>${viz.L[viz.i - 1].replace(/^>/, '')}</p><div class="jg-esc">${l.map((o, i) => `<button type="button" data-j="responde:${i}">${o[0]}</button>`).join('')}</div>` : `<p class="jg-diz ${l[0] === '>' ? 'eu' : 'ele'}"><b>${l[0] === '>' ? 'Mago' : m.nome}</b>${l.replace(/^>/, '')}</p><div class="jg-b"><button type="button" class="btn" data-j="segue">${viz.i < viz.L.length - 1 ? 'Continuar' : 'Terminar'}</button></div>`);
@@ -470,7 +471,7 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
     passeia() { if (!folga) return; diz(''); livre = pesca = null; regaChuva(); tela = 'passeio'; entra(); desenha(true); },
     planta(k) { const n = aqui?.startsWith('vaso') ? +aqui.slice(4) : -1; if (n < 0 || S.horta[n] || !SEMENTES[k]) return; S.horta[n] = { k, t: chove() ? Date.now() : 0 }; salva(); som('puxa'); casa()?.respinga('#6b4632', 10, [VASOS[n], 26, 149]); diz(chove() ? 'Plantada. A chuva já regou.' : 'Plantada. Agora é só regar.'); desenha(); },
     rega(n) { const v = S.horta[n]; if (!v || v.t) return; v.t = Date.now(); salva(); som('certo'); diz(`Pronta em ${dura(v.k)}. Ela cresce mesmo com o app fechado.`); desenha(); },
-    colhe(n) { const v = S.horta[n]; if (!v || cresc(v) < 1) return; poeCesto(v.k); S.horta[n] = null; salva(); som('coleta'); diz(`${nomeDe(v.k)}: no cesto.`); desenha(); },
+    colhe(n) { const v = S.horta[n]; if (!v || cresc(v) < 1) return; const q = S.vila.dom.adubo ? 2 : 1; poeCesto(v.k, q); S.horta[n] = null; salva(); som('coleta'); diz(`${nomeDe(v.k)}: ${q > 1 ? 'dois no cesto' : 'no cesto'}.`); desenha(); },
     livre() { diz(''); livre = { f: 'poe', i: [], aba: 'horta' }; prog = volta = ang = 0; tela = 'livre'; desenha(true); }, aba(k) { livre.aba = k; pinta(); raiz.querySelector(`[data-j="aba:${k}"]`)?.focus({ preventScroll: true }); },
     pesca() { diz(''); pesca = novaPesca(); prog = volta = ang = 0; casa()?.vira(0); tela = 'pesca'; desenha(true); },
     fisga() { if (!passo('fisga')) { if (passo('espera')) avisa('Ainda não. Olhe a boia.'); return; } prog = volta = ang = 0; pesca = { f: 'puxa', forca: pesca.forca, voltas: 3 + (Math.random() * 3 | 0) }; diz(''); desenha(); },

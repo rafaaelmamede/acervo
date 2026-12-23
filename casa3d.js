@@ -36,7 +36,7 @@ function poe(x, y, z, c, brilha) {
   V[ix(X, Y, Z)] = c | CHEIO | (brilha ? BRILHA : 0);
   if (X < lx[0]) lx[0] = X; if (Y < lx[1]) lx[1] = Y; if (Z < lx[2]) lx[2] = Z; if (X > lx[3]) lx[3] = X; if (Y > lx[4]) lx[4] = Y; if (Z > lx[5]) lx[5] = Z;
 }
-function vidro(x, y, z, forte) { poe(x, y, z, forte ? 0xffc46a : 0xffe3b0); const i = ix(Math.round(x) + TX + OX, Math.round(y) + TY, Math.round(z) + TZ + OZ); V[i] = V[i] & 0xffffff | VIDRO | (forte ? BRILHA : 0); } // forte: janelas do sótão, mais douradas
+function vidro(x, y, z, forte, cor) { poe(x, y, z, cor || (forte ? 0xffc46a : 0xffe3b0)); const i = ix(Math.round(x) + TX + OX, Math.round(y) + TY, Math.round(z) + TZ + OZ); V[i] = V[i] & 0xffffff | VIDRO | (forte ? BRILHA : 0); } // forte: janelas do sótão, mais douradas
 function tira(x, y, z) { V[ix(x + TX + OX, y + TY, z + TZ + OZ)] = 0; }
 function caixa(x0, y0, z0, x1, y1, z1, c, b) { for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) poe(x, y, z, c, b); }
 function bola(cx, cy, cz, r, c, ach = 1) { const R = Math.ceil(r); for (let z = -R; z <= R; z++) for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (x * x + (y / ach) * (y / ach) + z * z <= r * r) poe(cx + x, cy + y, cz + z, c); }
@@ -482,10 +482,11 @@ function caminho(de, para) { // cômodos em árvore, com a sala na raiz
 
 /* ---------- mapa de onde o mago pode pisar, tirado dos próprios cubinhos ----------
    Quadrados de 2 × 2 cubinhos, um mapa por andar. O que é alto demais para passar por cima (móvel, parede, cerca, tronco) vira obstáculo. */
-let vilaR = null; const chaoA = (x, z) => chaoR(x, z) <= 1 ? chaoY(x, z) : 14, MX = 98, MZ = 40; // vilaR: contorno da vila, quando ela já foi montada; MX, MZ: quanto o mapa começa antes do zero da casa
+let vilaR = null; const MX = 246, MZ = 40, GX = 330, GZ = 212, GN = GX * GZ, NIV = new Float32Array(GN), nivEm = (x, z) => NIV[lim(Math.round((z + MZ - .5) / 2), 0, GZ - 1) * GX + lim(Math.round((x + MX - .5) / 2), 0, GX - 1)], marcaChao = (x, z, y) => { NIV[(z + MZ >> 1) * GX + (x + MX >> 1)] = y; }, chaoA = (x, z) => { const n = nivEm(x, z); return n ? n - 1 : chaoR(x, z) <= 1 ? chaoY(x, z) : 14; }; // NIV: altura em que se pisa nas pontes, no morro e nas ilhas
+ // vilaR: contorno da vila, quando ela já foi montada; MX, MZ: quanto o mapa começa antes do zero da casa
 const degrau = (x, z) => z > 153 && z < 165 && x > 54 && x < 76;
 const firme = (x, z) => { const r = chaoR(x, z); if (!vilaR) return r <= .93; return (degrau(x, z) || (r > .885 && vilaR(x, z) < .95)) || (r <= .93 && !(z > 135 && r > .845)); }; // a beira alta da casa só se desce pelos degraus
-const GX = 178, GZ = 212, GN = GX * GZ, trancas = [], cheio = [new Uint8Array(GN), new Uint8Array(GN)], CHAO2 = new Uint8Array(GN); let pisa = null;
+const trancas = [], cheio = [new Uint8Array(GN), new Uint8Array(GN)], CHAO2 = new Uint8Array(GN); let pisa = null;
 const noTeto = (x, z) => (x > 36 && x < 133 && z > 16 && z < 100) || (x > 127 && x < 190 && z > 22 && z < 96) || noLab(x, z, 32);
 const naEscada = (x, z) => x >= 88 && x <= 126 && z >= 27 && z <= 33;
 const altura = (x, z, nv) => naEscada(x, z) ? lerp(PISO, ALTO, lim((x - 90) / 34, 0, 1)) : nv === 2 ? ALTO : noTeto(x, z) ? PISO : degrau(x, z) ? lerp(21, 15, (z - 153) / 12) : chaoA(x, z) + 1;
@@ -494,6 +495,8 @@ function anota(nv) { // chamada logo depois de desenhar cada peça, com a grade 
   for (let Z0 = 0; Z0 < NZ; Z0 += 2) for (let X0 = 0; X0 < NX; X0 += 2) { const x = X0 - OX, z = Z0 - OZ, i = (x + MX) / 2, j = (z + MZ) / 2; if (i < 0 || j < 0 || i >= GX || j >= GZ) continue; const o = j * GX + i, f = nv === 1 && !noTeto(x, z), b = nv === 2 ? ALTO : f ? chaoA(x, z) + 1 : PISO; // lá fora a copa das árvores não atrapalha
     for (let k = 0; k < 4; k++) { const X = X0 + (k & 1), Z = Z0 + (k >> 1); if (nv === 2 && (V[ix(X, ALTO - 1, Z)] || V[ix(X, ALTO - 2, Z)])) CHAO2[o] = 1; for (let y = b + 6; y < b + (f ? 11 : 23) && !cheio[nv - 1][o]; y++) if (V[ix(X, y, Z)]) cheio[nv - 1][o] = 1; } }
 }
+const sobeBem = (x, z, X, Z) => { const a = nivEm(x, z), b = nivEm(X, Z); return !(a || b) || Math.abs(altura(x, z, 1) - altura(X, Z, 1)) <= 4; }; // não dá para subir nem pular de um barranco
+const mesmoChao = (x, z, X, Z) => !(nivEm(x, z) || nivEm(X, Z)) || Math.abs(altura(x, z, 1) - altura(X, Z, 1)) < 14; // quem está no pé do morro não alcança quem está no alto
 const casaDe = (x, z, nv) => (naEscada(x, z) ? x > 107 ? 1 : 0 : nv - 1) * GN + lim(Math.round((z + MZ - .5) / 2), 0, GZ - 1) * GX + lim(Math.round((x + MX - .5) / 2), 0, GX - 1);
 const pontoDe = c => { const nv = c >= GN ? 2 : 1, o = c % GN; return [(o % GX) * 2 - MX + .5, Math.floor(o / GX) * 2 - MZ + .5, nv]; };
 const pode = (x, z, nv) => pisa[casaDe(x, z, nv)] === 1;
@@ -501,7 +504,7 @@ function fechaMapa() {
   pisa = new Uint8Array(GN * 2); const R = 1;
   for (let c = 0; c < GN * 2; c++) { const [x, z, nv] = pontoDe(c), o = c % GN, i = o % GX, j = (o - i) / GX; if (i < 3 || j < 3 || i > GX - 4 || j > GZ - 4) continue;
     if (x > 86 && x < 130 && z > 20 && z < 39) { pisa[c] = naEscada(x, z) ? (x > 107 ? 2 : 1) === nv ? 1 : 0 : x > 126 || (nv === 1 && x < 88) ? 1 : 0; if (naEscada(x, z)) continue; if (!pisa[c]) continue; }
-    if (nv === 1 ? !noTeto(x, z) && (!firme(x, z) || noLago(x, z, 1) || (z < 20 && x < 196)) : !CHAO2[o]) { pisa[c] = 0; continue; }
+    if (nv === 1 ? !noTeto(x, z) && !NIV[o] && (!firme(x, z) || noLago(x, z, 1) || (z < 20 && x < 196)) : !CHAO2[o]) { pisa[c] = 0; continue; }
     let ok = nv === 1 && noVaso(x, z) ? 0 : 1; for (let b = -R; b <= R && ok; b++) for (let a = -R; a <= R; a++) if (a * a + b * b < 3 && cheio[nv - 1][o + b * GX + a]) { ok = 0; break; } pisa[c] = ok; }
   for (const [x0, z0, x1, z1, nv] of [[31, 60, 52, 60, 1], [139, 70, 119, 70, 1], [60, 108, 60, 86, 1], [90, 30, 82, 44, 1], [124, 30, 124, 46, 2], [70, 92, 70, 70, 2], [1, 96, 1, 112, 1], ...(vilaR ? [[61, 146, 64, 176, 1]] : [])]) // portas, pés da escada e píer: sempre abertos
     for (let k = 0; k <= 30; k++) for (let b = -3; b <= 3; b += 1.5) for (let a = -3; a <= 3; a += 1.5) { const x = lerp(x0, x1, k / 30) + a, z = lerp(z0, z1, k / 30) + b, c = casaDe(x, z, nv); if (naEscada(x, z) || (c >= GN ? 2 : 1) === nv) pisa[c] = 1; }
@@ -511,7 +514,7 @@ function fechaMapa() {
 function espalha(de, ate = -1) { // menor caminho a partir de um quadrado (Dijkstra com baldes)
   const d = new Float32Array(GN * 2).fill(Infinity), v = new Int32Array(GN * 2).fill(-1), B = [[de]]; d[de] = 0;
   for (let n = 0; n < B.length; n++) for (const c of B[n] || []) { if (Math.floor(d[c]) !== n) continue; if (c === ate) return { d, v };
-    const [x, z, nv] = pontoDe(c); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (!a && !b) continue; const X = x + a * 2, Z = z + b * 2, q = casaDe(X, Z, nv); if (!pisa[q] || (a && b && (!pode(X, z, nv) || !pode(x, Z, nv)))) continue; const k = d[c] + (a && b ? 1.414 : 1); if (k < d[q] - .001) { d[q] = k; v[q] = c; (B[Math.floor(k)] ||= []).push(q); } } }
+    const [x, z, nv] = pontoDe(c); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (!a && !b) continue; const X = x + a * 2, Z = z + b * 2, q = casaDe(X, Z, nv); if (!pisa[q] || (a && b && (!pode(X, z, nv) || !pode(x, Z, nv))) || (nv === 1 && !sobeBem(x, z, X, Z))) continue; const k = d[c] + (a && b ? 1.414 : 1); if (k < d[q] - .001) { d[q] = k; v[q] = c; (B[Math.floor(k)] ||= []).push(q); } } }
   return { d, v };
 }
 function maisPerto(x, z, nv, so) { // quadrado livre mais próximo de um ponto
@@ -519,7 +522,7 @@ function maisPerto(x, z, nv, so) { // quadrado livre mais próximo de um ponto
 }
 function trajeto(x, z, nv, alvo) { // pontos [x, z, altura] até um quadrado, sem quinas à toa
   const de = pode(x, z, nv) ? casaDe(x, z, nv) : maisPerto(x, z, nv)[0], { d, v } = espalha(de, alvo); if (d[alvo] === Infinity) return null; const L = []; for (let c = alvo; c >= 0; c = v[c]) L.unshift(pontoDe(c));
-  const reta = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])); for (let i = 0; i <= n; i++) { const X = lerp(a[0], b[0], i / n), Z = lerp(a[1], b[1], i / n); if (naEscada(X, Z) || !pode(X, Z, a[2])) return false; } return true; };
+  const reta = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])); let q = a[0], w = a[1]; for (let i = 0; i <= n; i++) { const X = lerp(a[0], b[0], i / n), Z = lerp(a[1], b[1], i / n); if (naEscada(X, Z) || !pode(X, Z, a[2]) || (a[2] === 1 && !sobeBem(q, w, X, Z))) return false; q = X; w = Z; } return true; };
   const r = [L[0]]; for (let i = 0; i < L.length - 1;) { let j = i + 1; while (j + 1 < L.length && L[j + 1][2] === L[i][2] && reta(L[i], L[j + 1])) j++; r.push(L[j]); i = j; } return r.map(p => [p[0], p[1], altura(...p)]);
 }
 
@@ -573,7 +576,7 @@ export async function criaCasa(cb = {}) {
   const papo = document.createElement('p'), PV = new THREE.Vector3(); papo.className = 'casa-fala'; papo.hidden = true; papo.setAttribute('aria-hidden', 'true'); let quem = null, pw = 0, ph = 0, topo = 0;
   function diz(f) { quem = f ? (f[0] === '>' ? 'mago' : 'vis') : null; papo.hidden = true; if (!f) return; papo.textContent = f.replace(/^[>*]/, ''); papo.classList.toggle('mago', quem === 'mago'); papo.classList.remove('baixo'); papo.style.animation = 'none'; papo.hidden = false; pw = papo.offsetWidth; ph = papo.offsetHeight; papo.style.animation = ''; const c = slot?.querySelector('.casa-h'); topo = c && W < 760 ? c.offsetTop + c.offsetHeight : 0; }
   function poePapo() { // depois da câmera
-    if (!quem) return; if (quem === 'viz') PV.set(outro.p[0], 14, outro.p[2]); const doMago = quem === 'mago', dentroDeCasa = doMago || vis?.z < 100, ve = quem === 'viz' || !(guia && naVila() && !doMago && vis?.z < 150) && (doMago || vis) && (!dentro || nivel === (doMago ? nivelMago : 1) || !dentroDeCasa); papo.style.visibility = ve ? '' : 'hidden'; if (!ve) return;
+    if (!quem) return; if (quem === 'viz') PV.set(outro.p[0], outro.y - 1, outro.p[2]); const doMago = quem === 'mago', dentroDeCasa = doMago || vis?.z < 100, ve = quem === 'viz' || !(guia && naVila() && !doMago && vis?.z < 150) && (doMago || vis) && (!dentro || nivel === (doMago ? nivelMago : 1) || !dentroDeCasa); papo.style.visibility = ve ? '' : 'hidden'; if (!ve) return;
     if (quem === 'viz'); else if (doMago) PV.set(pos.x, pos.y + 35, pos.z); else PV.set(vis.x, vis.y + vis.m.ALTURA[vis.nome] * .5 + 3, vis.z); cam.updateMatrixWorld(); PV.project(cam);
     const x = (PV.x + 1) / 2 * W, y = (1 - PV.y) / 2 * H, X = lim(x, pw / 2 + 10, Math.max(pw / 2 + 10, W - pw / 2 - 10)), Y = lim(y, topo + ph + 14, H - 12); papo.style.transform = `translate(${Math.round(X - pw / 2)}px,${Math.round(quem === 'viz' ? lim(y + 14, topo + 14, H - ph - 12) : Y - ph - 8)}px)`; papo.style.setProperty('--r', Math.round(lim(x - X + pw / 2, 16, pw - 16)) + 'px');
   }
@@ -596,25 +599,26 @@ export async function criaCasa(cb = {}) {
   /* ---------- o jogador guia o mago (só na coleta) ---------- */
   let guia = null, solto = false; // guia: { L: itens, vx, vy: direção na tela, k: item ao alcance }; solto: saiu do controle longe dos caminhos de sempre
   const seta = new THREE.Mesh(new THREE.RingGeometry(3.4, 4.8, 24), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: .9, depthWrite: false })); seta.rotation.x = -PI / 2; seta.visible = false; cena.add(seta);
-  const nvMago = () => casaDe(pos.x, pos.z, pos.y > 43 ? 2 : 1) >= GN ? 2 : 1, alcances = new Map();
+  const noAlto = () => pos.y > 43 && pos.x < 200 && pos.z < 112 && pos.x > 30, nvMago = () => casaDe(pos.x, pos.z, noAlto() ? 2 : 1) >= GN ? 2 : 1, alcances = new Map();
   function alcance(q) { // de onde dá para colher: o lugar livre mais perto, no mesmo cômodo
     if (q.vivo) return { so: 'fora', r: 27 }; if (!alcances.has(q.k)) { const [x, , z] = q.p, so = { sala: 'sala', cozinha: 'cozinha', lab: 'lab', quarto: 'quarto' }[q.lugar] || 'fora', [c, d] = maisPerto(...(q.vai || [x, z]), q.nv, so); alcances.set(q.k, { c, so, r: Math.max(17, d + 9) }); } return alcances.get(q.k);
   }
   function iria(c) { const r = trajeto(pos.x, pos.z, nvMago(), c); if (!r) return; rota = r; const f = r[r.length - 1]; seta.position.set(f[0], f[2] + .4, f[1]); seta.visible = true; pede(); }
   function toca(e) { // toque no chão: ele vai até lá
     const b = cv.getBoundingClientRect(), nv = nivel, c = new THREE.Raycaster(), p = new THREE.Vector3(); c.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam);
-    if (!c.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -(nv === 2 ? ALTO : naVila() ? 15 : 22)), p)) return; const [q, d] = maisPerto(p.x, p.z, nv); if (q >= 0 && d < 22) iria(q);
+    if (!c.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -(nv === 2 ? ALTO : naVila() ? altura(pos.x, pos.z, 1) : 22)), p)) return; const [q, d] = maisPerto(p.x, p.z, nv); if (q >= 0 && d < 22) { quer = null; iria(q); };
   }
   let comQuem = null; const gir0 = r => r === null && !rota.length;
+  let quer = null; // aonde o jogador pediu para ir: ganha de quem estiver mais perto
   function guiado(dt, f) { // devolve o ângulo para onde andou, ou null
     const nv = nvMago(); let { vx, vy } = guia, r = null; const preso = !pode(pos.x, pos.z, nv);
-    if (vx || vy || (preso && !rota.length)) {
+    if (vx || vy) quer = null; if (vx || vy || (preso && !rota.length)) {
       rota = []; let dx, dz; if (preso) { const p = pontoDe(maisPerto(pos.x, pos.z, nv)[0]); dx = p[0] - pos.x; dz = p[1] - pos.z; } else { const c = Math.cos(v3.az), s = Math.sin(v3.az); dx = vx * c + vy * s; dz = -vx * s + vy * c; }
       const m = Math.hypot(dx, dz) || 1, v = 60 * passada * dt * (preso ? 1 : Math.min(1, m)); dx *= v / m; dz *= v / m; r = Math.atan2(dx, dz);
-      if (preso || pode(pos.x + dx, pos.z + dz, nv)) { pos.x += dx; pos.z += dz; } else if (Math.abs(dx) > .01 && pode(pos.x + dx, pos.z, nv)) pos.x += dx; else if (Math.abs(dz) > .01 && pode(pos.x, pos.z + dz, nv)) pos.z += dz;
+      const vaiBem = (a, b) => pode(a, b, nv) && (nv === 2 || sobeBem(pos.x, pos.z, a, b)); if (preso || vaiBem(pos.x + dx, pos.z + dz)) { pos.x += dx; pos.z += dz; } else if (Math.abs(dx) > .01 && vaiBem(pos.x + dx, pos.z)) pos.x += dx; else if (Math.abs(dz) > .01 && vaiBem(pos.x, pos.z + dz)) pos.z += dz;
     }
     if (!rota.length) { seta.visible = false; pos.y += (altura(pos.x, pos.z, nvMago()) - pos.y) * f(16); }
-    let k = null, md = 9; const n2 = nvMago(), zn = zona(pos.x, pos.z, n2); for (const q of guia.L) { const a = alcance(q), d = Math.hypot(q.p[0] - pos.x, q.p[2] - pos.z) / a.r; if (q.nv === n2 && zn === a.so && d <= 1 && d + (q.falta || q.passeio ? 0 : .3) < md) { md = d + (q.falta || q.passeio ? 0 : .3); k = q.k; } }
+    let k = null, md = 9; const n2 = nvMago(), zn = zona(pos.x, pos.z, n2); for (const q of guia.L) { const a = alcance(q), d = Math.hypot(q.p[0] - pos.x, q.p[2] - pos.z) / a.r, e = (q.falta || q.passeio ? 0 : .3) - (q.k === quer ? 2 : 0); if (q.nv === n2 && zn === a.so && d <= 1 && mesmoChao(pos.x, pos.z, q.p[0], q.p[2]) && d + e < md) { md = d + e; k = q.k; } }
     if (k !== guia.k) { guia.k = k; cb.perto?.(k); }
     const c = guia.com && vila?.onde(guia.com); if (c && gir0(r)) r = Math.atan2(c[0] - pos.x, c[2] - pos.z);
     foco = c ? [(pos.x + c[0]) / 2, pos.y + (W < 760 ? 16 : 19), (pos.z + c[2]) / 2, W < 760 ? 25 : 24, 1] : [pos.x, pos.y + 13, pos.z, naVila() ? (W < 760 ? 46 : 56) : W < 760 ? 38 : 42, n2]; return r;
@@ -626,7 +630,7 @@ export async function criaCasa(cb = {}) {
     const n2 = guia ? nvMago() : 0, cel = W < 760, nv = naVila();
     for (const q of marcas) { // o que falta na receita aponta o caminho pela borda (ou pela escada, se for em outro andar); o resto só brilha de perto
       const outro = q.nv !== n2, dist = Math.hypot(q.p[0] - pos.x, q.p[2] - pos.z); if (outro) PV.set(107, 50, 30); else PV.set(...q.p); PV.project(cam);
-      const x0 = (PV.x + 1) / 2 * W, y0 = (1 - PV.y) / 2 * H, x = lim(x0, 28, W - dv[0] * 2 - 28), y = lim(y0, cel ? 92 : 30, H - dv[1] * 2 - (cel ? 150 : 28)), fora = x !== x0 || y !== y0, ve = !!guia && (ab > .7 || nv) && (!q.passeio || !!q.vila === nv) && (q.falta || (!outro && dist < 62 && !fora));
+      const x0 = (PV.x + 1) / 2 * W, y0 = (1 - PV.y) / 2 * H, x = lim(x0, 28, W - dv[0] * 2 - 28), y = lim(y0, cel ? 92 : 30, H - dv[1] * 2 - (cel ? 150 : 28)), fora = x !== x0 || y !== y0, ve = !!guia && (!q.vivo || dist < 150) && (ab > .7 || nv) && (!q.passeio || !!q.vila === nv) && (q.falta || (!outro && dist < 62 && !fora));
       if (q.ve !== ve) { q.ve = ve; q.el.style.visibility = ve ? 'visible' : 'hidden'; } if (ve) { q.el.classList.toggle('longe', fora || outro); q.el.classList.toggle('perto', q.k === guia.k); q.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
     }
   }
@@ -669,7 +673,7 @@ export async function criaCasa(cb = {}) {
     amor.visible = ve && !!v.a?.amor && (v.z > 99 || ab > .6); if (amor.visible) amor.position.set(v.x, v.y + v.m.ALTURA[v.nome] * .5 + 9 + Math.sin(t * 2.2) * .8, v.z);
   }
 
-  const naVila = () => pos.z > 166, piso = L => L[4] ? ALTO : L[1] > 166 ? 15 : L[1] > 99 ? 21 : PISO;
+  const naVila = () => pos.z > 166 || pos.x > 240 || pos.x < -90, piso = L => L[4] ? ALTO : L[1] > 166 ? 15 : L[1] > 99 ? 21 : PISO;
   const L1 = k => LUGAR[k]?.[1] > 166;
   function vai(k, ja) {
     const L = LUGAR[k]; ato = k; if (guia) return; rota = [];
@@ -700,7 +704,7 @@ export async function criaCasa(cb = {}) {
     // abrir e fechar a casa
     const ma = dentro ? 1 : 0; let mexe = false;
     if (ab !== ma) { ab = parado ? ma : lim(ab + Math.sign(ma - ab) * dt / 1.3, 0, 1); mexe = true; }
-    const nm = pos.y > 43 ? 2 : 1; if (nm !== nivelMago) { nivelMago = nm; escolhido = 0; } nivel = foco ? foco[4] || 1 : escolhido || nivelMago; if (nivel !== mostrado) { mostrado = nivel; cb.nivel?.(nivel); }
+    const nm = noAlto() ? 2 : 1; if (nm !== nivelMago) { nivelMago = nm; escolhido = 0; } nivel = foco ? foco[4] || 1 : escolhido || nivelMago; if (nivel !== mostrado) { mostrado = nivel; cb.nivel?.(nivel); }
     const mb = dentro && nivel === 1 ? 1 : 0; if (sobe !== mb) { sobe = parado ? mb : lim(sobe + Math.sign(mb - sobe) * dt / 1.3, 0, 1); mexe = true; }
     const a = suave(ab), b1 = suave(sobe); teto.position.y = a * 210; teto.visible = ab < 1; alto.position.y = tetoBaixo.position.y = b1 * 210; alto.visible = tetoBaixo.visible = sobe < 1;
     v3.az += (v3.azA - v3.az) * f(9); v3.el += (v3.elA - v3.el) * f(9);
@@ -716,7 +720,7 @@ export async function criaCasa(cb = {}) {
     // andar
     const gir = guia ? guiado(dt, f) : null;
     let anda = 0; if (rota.length) {
-      const [x, z, y] = rota[0], dx = x - pos.x, dz = z - pos.z, d = Math.hypot(dx, dz), v = 58 * (guia ? passada : 1) * dt; if (d <= v) { pos.x = x; pos.z = z; pos.y = y; rota.shift(); if (!rota.length) desde = t; } else { pos.x += dx / d * v; pos.z += dz / d * v; pos.y += (y - pos.y) * v / d; anda = 1; }
+      const [x, z, y] = rota[0], dx = x - pos.x, dz = z - pos.z, d = Math.hypot(dx, dz), v = 58 * (guia ? passada : 1) * dt; if (d <= v) { pos.x = x; pos.z = z; pos.y = y; rota.shift(); if (!rota.length) desde = t; } else { pos.x += dx / d * v; pos.z += dz / d * v; pos.y += nivEm(pos.x, pos.z) ? (altura(pos.x, pos.z, 1) - pos.y) * f(18) : (y - pos.y) * v / d; anda = 1; }
       if (d > .5) viraPara(Math.atan2(dx, dz), 12); passo += dt * 14;
     } else if (guia) { if (gir !== null) { viraPara(gir, 14); if (!guia.com) { passo += dt * 14 * passada; anda = 1; } } }
     else { const L = LUGAR[ato]; viraPara(L[2] + (ato === 'pensando' ? Math.sin(t * .7) * .7 : ato === 'varanda' ? Math.sin(t * .28) * .45 : 0), 8); pos.y += (piso(L) + (L[3] || 0) - pos.y) * f(8); }
@@ -766,13 +770,13 @@ export async function criaCasa(cb = {}) {
     fk += ((foco ? 1 : 0) - fk) * f(3); if (foco) { const q = fk < .05 ? 1 : f(guia ? 6 : 3.2); ft.x += (foco[0] - ft.x) * q; ft.y += (foco[1] - ft.y) * q; ft.z += (foco[2] - ft.z) * q; ft.r += (foco[3] - ft.r) * q; } for (const i of [0, 1]) dv[i] += (desv[i] - dv[i]) * f(5);
     if (Math.abs(dv[0]) + Math.abs(dv[1]) > .5) cam.setViewOffset(W, H, dv[0], dv[1], W, H); else if (cam.view?.enabled) cam.clearViewOffset();
     if (caldo.visible) caldo.material.color.lerp(caldoC, f(2.5));
-    kv += ((vila && !dentro && !foco && atv === 'descansando' ? 1 : 0) - kv) * f(1.5); const luzEm = vila ? foco && naVila() ? 'vila' : kv > .4 ? 'tudo' : 'casa' : 'casa'; if (luzEm !== sol) { sol = luzEm; const [sx, sz, sr] = { casa: [80, 70, 185], vila: [75, 262, 178], tudo: [78, 172, 245] }[sol], c = lua.shadow.camera; lua.target.position.set(sx, sol === 'casa' ? 40 : 20, sz); lua.position.copy(lua.target.position).add(PV.set(-166, 195, 175).multiplyScalar(sol === 'casa' ? 1 : 1.5)); Object.assign(c, { left: -sr, right: sr, top: sr * .9, bottom: -sr * .9, far: sol === 'casa' ? 620 : 900 }); c.updateProjectionMatrix(); lua.shadow.normalBias = sol === 'tudo' ? 1.6 : 1; suja = 3; }
+    kv += ((vila && !dentro && !foco && atv === 'descansando' ? 1 : 0) - kv) * f(1.5); const luzEm = vila ? foco && naVila() ? pos.x < -92 ? 'oeste' : pos.x > 240 ? pos.z > 222 ? 'fazenda' : 'moinho' : 'vila' : kv > .4 ? 'tudo' : 'casa' : 'casa'; if (luzEm !== sol) { sol = luzEm; const [sx, sz, sr] = { casa: [80, 70, 185], vila: [75, 262, 178], tudo: [82, 190, 340], oeste: [-150, 235, 130], fazenda: [318, 290, 110], moinho: [292, 150, 112] }[sol], c = lua.shadow.camera; lua.target.position.set(sx, sol === 'casa' || sol === 'moinho' ? 40 : 20, sz); lua.position.copy(lua.target.position).add(PV.set(-166, 195, 175).multiplyScalar(sol === 'casa' ? 1 : 1.5)); Object.assign(c, { left: -sr, right: sr, top: sr * .9, bottom: -sr * .9, far: sol === 'casa' ? 620 : 1100 }); c.updateProjectionMatrix(); lua.shadow.normalBias = sol === 'tudo' ? 1.6 : 1; suja = 3; }
     const largo = cam.aspect > 1.25, n2 = a * (1 - b1), n1 = a * b1, mix = (x, y, z) => x * (1 - a) + y * n1 + z * n2; // de fora, térreo, segundo andar
     volta += ((VISTA[comodo(pos.x, pos.y, pos.z)] ?? 0) - volta) * f(1.1); const az = v3.az + volta * (1 - a) * (1 - kv) * (1 - fk); // de fora, a câmera vai para o lado da janela onde o mago está
-    const r = mix(88, 66, 62), rx = mix(largo ? 140 : 106, largo ? 104 : 58, largo ? 92 : 56), tg = Math.tan(cam.fov * PI / 360), D0 = Math.max(r / tg, rx / (tg * cam.aspect)), D = lerp(lerp(D0, Math.max(152 / tg, (largo ? 222 : 144) / (tg * cam.aspect)), kv), Math.max(ft.r / tg / (1 - 2 * dv[1] / H), ft.r * 1.15 / (tg * cam.aspect) / (1 - 2 * dv[0] / W)), fk), el = lim(v3.el + lerp(lerp(lerp(vila ? .1 : -.28, .42, a), .24, kv), .42, fk), .05, 1.35), segue = nivel === nivelMago ? 1 : 0; // dentro da casa, a câmera acompanha o mago
+    const r = mix(88, 66, 62), rx = mix(largo ? 140 : 106, largo ? 104 : 58, largo ? 92 : 56), tg = Math.tan(cam.fov * PI / 360), D0 = Math.max(r / tg, rx / (tg * cam.aspect)), D = lerp(lerp(D0, Math.max(192 / tg, (largo ? 318 : 190) / (tg * cam.aspect)), kv), Math.max(ft.r / tg / (1 - 2 * dv[1] / H), ft.r * 1.15 / (tg * cam.aspect) / (1 - 2 * dv[0] / W)), fk), el = lim(v3.el + lerp(lerp(lerp(vila ? .1 : -.28, .42, a), .24, kv), .42, fk), .05, 1.35), segue = nivel === nivelMago ? 1 : 0; // dentro da casa, a câmera acompanha o mago
     olhar.x += ((segue ? pos.x : 82) - olhar.x) * f(1.8); olhar.z += ((segue ? pos.z : 62) - olhar.z) * f(1.8); const seg = a * (largo ? .5 : .92);
     alvo.set(lerp(lerp(80, olhar.x, largo ? .15 : .3), olhar.x, seg), mix(72, 34, 77), lerp(68, lim(olhar.z, 45, 96), seg));
-    if (kv > .002) alvo.lerp(PV.set(82, 32, 176), kv); if (fk > .002) alvo.lerp(PV.set(ft.x, ft.y, ft.z), fk);
+    if (kv > .002) alvo.lerp(PV.set(76, 32, 190), kv); if (fk > .002) alvo.lerp(PV.set(ft.x, ft.y, ft.z), fk);
     cam.position.set(alvo.x + Math.sin(az) * Math.cos(el) * D, alvo.y + Math.sin(el) * D, alvo.z + Math.cos(az) * Math.cos(el) * D); cam.lookAt(alvo); R.render(cena, cam); poePapo(); poeMarcas();
     if (!parado || mexe || suja > 0 || (guia && (rota.length || guia.vx || guia.vy))) pede();
   }
@@ -803,10 +807,10 @@ export async function criaCasa(cb = {}) {
     /* missões */
     convoca(nome, f = 'espera') { pedido = nome; avF = f; if (calmo()) { cb.chegou?.(nome); return; } if (vis && !vis.some) { diz(null); junto = false; vis.some = true; vis.a = null; } else if (!vis) proxima = tempo; pede(); },
     fase(f) { if (avF || f === 'coleta' || f === 'preparo') avF = f; if (f === 'preparo' && livre()) { vai('pocao'); desde = tempo; } if (f === 'coleta' && livre() && ato === 'pocao') vai('folga'); if (f !== 'preparo' && f !== 'fim') caldo.visible = false; pede(); },
-    equipa, get x() { return X; }, get vila() { return vila; }, botas(b) { passada = b ? 1.45 : 1; },
+    equipa, get x() { return X; }, get vila() { return vila; }, botas(b, f) { passada = (b ? 1.45 : 1) * (f ? 1.5 : 1); },
     async equipaVila(m) { // monta a vila na frente da casa, depois que a casa já apareceu
       if (vila || !vivo) return; const cria = await cb.criaturas(); await cb.prontas?.(cria); m.registraVila(cria); V = null; lx = [0, 0, 0, -1, -1, -1];
-      const K = { zera, poe, caixa, bola, disco, vidro, em, telhado, mad, pedra, PEDRA, CHAO, palha, luz, mist, hz, ruido, VIGA, VIGA_E, TABUA, reboco, rebocoIn, chaoR, malhas, DX, DZ, peca: ms => peca(ms, grupo), respira, cria, cena, mat, pos, solta, calmo,
+      const K = { zera, poe, caixa, bola, disco, vidro, em, telhado, mad, pedra, PEDRA, CHAO, palha, luz, mist, hz, ruido, VIGA, VIGA_E, TABUA, reboco, rebocoIn, chaoR, malhas, DX, DZ, marca: marcaChao, altura: (x, z) => altura(x, z, 1), peca: ms => peca(ms, grupo), respira, cria, cena, mat, pos, solta, calmo,
         anota() { anota(1); }, pronto() { V = null; lx = [0, 0, 0, -1, -1, -1]; vilaR = m.vilaR; fechaMapa(); alcances.clear(); }, sombra() { suja = 3; pede(); }, sombraPe() { const p = pe.clone(); p.scale.setScalar(.85); grupo.add(p); return p; },
         rota: (x, z, tx, tz) => trajeto(x, z, 1, maisPerto(tx, tz, 1)[0]) }, grupo = new THREE.Group(); grupo.visible = false; cena.add(grupo); const v = await m.criaVila(K); for (const q of v.gente) grupo.add(q.g); grupo.visible = true; vila = v; suja = 3; pede();
     },
@@ -820,13 +824,13 @@ export async function criaCasa(cb = {}) {
       if (L && !livre()) L = null; if (L) { if (!guia) { guia = { L, vx: 0, vy: 0 }; rota = []; if (['cama', 'descansando', 'varanda', 'cha', 'pocao'].includes(ato)) ato = 'folga'; } guia.L = L; guia.k = undefined; }
       else if (guia) { guia = null; foco = null; seta.visible = false; solto = true; rota = []; vai(ato); desde = tempo; } pede(); },
     direcao(x, y) { if (guia) { guia.vx = x; guia.vy = y; antes = Math.max(antes, performance.now() - 40); pede(); } },
-    ate(k) { const q = guia?.L.find(q => q.k === k); if (!q) return; if (q.vivo) { vila.espera(q.vivo); const D = (x, z) => Math.hypot(x - q.p[0], z - q.p[2]), r = trajeto(pos.x, pos.z, nvMago(), maisPerto(q.p[0], q.p[2], 1)[0]); let [x, z] = [pos.x, pos.z], f = null; if (r && D(x, z) > 21) for (const [a, b] of r) { const n = Math.ceil(Math.hypot(a - x, b - z)) || 1; for (let i = 1; i <= n && !f; i++) { const X = x + (a - x) * i / n, Z = z + (b - z) * i / n; if (D(X, Z) < 20) f = [X, Z]; } if (f) break; x = a; z = b; } if (f) iria(maisPerto(f[0], f[1], 1)[0]); } else iria(alcance(q).c); },
+    ate(k) { const q = guia?.L.find(q => q.k === k); if (!q) return; quer = k; if (q.vivo) { vila.espera(q.vivo); const D = (x, z) => Math.hypot(x - q.p[0], z - q.p[2]) + (mesmoChao(x, z, q.p[0], q.p[2]) ? 0 : 99), r = trajeto(pos.x, pos.z, nvMago(), maisPerto(q.p[0], q.p[2], 1)[0]); let [x, z] = [pos.x, pos.z], f = null; if (r && D(x, z) > 21) for (const [a, b] of r) { const n = Math.ceil(Math.hypot(a - x, b - z)) || 1; for (let i = 1; i <= n && !f; i++) { const X = x + (a - x) * i / n, Z = z + (b - z) * i / n; if (D(X, Z) < 20) f = [X, Z]; } if (f) break; x = a; z = b; } if (f) iria(maisPerto(f[0], f[1], 1)[0]); } else iria(alcance(q).c); },
     caldo(cor) { caldoC.set(cor); if (!caldo.visible) { caldo.visible = true; caldo.material.color.set(0x7dff9a); } pede(); },
     respinga(cor, n = 18, p = [-2, 38, 52]) { const c = new THREE.Color(cor).getHex(), a = Math.random() * 99 | 0; for (let i = 0; i < n; i++) solta(p[0] + (hz(i, a) - .5) * 7, p[1], p[2] + (hz(i, a, 1) - .5) * 7, (hz(i, a, 2) - .5) * 18, 14 + hz(i, a, 3) * 20, (hz(i, a, 4) - .5) * 18, 1.3, 1.6, i % 4 ? c : 0xfff2b0, 26); pede(); },
     tela(p) { PV.set(...p).project(cam); return [(PV.x + 1) / 2 * W, (1 - PV.y) / 2 * H]; }, // ponto da casa em pixels da cena
     andar() { escolhido = nivel === 1 ? 2 : 1; pede(); return escolhido; },
     rotulo(s) { cv.setAttribute('aria-label', s); },
-    mapa: () => ({ pisa, GX, GZ, GN, DX: MX, DZ: MZ, alcances }),
+    mapa: () => ({ pisa, cheio, NIV, altura, GX, GZ, GN, DX: MX, DZ: MZ, alcances }),
     info: () => ({ guia: guia && guia.k, nv: nivel, solto, rota: rota.length, tri: R.info.render.triangles, chamadas: R.info.render.calls, atv, pos: { ...pos }, ab, avF, vila: !!vila, kv, outro: outro?.nome, vis: vis && [vis.nome, Math.round(vis.x), Math.round(vis.z)] })
   };
 }
