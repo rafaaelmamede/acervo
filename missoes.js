@@ -10,8 +10,8 @@
  * Todo ingrediente usado precisa estar em ITENS e em `leva` (com a quantidade).
  */
 
-import { som, liga as ligaSom, laço } from './sons.js?v=59';
-import { MORADORES, ITENS_VILA, COLHE, VOLTA, DO_DIA } from './vila.js?v=59';
+import { som, liga as ligaSom, laço } from './sons.js?v=60';
+import { MORADORES, ITENS_VILA, COLHE, VOLTA, DO_DIA } from './vila.js?v=60';
 
 /* ---------- lugares e ingredientes (p: ponto na casa, em cubinhos; nv: andar) ---------- */
 const LUGARES = { sala: 'Sala', cozinha: 'Cozinha', lab: 'Laboratório', quarto: 'Quarto', horta: 'Horta', lago: 'Lago', quintal: 'Quintal' };
@@ -295,10 +295,15 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
   function soca() { const p = passo('moe'); if (!p) return; prog++; som('pilao'); casa()?.respinga(ITENS[p.x][4], 4, [10, 40, 79]); if (prog >= 6) { larga(); avanca('Moído.'); } else mostraBarra(6); }
   function sopra() { const p = passo('fogo'); if (!p) return; calor += 9; som('fole'); casa()?.respinga('#ff8a2b', 3, [-2, 28, 52]); if (calor >= 100) { calor = dentro = 0; erra('Fogo demais! Deixe baixar e bombeie com calma.'); } }
   const mostraBarra = t => { const b = raiz.querySelector('.jg-pr'); if (b) b.outerHTML = barra(prog, t); };
+  function rabo() { // o bico do balão aponta para quem fala
+    const c = casa(), r = raiz.querySelector('.jg-rabo'), l = viz?.f === 'papo' ? viz.L[viz.i] : null, eu = typeof l === 'string' && l[0] === '>', P = c?.info().pos; if (!P || !c.vila) return; const p = eu ? [P.x, P.y, P.z] : [...c.vila.onde(viz.q)]; if (!eu) p[1] = P.y;
+    const b = raiz.querySelector('.jg-p'), x = b.offsetLeft, m = Math.max(x + 34, Math.min(x + b.offsetWidth - 34, c.tela(p)[0])); r.style.left = m + 'px'; r.classList.toggle('eu', eu);
+  }
   function tique() { // 25 vezes por segundo, só com a missão aberta
     if (!raiz || !ativo() || !folga) return; const t = performance.now(), dt = Math.min(.1, (t - relogio) / 1000), a = S.atual; relogio = t; laço('chuva', chove() ? .12 : 0);
     if (andando()) { const i = casa()?.info().pos; if (i && Math.hypot(i.x - passoEm[0], i.z - passoEm[1]) > 11) { if (passoEm[2]) som('passo'); passoEm = [i.x, i.z, 1]; } }
     if (jogando() && a.fase === 'coleta' && ajudaEm && t > ajudaEm) { ajudaEm = 0; ajudante(); }
+    if (tela === 'vizinho') { rabo(); return; }
     if (tela === 'passeio' && mostraHorta()) { regaChuva(); cena(); if (aqui) perto(aqui); }
     if (andando()) { if (ges?.t === 'segura') esforco(esf + dt / 1.3); else if (esf > 0 && !ges && (!aqui || oFazer(aqui)[0] !== 'bate')) esforco(esf - dt * .35); return; }
     const p = emP(), q = s => raiz.querySelector(s); if (!p) return;
@@ -368,8 +373,8 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
   }
   function puxa(e) { const a = raiz.querySelector('.jg-alav'), q = a.getBoundingClientRect(), R = q.width / 2; let x = (e.clientX - q.left - R) / (R * .7), y = (e.clientY - q.top - R) / (R * .7); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } a.firstElementChild.style.transform = `translate(${x * R * .5}px,${y * R * .5}px)`; [alav.x, alav.y] = m < .18 ? [0, 0] : [x, y]; manda(); }
   function mistura(a, m) { const k = a.passo / m.P.length, h = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), A = h('#7dff9a'), B = h(m.cor); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
-  function mede() { // o painel empurra a cena para o lado (ou para cima, no celular)
-    const c = casa(), p = raiz?.querySelector('.jg-p'), s = raiz?.parentElement; if (!c || !s) return; if (!p || !tela) { c.desvio(0, 0); return; } raiz.style.setProperty('--pb', p.offsetHeight + 'px'); const largo = s.clientWidth > 760; c.desvio(largo ? (p.offsetWidth + 24) / 2 : 0, largo ? 0 : p.offsetHeight / 2);
+  function mede() { // o painel empurra a cena para o lado (ou para cima, no celular e nas conversas da vila)
+    const c = casa(), p = raiz?.querySelector('.jg-p'), s = raiz?.parentElement; if (!c || !s) return; if (!p || !tela) { c.desvio(0, 0); return; } raiz.style.setProperty('--pb', p.offsetHeight + 'px'); const largo = s.clientWidth > 760 && tela !== 'vizinho'; c.desvio(largo ? (p.offsetWidth + 24) / 2 : 0, largo ? 0 : p.offsetHeight / 2);
   }
 
   /* ---------- telas ---------- */
@@ -445,7 +450,7 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
   const gavetas = new Set(['p']); // gavetas abertas do grimório
   function pinta(foca) { // só o painel
     if (!raiz) return; const p = raiz.querySelector('.jg-p'), av = raiz.querySelector('.jg-av'), rolou = p.scrollTop; clearInterval(tic); raiz.parentElement.classList.toggle('jogando', !!tela);
-    p.hidden = !tela; if (tela) { const ativo = p.contains(document.activeElement) && document.activeElement.dataset.j; p.innerHTML = T[tela]() + `<p class="jg-m${ruim ? ' ruim' : ''}" role="status">${esc(recado)}</p>`; p.dataset.t = tela; if (foca) { p.scrollTop = 0; p.querySelector('h3').focus({ preventScroll: true }); } else { p.scrollTop = rolou; if (ativo) (p.querySelector(`[data-j="${CSS.escape(ativo)}"]:not(:disabled)`) || p.querySelector('h3')).focus({ preventScroll: true }); } }
+    p.hidden = !tela; raiz.querySelector('.jg-rabo').hidden = tela !== 'vizinho'; if (tela) { const ativo = p.contains(document.activeElement) && document.activeElement.dataset.j; p.innerHTML = T[tela]() + `<p class="jg-m${ruim ? ' ruim' : ''}" role="status">${esc(recado)}</p>`; p.dataset.t = tela; if (foca) { p.scrollTop = 0; p.querySelector('h3').focus({ preventScroll: true }); } else { p.scrollTop = rolou; if (ativo) (p.querySelector(`[data-j="${CSS.escape(ativo)}"]:not(:disabled)`) || p.querySelector('h3')).focus({ preventScroll: true }); } }
     const ab = p.querySelector('.jg-abas [aria-pressed=true]'); if (ab) { const f = ab.parentElement, r = f.getBoundingClientRect(), q = ab.getBoundingClientRect(); f.scrollLeft += q.x + q.width / 2 - r.x - r.width / 2; }
     if (tela === 'missao') p.querySelector('details')?.addEventListener('toggle', e => { receita = e.target.open || null; mede(); }); for (const d of p.querySelectorAll('.jg-gav')) d.addEventListener('toggle', () => { gavetas[d.open ? 'add' : 'delete'](d.dataset.gav); mede(); });
     const pa = emP(), o = raiz.querySelector('.jg-cald'); o.hidden = !(pa?.t === 'mexe' || pa?.t === 'poe'); o.className = 'jg-cald ' + (pa?.t || '') + ' ' + (pa?.lado || ''); if (pa?.t === 'mexe') o.dataset.g = 'mexe'; else delete o.dataset.g;
@@ -518,7 +523,7 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
   addEventListener('resize', () => mede());
 
   return {
-    monta(sec) { if (raiz?.parentElement === sec) return; raiz = document.createElement('div'); raiz.className = 'jg'; raiz.innerHTML = '<div class="jg-marcas"></div><div class="jg-cald" role="button" tabindex="-1" aria-label="Caldeirão: gire a colher com as setas" hidden><i></i><span aria-hidden="true"></span></div><div class="jg-ctl" hidden><div class="jg-alav" aria-hidden="true"><i></i></div><button type="button" class="jg-col" hidden></button></div><button type="button" class="jg-av" data-j="abre" hidden></button><section class="jg-p" aria-label="Missão" hidden></section>'; sec.append(raiz); tela = null; aqui = null;
+    monta(sec) { if (raiz?.parentElement === sec) return; raiz = document.createElement('div'); raiz.className = 'jg'; raiz.innerHTML = '<div class="jg-marcas"></div><i class="jg-rabo" aria-hidden="true" hidden></i><div class="jg-cald" role="button" tabindex="-1" aria-label="Caldeirão: gire a colher com as setas" hidden><i></i><span aria-hidden="true"></span></div><div class="jg-ctl" hidden><div class="jg-alav" aria-hidden="true"><i></i></div><button type="button" class="jg-col" hidden></button></div><button type="button" class="jg-av" data-j="abre" hidden></button><section class="jg-p" aria-label="Missão" hidden></section>'; sec.append(raiz); tela = null; aqui = null;
       const v = raiz.querySelector('.jg-alav'); v.addEventListener('pointerdown', e => { e.preventDefault(); alav.id = e.pointerId; try { v.setPointerCapture(e.pointerId); } catch (_) { } puxa(e); }); v.addEventListener('pointermove', e => { if (e.pointerId === alav.id) puxa(e); });
       for (const n of ['pointerup', 'pointercancel']) v.addEventListener(n, e => { if (e.pointerId === alav.id) { alav.id = null; alav.x = alav.y = 0; v.firstElementChild.style.transform = ''; manda(); } }); desenha(); },
     perto, solta() { larga(); paraTudo(); laço('chuva', 0); const c = casa(), x = c?.x; c?.mexendo(false); x?.some(); x?.vara(null); x?.turma(false); x?.chuva(false); if (['passeio', 'livre', 'pesca', 'vizinho'].includes(tela)) tela = null; livre = pesca = null; c?.conversa(null); casa()?.guia(null); raiz = null; clearInterval(tic); },

@@ -571,14 +571,14 @@ export async function criaCasa(cb = {}) {
   const livre = () => atv === 'descansando', noLabo = () => ato === 'pocao' && !rota.length;
   /* balão de conversa: texto de verdade por cima da cena, que segue quem fala */
   const papo = document.createElement('p'), PV = new THREE.Vector3(); papo.className = 'casa-fala'; papo.hidden = true; papo.setAttribute('aria-hidden', 'true'); let quem = null, pw = 0, ph = 0, topo = 0;
-  function diz(f) { quem = f ? (f[0] === '>' ? 'mago' : 'vis') : null; papo.hidden = true; if (!f) return; papo.textContent = f.replace(/^[>*]/, ''); papo.classList.toggle('mago', quem === 'mago'); papo.style.animation = 'none'; papo.hidden = false; pw = papo.offsetWidth; ph = papo.offsetHeight; papo.style.animation = ''; const c = slot?.querySelector('.casa-h'); topo = c && W < 760 ? c.offsetTop + c.offsetHeight : 0; }
+  function diz(f) { quem = f ? (f[0] === '>' ? 'mago' : 'vis') : null; papo.hidden = true; if (!f) return; papo.textContent = f.replace(/^[>*]/, ''); papo.classList.toggle('mago', quem === 'mago'); papo.classList.remove('baixo'); papo.style.animation = 'none'; papo.hidden = false; pw = papo.offsetWidth; ph = papo.offsetHeight; papo.style.animation = ''; const c = slot?.querySelector('.casa-h'); topo = c && W < 760 ? c.offsetTop + c.offsetHeight : 0; }
   function poePapo() { // depois da câmera
-    if (!quem) return; if (quem === 'viz') { PV.set(...outro.p); } const doMago = quem === 'mago', dentroDeCasa = doMago || vis?.z < 100, ve = quem === 'viz' || !(guia && naVila() && !doMago && vis?.z < 150) && (doMago || vis) && (!dentro || nivel === (doMago ? nivelMago : 1) || !dentroDeCasa); papo.style.visibility = ve ? '' : 'hidden'; if (!ve) return;
+    if (!quem) return; if (quem === 'viz') PV.set(outro.p[0], 14, outro.p[2]); const doMago = quem === 'mago', dentroDeCasa = doMago || vis?.z < 100, ve = quem === 'viz' || !(guia && naVila() && !doMago && vis?.z < 150) && (doMago || vis) && (!dentro || nivel === (doMago ? nivelMago : 1) || !dentroDeCasa); papo.style.visibility = ve ? '' : 'hidden'; if (!ve) return;
     if (quem === 'viz'); else if (doMago) PV.set(pos.x, pos.y + 35, pos.z); else PV.set(vis.x, vis.y + vis.m.ALTURA[vis.nome] * .5 + 3, vis.z); cam.updateMatrixWorld(); PV.project(cam);
-    const x = (PV.x + 1) / 2 * W, y = (1 - PV.y) / 2 * H, X = lim(x, pw / 2 + 10, Math.max(pw / 2 + 10, W - pw / 2 - 10)), Y = lim(y, topo + ph + 14, H - 12); papo.style.transform = `translate(${Math.round(X - pw / 2)}px,${Math.round(Y - ph - 8)}px)`; papo.style.setProperty('--r', Math.round(lim(x - X + pw / 2, 16, pw - 16)) + 'px');
+    const x = (PV.x + 1) / 2 * W, y = (1 - PV.y) / 2 * H, X = lim(x, pw / 2 + 10, Math.max(pw / 2 + 10, W - pw / 2 - 10)), Y = lim(y, topo + ph + 14, H - 12); papo.style.transform = `translate(${Math.round(X - pw / 2)}px,${Math.round(quem === 'viz' ? lim(y + 14, topo + 14, H - ph - 12) : Y - ph - 8)}px)`; papo.style.setProperty('--r', Math.round(lim(x - X + pw / 2, 16, pw - 16)) + 'px');
   }
   let vila = null, outro = null, outroAte = 0, kv = 0, passada = 1, sol = 'casa'; // vila: o que o vila3d.js devolve; outro: morador com balão; kv: câmera da vila inteira; sol: até onde vai a sombra
-  function dizViz(q, f) { if (quem && quem !== 'viz') return; diz(f); quem = 'viz'; outro = q; outroAte = tempo + 1.6 + f.length * .06; }
+  function dizViz(q, f) { if (quem && quem !== 'viz') return; diz(f); quem = 'viz'; papo.classList.add('baixo'); outro = q; outroAte = tempo + 1.6 + f.length * .06; }
   const conv = k => cb.conversa?.(vis.nome, k) || [];
   /* ---------- missões: um aventureiro usa a mesma vaga das visitas (o jogo em si fica no missoes.js) ---------- */
   let avF = null, pedido = null; // avF: 'espera' (ainda não aceita), 'coleta', 'preparo', 'fim' ou 'fora'
@@ -617,7 +617,7 @@ export async function criaCasa(cb = {}) {
     let k = null, md = 9; const n2 = nvMago(), zn = zona(pos.x, pos.z, n2); for (const q of guia.L) { const a = alcance(q), d = Math.hypot(q.p[0] - pos.x, q.p[2] - pos.z) / a.r; if (q.nv === n2 && zn === a.so && d <= 1 && d + (q.falta || q.passeio ? 0 : .3) < md) { md = d + (q.falta || q.passeio ? 0 : .3); k = q.k; } }
     if (k !== guia.k) { guia.k = k; cb.perto?.(k); }
     const c = guia.com && vila?.onde(guia.com); if (c && gir0(r)) r = Math.atan2(c[0] - pos.x, c[2] - pos.z);
-    foco = c ? [(pos.x + c[0]) / 2, pos.y + 16, (pos.z + c[2]) / 2, W < 760 ? 25 : 28, 1] : [pos.x, pos.y + 13, pos.z, naVila() ? (W < 760 ? 46 : 56) : W < 760 ? 38 : 42, n2]; return r;
+    foco = c ? [(pos.x + c[0]) / 2, pos.y + (W < 760 ? 16 : 19), (pos.z + c[2]) / 2, W < 760 ? 25 : 24, 1] : [pos.x, pos.y + 13, pos.z, naVila() ? (W < 760 ? 46 : 56) : W < 760 ? 38 : 42, n2]; return r;
   }
   const FOCOS = { caldeirao: [6, 38, 56, 27], sala: [82, 38, 62, 36] }; // x, y, z, raio que cabe na tela, andar
   let foco = null, fk = 0, marcas = [], desv = [0, 0], dv = [0, 0]; const ft = { x: 82, y: 32, z: 58, r: 44 };

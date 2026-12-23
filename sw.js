@@ -7,23 +7,23 @@
  * - Banco, login e demais APIs do Supabase: passam direto pela rede.
  * Ao mudar a lista de arquivos, ou ao trocar o ?v= de app.js/estilo.css, troque VERSAO.
  */
-const VERSAO = 'acervo-v59';
+const VERSAO = 'acervo-v60';
 const ARQUIVOS = [
   './',
-  './estilo.css?v=59',
-  './app.js?v=59',
-  './estante3d.js?v=59',
-  './efeitos3d.js?v=59',
-  './sons.js?v=59',
-  './casa3d.js?v=59',
-  './barco3d.js?v=59',
-  './criaturas3d.js?v=59',
-  './conversas.js?v=59',
-  './historias.js?v=59',
-  './aventureiros.js?v=59',
-  './missoes.js?v=59',
-  './vila.js?v=59',
-  './vila3d.js?v=59',
+  './estilo.css?v=60',
+  './app.js?v=60',
+  './estante3d.js?v=60',
+  './efeitos3d.js?v=60',
+  './sons.js?v=60',
+  './casa3d.js?v=60',
+  './barco3d.js?v=60',
+  './criaturas3d.js?v=60',
+  './conversas.js?v=60',
+  './historias.js?v=60',
+  './aventureiros.js?v=60',
+  './missoes.js?v=60',
+  './vila.js?v=60',
+  './vila3d.js?v=60',
   './vendor/supabase.js',
   './manifest.json',
   './icons/icon-192.png',
