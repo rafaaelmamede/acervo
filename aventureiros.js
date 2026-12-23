@@ -13,13 +13,35 @@ export function registra(m) {
   };
   const boca = (y = 3, c = 0x7a3b34) => { for (let x = -2; x <= 2; x++) P(x, y + (Math.abs(x) > 1 ? 1 : 0), 6.6, c); };
   m.acrescenta({
-    isolda(b) { // cavaleira medieval
-      const A = 0xb4becd, V = 0x9c2f3a, OURO = 0xe6b64e, CAB = 0x8a3f22;
-      gente(b, { perna: 0x8f9aac, bota: 0x6d7789, roupa: V, manga: A, luva: 0x8f9aac, pele: 0xd99a72, pose: [[-.35, -.1], NA_MAO],
-        tronco() { tubo(10, 16, () => 7.3, tom(A), .78); tubo(1, 2, () => 6.9, tom(OURO), .78); for (const s of [-1, 1]) bola(s * 8, 14, 0, 3.6, 3, 3.8, tom(A)); for (let y = 4; y <= 9; y++) P(0, y, 5, OURO); for (let x = -2; x <= 2; x++) P(x, 7, 5, OURO); },
-        cabeca() { boca(); for (let x = -8; x <= 8; x++) for (let y = 0; y <= 15; y++) for (let z = -8; z <= 6; z++) { const q = Math.hypot(x / 8.4, (y - 7) / 8.4, z / 7.8); if (q <= 1 && q > .84 && !(z > 1 && y < 11 && Math.abs(x) < 6)) P(x, y, z, tom(A)); } for (let x = -6; x <= 6; x++) P(x, 11, 6, OURO); for (let k = 0; k < 9; k++) vara([0, 15, 2 - k], [0, 19 - k * .5, -k * 1.3], .9, .9, tom(V, .2)); for (const s of [-1, 1]) vara([s * 5, 0, -2], [s * 6, -8, 0], 1.7, .9, tom(CAB)); } });
-      b.naMao(1, () => { for (let y = 3; y <= 27; y++) for (let x = -1; x <= 1; x++) if (y < 26 || !x) P(x, y, 0, luz(x ? 0xc3ccd9 : 0xeef3fa, .96 + hz(x, y) * .08)); for (let x = -4; x <= 4; x++) P(x, 2, 0, OURO); vara([0, -3, 0], [0, 1, 0], .9, .9, 0x5a3420); });
-      b.solto('corpo', () => { for (let x = -6; x <= 6; x++) for (let y = -9; y <= 7; y++) if (Math.abs(x) <= 6 - Math.max(0, -y - 2) * .8) for (let z = 0; z < 2; z++) P(x, y, z, Math.abs(x) === 6 || y === 7 ? OURO : Math.abs(x) < 1 || Math.abs(y - 1) < 1 ? 0xf3e8d2 : tom(V)); }, -11, 7, 4);
+    isolda(b) { // guerreira de armadura: cabelo preto cacheado com franja reta, coroa de estrelas vermelhas e gola de aço
+      const ACO = 0x98a3b6, CLARO = 0xd3dbe3, ESC = 0x5a6480, NOITE = 0x2a3150, V = 0xe31818, VINHO = 0x7a1f26, PELE = 0xf8e2c8, CAB = 0x15171b;
+      const chapa = (x, y, z) => { const h = hz(x >> 1, y >> 1, z >> 1); return luz(h < .16 ? CLARO : h > .84 ? ESC : ACO, .94 + hz(x, y, z) * .1); }; // aço em pinceladas quadradas
+      const cacho = (cx, cy) => (x, y, z) => { const d = Math.hypot(x - cx, y - cy) + Math.atan2(y - cy, x - cx) * .5; return luz(((d % 3.1) + 3.1) % 3.1 < 1 ? 0x30241f : CAB, .9 + hz(x, y, z) * .25); }; // caracóis desenhados na cor
+      const fio = (x, y, z) => luz(y > 15 && y < 18 && z > 4 && hz(x, 3) < .6 ? 0x2f5250 : hz(x, y >> 2, z) < .1 ? 0x262d30 : CAB, .9 + hz(x, y, z) * .2);
+      gente(b, { perna: ACO, bota: ESC, roupa: ESC, manga: ACO, luva: NOITE, pele: PELE, semOlhos: true, pose: [[-.35, -.16], [-1.25, .42]],
+        tronco() {
+          tubo(3, 16, t => lerp(6.6, 7.8, t), chapa, .8); tubo(-1, 1, () => 7.2, tom(NOITE), .8); tubo(2, 2, () => 7, tom(VINHO), .8); for (let y = 3; y <= 12; y++) P(0, y, 6, ESC);
+          for (const s of [-1, 1]) { bola(s * 9.4, 13, 0, 4.6, 4.2, 4.8, chapa); bola(s * 9.6, 16.4, -1, 2.4, 1.4, 3, tom(VINHO)); for (let y = 1; y <= 6; y++) for (let k = 0; k < 2; k++) P(s * 6 + k - .5, y, 6, y < 3 ? V : VINHO); // ombreira e tira vermelha
+            for (let x = -3; x <= 3; x++) for (let y = -3; y <= 3; y++) { const r = Math.hypot(x, y); if (r <= 3.3) for (let z = 5; z <= 7; z++) P(s * 6.4 + x, 9 + y, z, r > 2.6 ? CLARO : r > 1.6 ? ESC : r > .6 ? ACO : NOITE); } } // disco do peito
+          for (let y = 14; y <= 18; y++) for (let x = -10; x <= 10; x++) for (let z = -10; z <= 10; z++) { const r = Math.hypot(x, z / .92), R = 8.8 - Math.abs(y - 16) * .35; if (r <= R && r > R - 2) P(x, y, z, y === 18 || y === 14 ? tom(CLARO) : y === 16 ? tom(NOITE) : chapa); } // gola em anel
+        },
+        cabeca() {
+          const F = (x, y, c, f = 0) => P(x, y, Math.sqrt(Math.max(0, 1 - (x / 8.2) ** 2 - ((y - 8) / 8.8) ** 2)) * 7.8 + f, c);
+          vara([0, -3, 0], [0, 1, 0], 3.4, 3.4, tom(0xe2ab7c)); bola(0, 8, 0, 8.2, 8.8, 7.8, (x, y, z) => luz(z > 0 && x > 5 ? 0xe8b080 : PELE, .98 + hz(x, y, z) * .04));
+          bola(0, 11, -2, 9.6, 9.6, 9, (x, y, z) => z > 2 && y < 14 && Math.abs(x) < 9 ? null : fio(x, y, z)); bola(0, 4, -5, 8.6, 7, 4.6, fio); // cabelo
+          for (let x = -8; x <= 8; x++) for (let y = 14 + (hz(x, 9) < .35 ? 1 : 0); y <= 17; y++) for (let e = 0; e < 2; e++) F(x, y, fio(x, y, 6), .8 + e); // franja reta
+          for (const s of [-1, 1]) { for (let y = -1; y <= 14; y++) for (let k = 0; k < (y > 11 || y < 2 ? 2 : 1); k++) for (let z = 1; z <= 6; z++) P(s * (9 - k), y, z, fio); // mechas ao lado do rosto
+            bola(s * 13, 8, -2, 6.6, 6.4, 6.4, cacho(s * 14, 8)); bola(s * 10.5, 2.5, -3, 5.4, 4.8, 5.4, cacho(s * 11, 3)); bola(s * 10, 14, -3, 5, 4.6, 5.4, cacho(s * 11, 14));
+            vara([s * 17, 5, -1], [s * 21, 3.6, 0], 1.4, .5, CAB); vara([s * 18, 11, -2], [s * 21.5, 13, -2], 1.3, .5, CAB); vara([s * 14, 0, 0], [s * 17, -2.5, 1], 1.4, .5, CAB); }
+          for (const s of [-1, 1]) for (const [u, y] of [[-3, 10], [-2, 10], [-2, 11], [-1, 11], [0, 11], [0, 12], [1, 12], [2, 12], [3, 13]]) F(s * (4 + u), y, CAB, 1); // sobrancelhas bravas
+          F(1, 4, 0xc27a44, 1); F(1, 5, 0xdc9c68, .8); F(0, 4, 0xe8b98c, 1); for (let x = -2; x <= 2; x++) F(x, 2, 0x6d1014, .8); for (let x = -1; x <= 1; x++) F(x, 1, 0xb81a1a, .8);
+        } });
+      b.olhos([[-4, 7, 7], [4, 7, 7]], i => { const s = i ? 1 : -1, D = ['..kkkk', 'kwiiwk', '.wpiwk', '.wiiw.', '..ss..'], K = { k: 0x15171b, w: 0xffffff, i: 0x8ea3d0, p: 0x141a2a, s: 0xb98058 }; D.forEach((l, y) => [...l].forEach((c, u) => { if (K[c] !== undefined) for (let z = 0; z < 2; z++) P(s * (u - 2), 2 - y, z - (u > 3 ? 1 : 0), K[c]); })); });
+      const coroa = b.solto('cabeca', () => { for (const [g, dim] of [[-32, 0], [32, 0], [-64, 0], [64, 0], [-98, 0], [98, 0], [-134, 1], [134, 1], [180, 1]]) { const a = g * Math.PI / 180, R = 13, cor = dim ? tom(0xe8564e) : tom(V, .08), L = Math.abs(g) === 32 ? 16 : 12;
+        for (let k = -7; k <= L; k++) { const q = 1 - Math.abs(k) / (k < 0 ? 7.5 : L + .5), w = 2.6 * q ** 2.6; for (let u = -3; u <= 3; u++) if (Math.abs(u) <= w || (!k && Math.abs(u) <= 3)) for (let e = 0; e < (Math.abs(k) < 4 ? 2 : 1); e++) P(S(a) * (R - e) + Math.cos(a) * u, k, Math.cos(a) * (R - e) - S(a) * u, cor); } } }, 0, 18, -1);
+      coroa.parent.position.y = 20; b.extra = t => { coroa.position.y = 18 + S(t * 1.6) * .8; }; // a coroa flutua
+      b.naMao(1, () => { for (let y = 3; y <= 27; y++) for (let x = -1; x <= 1; x++) if (y < 26 || !x) P(x, y, 0, luz(x ? 0xb7c1d0 : 0xeef3fa, .96 + hz(x, y) * .08)); for (let x = -4; x <= 4; x++) P(x, 2, 0, V); P(0, 3, 1, V); P(0, 1, 1, V); vara([0, -3, 0], [0, 1, 0], .9, .9, NOITE); });
+      b.solto('corpo', () => { for (let x = -6; x <= 6; x++) for (let y = -9; y <= 7; y++) if (Math.abs(x) <= 6 - Math.max(0, -y - 2) * .8) for (let z = 0; z < 2; z++) { const u = Math.abs(x), k = Math.abs(y), e = Math.abs(x) >= 5.4 - Math.max(0, -y - 2) * .8 || y === 7; P(x, y, z, e ? tom(CLARO) : u <= 2.4 * Math.max(0, 1 - k / 6.5) ** 2.2 || (!k && u < 5) ? V : tom(NOITE)); } }, -12, 7, 5); // escudo com a estrela da coroa
     },
     vega(b) { // astronauta
       const B = 0xeef1f6, L = 0xe8772e, C = 0x8f98ab;
@@ -57,6 +79,6 @@ export function registra(m) {
       b.olhos([[-4, 7.6, 7], [4, 7.6, 7]], () => { for (let x = -1; x <= 1; x++) for (let y = -2; y <= 2; y++) P(x, y, 1, Z); });
       b.bracos(10, 13, () => { bola(0, 0, 0, 2.8, 2.8, 2.8, tom(E)); vara([0, -2, 0], [0, -8, 0], 1.5, 1.5, tom(M)); bola(0, -10, 0, 2.4, 2, 2.4, tom(E)); for (const s of [-1, 1]) vara([s * 1.4, -11, 0], [s * 1.8, -14, 1], .8, .7, tom(M)); P(0, -7, 2, Z); });
     }
-  }, { isolda: 57, vega: 52, barto: 58, mare: 56, nilo: 52, pix: 50 });
+  }, { isolda: 62, vega: 52, barto: 58, mare: 56, nilo: 52, pix: 50 });
 }
 export const AVENTUREIROS = ['isolda', 'vega', 'barto', 'mare', 'nilo', 'pix'];

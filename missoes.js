@@ -1,5 +1,5 @@
 /* Missões da Casa: nas folgas do Claude, aventureiros pedem poções.
- * O jogador colhe os ingredientes pela casa, prepara no caldeirão seguindo a receita e guarda no grimório.
+ * O jogador guia o mago pela casa (setas, WASD, alavanca ou toque no chão), colhe os ingredientes, prepara no caldeirão seguindo a receita e guarda no grimório.
  * Quando o Claude começa a trabalhar, a missão fica em pausa. O progresso fica só neste aparelho (localStorage).
  *
  * Para criar uma poção: acrescente um item em MISSOES. Receita, um passo por ponto e vírgula:
@@ -120,7 +120,7 @@ const estrelas = n => `<span class="jg-e" role="img" aria-label="${n} de 3 estre
 /* ---------- o jogo ---------- */
 export function criaJogo({ casa, entra, LS }) {
   const S = Object.assign({ feitas: {}, atual: null }, LS('jogo') || {}); if (S.atual && !MISSOES.some(m => m.id === S.atual.id)) S.atual = null;
-  let raiz = null, tela = null, oferta = null, folga = true, lugar = null, recado = '', ruim = false, prog = 0, ponto = null, receita = null, ultimo = null, tic = 0; // tela: null, 'convite', 'missao', 'fim', 'grimorio' ou 'receita'
+  let raiz = null, tela = null, oferta = null, folga = true, recado = '', ruim = false, prog = 0, ponto = null, receita = null, ultimo = null, tic = 0; // tela: null, 'convite', 'missao', 'fim', 'grimorio' ou 'receita'
   const salva = () => LS('jogo', S), M = id => MISSOES.find(m => m.id === id), total = () => Object.keys(S.feitas).length, nivel = () => NIVEIS.filter(n => total() >= n[0]).pop()[1];
   const calmo = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
   const tem = () => { const a = S.atual, m = M(a.id); return Object.entries(m.leva).every(([k, n]) => (a.tem[k] || 0) >= n); };
@@ -134,16 +134,25 @@ export function criaJogo({ casa, entra, LS }) {
     const c = casa(); if (!c || !raiz) return; const a = S.atual, on = jogando() && folga;
     raiz.querySelector('.jg-marcas').innerHTML = ''; let L = [];
     if (on && a.fase === 'coleta') {
-      const m = M(a.id), falta = Object.keys(m.leva).filter(k => (a.tem[k] || 0) < m.leva[k]), outros = a.outros.filter(k => !m.leva[k]);
-      L = [...outros, ...falta].filter(k => ITENS[k][1] === lugar).map(k => { const b = document.createElement('button'); b.type = 'button'; b.className = 'jg-marca'; b.dataset.j = 'pega:' + k; b.setAttribute('aria-label', nomeDe(k)); b.innerHTML = `<span>${icone(k, 24)}</span>`; raiz.querySelector('.jg-marcas').append(b); return { el: b, p: ITENS[k][2], nv: ITENS[k][1] === 'quarto' ? 2 : 1 }; });
+      const m = M(a.id), falta = Object.keys(m.leva).filter(k => (a.tem[k] || 0) < m.leva[k]), outros = falta.length ? a.outros.filter(k => !m.leva[k]) : [];
+      L = [...outros, ...falta].map(k => { const b = document.createElement('button'); b.type = 'button'; b.className = 'jg-marca'; b.dataset.j = 'anda:' + k; b.setAttribute('aria-label', 'Ir até: ' + nomeDe(k)); b.innerHTML = `<span>${icone(k, 24)}</span>`; raiz.querySelector('.jg-marcas').append(b); return { k, el: b, p: ITENS[k][2], lugar: ITENS[k][1], nv: ITENS[k][1] === 'quarto' ? 2 : 1, falta: falta.includes(k) }; });
     }
-    c.marcas(L); c.foco(on ? a.fase === 'coleta' ? lugar : 'caldeirao' : tela === 'fim' ? 'caldeirao' : null);
+    const anda = on && a.fase === 'coleta'; raiz.querySelector('.jg-ctl').hidden = !anda; if (!anda) { paraTudo(); perto(null); }
+    c.marcas(L); c.guia(anda ? L : null); if (!anda) c.foco(on || tela === 'fim' ? 'caldeirao' : null);
     if (on && a.fase === 'preparo') c.caldo(mistura(a, M(a.id)));
     mede();
   }
+  /* guiar o mago: teclado, alavanca na tela ou toque no chão (este fica no casa3d.js) */
+  const teclas = new Set(), alav = { id: null, x: 0, y: 0 }; let aqui = null;
+  const TECLA = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
+  const guiando = () => jogando() && folga && S.atual.fase === 'coleta' && raiz && !document.querySelector('dialog[open]');
+  function manda() { let x = alav.x, y = alav.y; for (const t of teclas) { x += TECLA[t][0]; y += TECLA[t][1]; } const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } casa()?.direcao(x, y); }
+  function paraTudo() { teclas.clear(); alav.id = null; alav.x = alav.y = 0; const b = raiz?.querySelector('.jg-alav i'); if (b) b.style.transform = ''; casa()?.direcao(0, 0); }
+  function perto(k) { aqui = k; if (k && ruim && jogando()) { diz(''); const m = raiz?.querySelector('.jg-m'); if (m) m.textContent = ''; } const b = raiz?.querySelector('.jg-col'); if (!b) return; b.hidden = !k; if (k) { b.dataset.j = 'pega:' + k; b.innerHTML = `<i>${icone(k, 24)}</i><span>Coletar ${nomeDe(k).toLowerCase()}</span>`; } }
+  function puxa(e) { const a = raiz.querySelector('.jg-alav'), q = a.getBoundingClientRect(), R = q.width / 2; let x = (e.clientX - q.left - R) / (R * .7), y = (e.clientY - q.top - R) / (R * .7); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } a.firstElementChild.style.transform = `translate(${x * R * .5}px,${y * R * .5}px)`; [alav.x, alav.y] = m < .18 ? [0, 0] : [x, y]; manda(); }
   function mistura(a, m) { const k = a.passo / m.P.length, h = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), A = h('#7dff9a'), B = h(m.cor); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
   function mede() { // o painel empurra a cena para o lado (ou para cima, no celular)
-    const c = casa(), p = raiz?.querySelector('.jg-p'), s = raiz?.parentElement; if (!c || !s) return; if (!p || !tela) { c.desvio(0, 0); return; } const largo = s.clientWidth > 760; c.desvio(largo ? (p.offsetWidth + 24) / 2 : 0, largo ? 0 : p.offsetHeight / 2);
+    const c = casa(), p = raiz?.querySelector('.jg-p'), s = raiz?.parentElement; if (!c || !s) return; if (!p || !tela) { c.desvio(0, 0); return; } raiz.style.setProperty('--pb', p.offsetHeight + 'px'); const largo = s.clientWidth > 760; c.desvio(largo ? (p.offsetWidth + 24) / 2 : 0, largo ? 0 : p.offsetHeight / 2);
   }
 
   /* ---------- telas ---------- */
@@ -154,9 +163,9 @@ export function criaJogo({ casa, entra, LS }) {
     missao() {
       const a = S.atual, m = M(a.id), g = GENTE[m.de]; if (!folga) return cab(m.nome, 'Em pausa') + `<p>O Claude começou a trabalhar e precisa do caldeirão. A missão continua daqui quando ele descansar.</p>`;
       if (a.fase === 'coleta') {
-        const K = Object.keys(m.leva), pronto = tem(), aqui = k => K.some(i => ITENS[i][1] === k && (a.tem[i] || 0) < m.leva[i]);
-        return cab(m.nome, 'Para ' + g.nome) + `<h4>1. Junte os ingredientes</h4><ul class="jg-i">${K.map(k => { const n = a.tem[k] || 0, ok = n >= m.leva[k]; return `<li${ok ? ' class="ok"' : ''}><button type="button" data-j="vai:${ITENS[k][1]}"${ok ? ' disabled' : ''}>${icone(k)}<span>${nomeDe(k)}<small>${ok ? 'Guardado' : LUGARES[ITENS[k][1]]}</small></span><b>${n}/${m.leva[k]}</b></button></li>`; }).join('')}</ul>`
-          + (pronto ? `<div class="jg-b"><button type="button" class="btn" data-j="prepara">Ir para o caldeirão</button></div>` : `<nav class="jg-lug" aria-label="Lugares da casa">${Object.keys(LUGARES).map(k => `<button type="button" data-j="vai:${k}" aria-pressed="${k === lugar}"${aqui(k) ? ' class="tem"' : ''}>${LUGARES[k]}</button>`).join('')}</nav>`);
+        const K = Object.keys(m.leva);
+        return cab(m.nome, 'Para ' + g.nome) + `<h4>1. Junte os ingredientes</h4><ul class="jg-i">${K.map(k => { const n = a.tem[k] || 0, ok = n >= m.leva[k]; return `<li${ok ? ' class="ok"' : ''}>${icone(k)}<span>${nomeDe(k)}<small>${ok ? 'Guardado' : LUGARES[ITENS[k][1]]}</small></span><b>${n}/${m.leva[k]}</b></li>`; }).join('')}</ul>`
+          + (tem() ? `<div class="jg-b"><button type="button" class="btn" data-j="prepara">Ir para o caldeirão</button></div>` : '');
       }
       const p = m.P[a.passo]; return cab(m.nome, `Passo ${a.passo + 1} de ${m.P.length}`) + `<h4 class="jg-agora">${oQue(p)}</h4>${controle(p, a, m)}<details${receita ? ' open' : ''}><summary>Receita completa</summary>${lista(m, a.passo)}</details>`;
     },
@@ -187,7 +196,6 @@ export function criaJogo({ casa, entra, LS }) {
     if (!raiz) return; const p = raiz.querySelector('.jg-p'), av = raiz.querySelector('.jg-av'), rolou = p.scrollTop; clearInterval(tic); raiz.parentElement.classList.toggle('jogando', !!tela);
     p.hidden = !tela; if (tela) { const ativo = p.contains(document.activeElement) && document.activeElement.dataset.j; p.innerHTML = T[tela]() + `<p class="jg-m${ruim ? ' ruim' : ''}" role="status">${esc(recado)}</p>`; p.dataset.t = tela; if (foca) { p.scrollTop = 0; p.querySelector('h3').focus({ preventScroll: true }); } else { p.scrollTop = rolou; if (ativo) (p.querySelector(`[data-j="${CSS.escape(ativo)}"]:not(:disabled)`) || p.querySelector('h3')).focus({ preventScroll: true }); } }
     p.querySelector('details')?.addEventListener('toggle', e => { receita = e.target.open || null; mede(); });
-    const nav = p.querySelector('.jg-lug'), at = nav?.querySelector('[aria-pressed=true]'); if (at) nav.scrollLeft = at.offsetLeft - nav.offsetLeft - (nav.clientWidth - at.offsetWidth) / 2;
     const b = p.querySelector('.jg-ponto b'); if (b) tic = setInterval(() => { b.style.left = onde() + '%'; }, 30);
     av.hidden = !!tela || !(oferta || S.atual) || !folga; if (!av.hidden) av.innerHTML = oferta ? `<b>!</b>${GENTE[M(oferta.id).de].nome} tem uma missão` : `<b>…</b>Continuar a missão`;
     cena();
@@ -197,19 +205,19 @@ export function criaJogo({ casa, entra, LS }) {
   function erra(t) { S.atual.erros++; salva(); diz(t, true); desenha(); }
   function avanca(t) { const a = S.atual, m = M(a.id); a.passo++; salva(); receita = receita && raiz.querySelector('details')?.open; if (a.passo >= m.P.length) { termina(); return; } arma(); diz(t); desenha(); }
   function termina() { const a = S.atual, m = M(a.id), n = a.erros === 0 ? 3 : a.erros < 3 ? 2 : 1; S.feitas[m.id] = Math.max(n, S.feitas[m.id] || 0); S.fim = { id: m.id, n }; S.atual = null; salva(); casa()?.caldo(m.cor); for (const k of [0, 250, 500]) setTimeout(() => casa()?.respinga(m.cor, 22), k); casa()?.fase('fim'); tela = 'fim'; receita = null; diz(''); desenha(true); }
-  function abreMissao() { const a = S.atual; if (a.fase === 'coleta' && !lugar) lugar = ITENS[Object.keys(M(a.id).leva).find(k => (a.tem[k] || 0) < M(a.id).leva[k]) || 'brasa'][1]; if (a.fase === 'preparo') arma(); tela = 'missao'; entra(); if (folga) casa()?.fase(a.fase); desenha(true); }
+  function abreMissao() { const a = S.atual; if (a.fase === 'preparo') arma(); tela = 'missao'; entra(); if (folga) casa()?.fase(a.fase); desenha(true); }
 
   const ACOES = {
     abre() { diz(''); if (oferta) { tela = 'convite'; entra(); } else if (S.atual) { ACOES.continua(); return; } else tela = 'grimorio'; desenha(true); },
     grimorio() { diz(''); receita = null; tela = 'grimorio'; desenha(true); }, receita(id) { receita = id; tela = 'receita'; desenha(true); },
     fecha() { tela = null; receita = null; diz(''); desenha(); raiz.parentElement.querySelector('#casaM')?.focus({ preventScroll: true }); },
     chama() { const q = alguem(); tela = null; diz(''); casa()?.convoca(q); desenha(); },
-    aceita() { const m = M(oferta.id), K = Object.keys(m.leva); S.atual = { id: m.id, fase: 'coleta', tem: {}, passo: 0, erros: 0, outros: distrai(m), ordem: embaralha(K) }; oferta = null; lugar = null; salva(); diz('Toque nos ingredientes que brilham na casa.'); abreMissao(); },
+    aceita() { const m = M(oferta.id), K = Object.keys(m.leva); S.atual = { id: m.id, fase: 'coleta', tem: {}, passo: 0, erros: 0, outros: distrai(m), ordem: embaralha(K) }; oferta = null; salva(); diz(matchMedia('(pointer:coarse)').matches ? 'Leve o mago até os ingredientes.' : 'Leve o mago até os ingredientes: setas ou clique no chão.'); abreMissao(); },
     recusa() { oferta = null; tela = null; casa()?.fase('fora'); desenha(); },
     larga() { S.atual = null; salva(); casa()?.fase('fora'); diz('Missão encerrada.'); desenha(true); },
     continua() { const q = M(S.atual.id).de, i = casa()?.info(); if (folga && !i?.avF) casa()?.convoca(q, S.atual.fase); abreMissao(); },
-    vai(k) { lugar = k; diz(''); desenha(); },
-    pega(k) { const a = S.atual, m = M(a.id); if (!m.leva[k]) { diz(`${nomeDe(k)}: não está na receita.`, true); desenha(); return; } a.tem[k] = Math.min(m.leva[k], (a.tem[k] || 0) + 1); salva(); diz(tem() ? 'Tudo pronto!' : `${nomeDe(k)}: guardado.`); desenha(); },
+    anda(k) { casa()?.ate(k); },
+    pega(k) { if (!guiando() || k !== aqui) return; const a = S.atual, m = M(a.id); if (!m.leva[k]) { diz(`${nomeDe(k)}: não está na receita.`, true); desenha(); return; } a.tem[k] = Math.min(m.leva[k], (a.tem[k] || 0) + 1); salva(); diz(tem() ? 'Tudo pronto!' : `${nomeDe(k)}: guardado.`); desenha(); },
     prepara() { const a = S.atual; a.fase = 'preparo'; a.passo = 0; salva(); casa()?.fase('preparo'); arma(); diz(''); desenha(true); },
     fogo(k) { const p = passo('fogo'); if (!p) return; if (p.x !== k) { erra('Não é esse fogo. Olhe a receita.'); return; } casa()?.respinga('#ff8a2b', 10); avanca('Fogo no ponto.'); },
     mexe(l) { const p = passo('mexe'); if (!p) return; if (p.lado !== l) { prog = 0; erra('Lado errado! A poção espirrou. Comece as voltas de novo.'); return; } casa()?.respinga(mistura(S.atual, M(S.atual.id)), 5); if (++prog >= p.n) avanca('Bem mexido.'); else { diz(''); desenha(); } },
@@ -221,11 +229,18 @@ export function criaJogo({ casa, entra, LS }) {
   const passo = t => { const a = S.atual, p = a?.fase === 'preparo' && M(a.id).P[a.passo]; return p && p.t === t ? p : null; };
   document.addEventListener('click', e => { const b = e.target.closest?.('[data-j]'); if (!b || !raiz?.parentElement.contains(b)) return; const [k, ...r] = b.dataset.j.split(':'); if (!folga && ['aceita', 'pega', 'prepara', 'chama'].includes(k)) return; ACOES[k]?.(r.join(':')); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && tela && raiz?.contains(document.activeElement)) ACOES.fecha(); });
+  document.addEventListener('keydown', e => {
+    if (!guiando() || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
+    if (TECLA[e.code]) { e.preventDefault(); teclas.add(e.code); manda(); } else if (aqui && !e.repeat && (e.code === 'KeyE' || ((e.code === 'Enter' || e.code === 'Space') && !e.target.closest?.('button,a,summary')))) { e.preventDefault(); ACOES.pega(aqui); }
+  });
+  document.addEventListener('keyup', e => { if (teclas.delete(e.code)) manda(); }); addEventListener('blur', () => { if (teclas.size || alav.id !== null) paraTudo(); });
   addEventListener('resize', () => mede());
 
   return {
-    monta(sec) { if (raiz?.parentElement === sec) return; raiz = document.createElement('div'); raiz.className = 'jg'; raiz.innerHTML = '<div class="jg-marcas"></div><button type="button" class="jg-av" data-j="abre" hidden></button><section class="jg-p" aria-label="Missão" hidden></section>'; sec.append(raiz); tela = null; desenha(); },
-    solta() { raiz = null; clearInterval(tic); },
+    monta(sec) { if (raiz?.parentElement === sec) return; raiz = document.createElement('div'); raiz.className = 'jg'; raiz.innerHTML = '<div class="jg-marcas"></div><div class="jg-ctl" hidden><div class="jg-alav" aria-hidden="true"><i></i></div><button type="button" class="jg-col" hidden></button></div><button type="button" class="jg-av" data-j="abre" hidden></button><section class="jg-p" aria-label="Missão" hidden></section>'; sec.append(raiz); tela = null; aqui = null;
+      const v = raiz.querySelector('.jg-alav'); v.addEventListener('pointerdown', e => { e.preventDefault(); alav.id = e.pointerId; try { v.setPointerCapture(e.pointerId); } catch (_) { } puxa(e); }); v.addEventListener('pointermove', e => { if (e.pointerId === alav.id) puxa(e); });
+      for (const n of ['pointerup', 'pointercancel']) v.addEventListener(n, e => { if (e.pointerId === alav.id) { alav.id = null; alav.x = alav.y = 0; v.firstElementChild.style.transform = ''; manda(); } }); desenha(); },
+    perto, solta() { paraTudo(); casa()?.guia(null); raiz = null; clearInterval(tic); },
     nomeDe: k => GENTE[k]?.nome, tem: k => !!GENTE[k],
     aventura(q) { if (S.atual) { casa()?.fase(S.atual.fase); return M(S.atual.id).de; } return GENTE[q] ? q : Math.random() < .55 ? alguem() : null; },
     fala(k, momento) { const g = GENTE[k]; if (!g) return null; const v = g[momento] || []; return momento === 'oi' ? v : [].concat(v[Math.floor(Math.random() * v.length)] || []); },

@@ -478,6 +478,45 @@ function caminho(de, para) { // cômodos em árvore, com a sala na raiz
   return r;
 }
 
+/* ---------- mapa de onde o mago pode pisar, tirado dos próprios cubinhos ----------
+   Quadrados de 2 × 2 cubinhos, um mapa por andar. O que é alto demais para passar por cima (móvel, parede, cerca, tronco) vira obstáculo. */
+const GX = NX >> 1, GZ = NZ >> 1, GN = GX * GZ, cheio = [new Uint8Array(GN), new Uint8Array(GN)], CHAO2 = new Uint8Array(GN); let pisa = null;
+const noTeto = (x, z) => (x > 36 && x < 133 && z > 16 && z < 100) || (x > 127 && x < 190 && z > 22 && z < 96) || noLab(x, z, 32);
+const naEscada = (x, z) => x >= 88 && x <= 126 && z >= 27 && z <= 33;
+const altura = (x, z, nv) => naEscada(x, z) ? lerp(PISO, ALTO, lim((x - 90) / 34, 0, 1)) : nv === 2 ? ALTO : noTeto(x, z) ? PISO : chaoY(x, z) + 1;
+const zona = (x, z, nv) => nv === 2 ? 'quarto' : noTeto(x, z) ? comodo(x, PISO, Math.min(z, 98)) : 'fora';
+function anota(nv) { // chamada logo depois de desenhar cada peça, com a grade ainda cheia
+  for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const o = j * GX + i, x = i * 2 - DX, z = j * 2 - DZ, f = nv === 1 && !noTeto(x, z), b = nv === 2 ? ALTO : f ? chaoY(x, z) + 1 : PISO; // lá fora a copa das árvores não atrapalha
+    for (let k = 0; k < 4; k++) { const X = i * 2 + (k & 1), Z = j * 2 + (k >> 1); if (nv === 2 && (V[ix(X, ALTO - 1, Z)] || V[ix(X, ALTO - 2, Z)])) CHAO2[o] = 1; for (let y = b + 6; y < b + (f ? 11 : 23) && !cheio[nv - 1][o]; y++) if (V[ix(X, y, Z)]) cheio[nv - 1][o] = 1; } }
+}
+const casaDe = (x, z, nv) => (naEscada(x, z) ? x > 107 ? 1 : 0 : nv - 1) * GN + lim(Math.round((z + DZ - .5) / 2), 0, GZ - 1) * GX + lim(Math.round((x + DX - .5) / 2), 0, GX - 1);
+const pontoDe = c => { const nv = c >= GN ? 2 : 1, o = c % GN; return [(o % GX) * 2 - DX + .5, Math.floor(o / GX) * 2 - DZ + .5, nv]; };
+const pode = (x, z, nv) => pisa[casaDe(x, z, nv)] === 1;
+function fechaMapa() {
+  pisa = new Uint8Array(GN * 2); const R = 1;
+  for (let c = 0; c < GN * 2; c++) { const [x, z, nv] = pontoDe(c), o = c % GN, i = o % GX, j = (o - i) / GX; if (i < 3 || j < 3 || i > GX - 4 || j > GZ - 4) continue;
+    if (x > 86 && x < 130 && z > 20 && z < 39) { pisa[c] = naEscada(x, z) ? (x > 107 ? 2 : 1) === nv ? 1 : 0 : x > 126 || (nv === 1 && x < 88) ? 1 : 0; if (naEscada(x, z)) continue; if (!pisa[c]) continue; }
+    if (nv === 1 ? !noTeto(x, z) && (chaoR(x, z) > .93 || noLago(x, z, 1) || (z < 20 && x < 196)) : !CHAO2[o]) { pisa[c] = 0; continue; }
+    let ok = 1; for (let b = -R; b <= R && ok; b++) for (let a = -R; a <= R; a++) if (a * a + b * b < 3 && cheio[nv - 1][o + b * GX + a]) { ok = 0; break; } pisa[c] = ok; }
+  for (const [x0, z0, x1, z1, nv] of [[31, 60, 52, 60, 1], [139, 70, 119, 70, 1], [60, 108, 60, 86, 1], [90, 30, 82, 44, 1], [124, 30, 124, 46, 2], [70, 92, 70, 70, 2]]) // portas e pés da escada: sempre abertos
+    for (let k = 0; k <= 30; k++) for (let b = -3; b <= 3; b += 1.5) for (let a = -3; a <= 3; a += 1.5) { const x = lerp(x0, x1, k / 30) + a, z = lerp(z0, z1, k / 30) + b, c = casaDe(x, z, nv); if (naEscada(x, z) || (c >= GN ? 2 : 1) === nv) pisa[c] = 1; }
+  const D = espalha(casaDe(82, 60, 1)).d; for (let c = 0; c < GN * 2; c++) if (D[c] === Infinity) pisa[c] = 0; // cantos sem saída não contam
+}
+function espalha(de, ate = -1) { // menor caminho a partir de um quadrado (Dijkstra com baldes)
+  const d = new Float32Array(GN * 2).fill(Infinity), v = new Int32Array(GN * 2).fill(-1), B = [[de]]; d[de] = 0;
+  for (let n = 0; n < B.length; n++) for (const c of B[n] || []) { if (Math.floor(d[c]) !== n) continue; if (c === ate) return { d, v };
+    const [x, z, nv] = pontoDe(c); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (!a && !b) continue; const X = x + a * 2, Z = z + b * 2, q = casaDe(X, Z, nv); if (!pisa[q] || (a && b && (!pode(X, z, nv) || !pode(x, Z, nv)))) continue; const k = d[c] + (a && b ? 1.414 : 1); if (k < d[q] - .001) { d[q] = k; v[q] = c; (B[Math.floor(k)] ||= []).push(q); } } }
+  return { d, v };
+}
+function maisPerto(x, z, nv, so) { // quadrado livre mais próximo de um ponto
+  let m = -1, md = 1e9; const f = (nv - 1) * GN; for (let c = f; c < f + GN; c++) if (pisa[c]) { const p = pontoDe(c), k = Math.hypot(p[0] - x, p[1] - z); if (k < md && (!so || zona(p[0], p[1], nv) === so)) { md = k; m = c; } } return [m, md];
+}
+function trajeto(x, z, nv, alvo) { // pontos [x, z, altura] até um quadrado, sem quinas à toa
+  const de = pode(x, z, nv) ? casaDe(x, z, nv) : maisPerto(x, z, nv)[0], { d, v } = espalha(de, alvo); if (d[alvo] === Infinity) return null; const L = []; for (let c = alvo; c >= 0; c = v[c]) L.unshift(pontoDe(c));
+  const reta = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])); for (let i = 0; i <= n; i++) { const X = lerp(a[0], b[0], i / n), Z = lerp(a[1], b[1], i / n); if (naEscada(X, Z) || !pode(X, Z, a[2])) return false; } return true; };
+  const r = [L[0]]; for (let i = 0; i < L.length - 1;) { let j = i + 1; while (j + 1 < L.length && L[j + 1][2] === L[i][2] && reta(L[i], L[j + 1])) j++; r.push(L[j]); i = j; } return r.map(p => [p[0], p[1], altura(...p)]);
+}
+
 const TRABALHO = ['pensando', 'lendo', 'pesquisando', 'escrevendo', 'executando', 'testando'], PREPARO = 22; // todo trabalho começa no laboratório: segundos mexendo a poção antes de ir ao lugar da tarefa
 const lugarDe = k => k === 'pensando' ? 'pocao' : k;
 
@@ -491,10 +530,10 @@ export async function criaCasa(cb = {}) {
   const vid = c => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, clippingPlanes: c ? [c] : null }), vidros = new Map([[mat, vid()], ...matP.map((m, k) => [m, vid(cortes[k])])]);
   const peca = (ms, pai = cena, m = mat, n = acesa) => { const g = new THREE.Group(); ms.forEach((a, i) => { if (!a) return; const x = new THREE.Mesh(a, i === 2 ? vidros.get(m) : i ? n : m); x.position.set(-DX, 0, -DZ); if (!i) x.castShadow = x.receiveShadow = true; g.add(x); }); pai.add(g); return g; };
 
-  peca(ilha()); await respira();
-  const alto = peca(andarAlto()); await respira(); // o segundo andar sobe junto com o telhado quando se olha o térreo
-  const paredes = []; for (const d of PAREDES) { const k = d.alto || 0; paredes.push({ g: peca(parede(d), k ? alto : cena, matP[k], acesaP[k]), n: d.n, q: d.baixa || 29, d: 0, nv: 1 + k }); await respira(); }
-  paredes.push({ g: peca(paredeLab(), cena, matP[0], acesaP[0]), q: 21, d: 0, nv: 1 }); await respira();
+  peca(ilha()); anota(1); await respira();
+  const alto = peca(andarAlto()); anota(2); await respira(); // o segundo andar sobe junto com o telhado quando se olha o térreo
+  const paredes = []; for (const d of PAREDES) { const k = d.alto || 0; paredes.push({ g: peca(parede(d), k ? alto : cena, matP[k], acesaP[k]), n: d.n, q: d.baixa || 29, d: 0, nv: 1 + k }); anota(1 + k); await respira(); }
+  paredes.push({ g: peca(paredeLab(), cena, matP[0], acesaP[0]), q: 21, d: 0, nv: 1 }); anota(1); fechaMapa(); await respira();
   const teto = peca(cobertura()); await respira();
   const tetoBaixo = peca(cobreBaixo()); await respira();
   const folha = peca(porta(), cena, matP[0], acesaP[0]); folha.children[0].position.set(-1, -1, -1); folha.position.set(55, PISO, 97);
@@ -546,10 +585,41 @@ export async function criaCasa(cb = {}) {
     avF = null; junto = false; caldo.visible = false; if (livre()) { vai('folga'); desde = tempo; } if (la) for (const p of LAB_VOLTA) yield { p };
     for (const p of [[62, 80, PISO], [60, 90, PISO], [60, 103, 21], [65, 114, 21], [61, 126, 21]]) yield { p }; yield { papo: conv('tchau'), modo: 'acena', giro: 0 }; for (const p of [[58, 140, 21], [59, 151, 21]]) yield { p };
   }
-  const FOCOS = { sala: [82, 32, 58, 44], cozinha: [158, 34, 52, 40], lab: [10, 34, 60, 38], quarto: [92, 74, 62, 44, 2], horta: [118, 26, 118, 44], lago: [-20, 28, 94, 48], quintal: [205, 42, 56, 46], caldeirao: [6, 38, 56, 27] }; // x, y, z, raio que cabe na tela, andar
+  /* ---------- o jogador guia o mago (só na coleta) ---------- */
+  let guia = null, solto = false; // guia: { L: itens, vx, vy: direção na tela, k: item ao alcance }; solto: saiu do controle longe dos caminhos de sempre
+  const seta = new THREE.Mesh(new THREE.RingGeometry(3.4, 4.8, 24), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: .9, depthWrite: false })); seta.rotation.x = -PI / 2; seta.visible = false; cena.add(seta);
+  const nvMago = () => casaDe(pos.x, pos.z, pos.y > 43 ? 2 : 1) >= GN ? 2 : 1, alcances = new Map();
+  function alcance(q) { // de onde dá para colher: o lugar livre mais perto, no mesmo cômodo
+    if (!alcances.has(q.k)) { const [x, , z] = q.p, so = { sala: 'sala', cozinha: 'cozinha', lab: 'lab', quarto: 'quarto' }[q.lugar] || 'fora', [c, d] = maisPerto(x, z, q.nv, so); alcances.set(q.k, { c, so, r: Math.max(17, d + 9) }); } return alcances.get(q.k);
+  }
+  function iria(c) { const r = trajeto(pos.x, pos.z, nvMago(), c); if (!r) return; rota = r; const f = r[r.length - 1]; seta.position.set(f[0], f[2] + .4, f[1]); seta.visible = true; pede(); }
+  function toca(e) { // toque no chão: ele vai até lá
+    const b = cv.getBoundingClientRect(), nv = nivel, c = new THREE.Raycaster(), p = new THREE.Vector3(); c.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam);
+    if (!c.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -(nv === 2 ? ALTO : 22)), p)) return; const [q, d] = maisPerto(p.x, p.z, nv); if (q >= 0 && d < 22) iria(q);
+  }
+  function guiado(dt, f) { // devolve o ângulo para onde andou, ou null
+    const nv = nvMago(); let { vx, vy } = guia, r = null; const preso = !pode(pos.x, pos.z, nv);
+    if (vx || vy || (preso && !rota.length)) {
+      rota = []; let dx, dz; if (preso) { const p = pontoDe(maisPerto(pos.x, pos.z, nv)[0]); dx = p[0] - pos.x; dz = p[1] - pos.z; } else { const c = Math.cos(v3.az), s = Math.sin(v3.az); dx = vx * c + vy * s; dz = -vx * s + vy * c; }
+      const m = Math.hypot(dx, dz) || 1, v = 60 * dt * (preso ? 1 : Math.min(1, m)); dx *= v / m; dz *= v / m; r = Math.atan2(dx, dz);
+      if (preso || pode(pos.x + dx, pos.z + dz, nv)) { pos.x += dx; pos.z += dz; } else if (Math.abs(dx) > .01 && pode(pos.x + dx, pos.z, nv)) pos.x += dx; else if (Math.abs(dz) > .01 && pode(pos.x, pos.z + dz, nv)) pos.z += dz;
+    }
+    if (!rota.length) { seta.visible = false; pos.y += (altura(pos.x, pos.z, nvMago()) - pos.y) * f(16); }
+    let k = null, md = 9; const n2 = nvMago(), zn = zona(pos.x, pos.z, n2); for (const q of guia.L) { const a = alcance(q), d = Math.hypot(q.p[0] - pos.x, q.p[2] - pos.z) / a.r; if (q.nv === n2 && zn === a.so && d <= 1 && d + (q.falta ? 0 : .3) < md) { md = d + (q.falta ? 0 : .3); k = q.k; } }
+    if (k !== guia.k) { guia.k = k; cb.perto?.(k); }
+    foco = [pos.x, pos.y + 13, pos.z, W < 760 ? 38 : 42, n2]; return r;
+  }
+  const FOCOS = { caldeirao: [6, 38, 56, 27] }; // x, y, z, raio que cabe na tela, andar
   let foco = null, fk = 0, marcas = [], desv = [0, 0], dv = [0, 0]; const ft = { x: 82, y: 32, z: 58, r: 44 };
   const caldo = new THREE.Mesh(new THREE.CircleGeometry(5.5, 24), new THREE.MeshBasicMaterial({ color: 0x7dff9a })), caldoC = new THREE.Color(); caldo.rotation.x = -PI / 2; caldo.position.set(-1.5, 37.12, 52.5); caldo.visible = false; cena.add(caldo);
-  function poeMarcas() { for (const q of marcas) { PV.set(...q.p).project(cam); const x = lim((PV.x + 1) / 2 * W, 28, W - dv[0] * 2 - 28), y = lim((1 - PV.y) / 2 * H, W < 760 ? 92 : 30, H - dv[1] * 2 - 28), ve = ab > .7 && nivel === (q.nv || 1); /* fora da tela, a marca fica presa na borda: nada é inalcançável */ if (q.ve !== ve) { q.ve = ve; q.el.style.visibility = ve ? 'visible' : 'hidden'; } if (ve) q.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } }
+  function poeMarcas() {
+    const n2 = guia ? nvMago() : 0, cel = W < 760;
+    for (const q of marcas) { // o que falta na receita aponta o caminho pela borda (ou pela escada, se for em outro andar); o resto só brilha de perto
+      const outro = q.nv !== n2, dist = Math.hypot(q.p[0] - pos.x, q.p[2] - pos.z); if (outro) PV.set(107, 50, 30); else PV.set(...q.p); PV.project(cam);
+      const x0 = (PV.x + 1) / 2 * W, y0 = (1 - PV.y) / 2 * H, x = lim(x0, 28, W - dv[0] * 2 - 28), y = lim(y0, cel ? 92 : 30, H - dv[1] * 2 - (cel ? 150 : 28)), fora = x !== x0 || y !== y0, ve = !!guia && ab > .7 && (q.falta || (!outro && dist < 62 && !fora));
+      if (q.ve !== ve) { q.ve = ve; q.el.style.visibility = ve ? 'visible' : 'hidden'; } if (ve) { q.el.classList.toggle('longe', fora || outro); q.el.classList.toggle('perto', q.k === guia.k); q.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
+    }
+  }
   function* roteiro() { // cada passo: ir a um ponto { p }, conversar { papo } ou ficar { s }; e mais modo, giro, amor, ate
     const vir = [[58, 140, 21], [61, 126, 21]]; for (const p of vir) yield { p }; yield { papo: conv('grito'), modo: 'acena', giro: 0 };
     const j = cb.visita ? 1 : Math.random(); if (j < .3) { yield { p: [56, 134, 21] }; yield { p: [18, 133, 21] }; yield { s: 7, modo: 'senta', giro: -1.1 }; yield { p: [56, 134, 21] }; } // olha o lago
@@ -583,8 +653,9 @@ export async function criaCasa(cb = {}) {
 
   const piso = L => L[4] ? ALTO : L[1] > 99 ? 21 : PISO;
   function vai(k, ja) {
-    const L = LUGAR[k]; ato = k; rota = [];
-    if (ja || calmo()) { pos.x = L[0]; pos.z = L[1]; pos.giro = L[2]; pos.y = piso(L) + (L[3] || 0); return; }
+    const L = LUGAR[k]; ato = k; if (guia) return; rota = [];
+    if (ja || calmo()) { pos.x = L[0]; pos.z = L[1]; pos.giro = L[2]; pos.y = piso(L) + (L[3] || 0); solto = false; return; }
+    if (solto) { solto = false; const r = trajeto(pos.x, pos.z, nvMago(), maisPerto(L[0], L[1], L[4] ? 2 : 1)[0]); if (r) { rota = [...r, [L[0], L[1], piso(L)]]; return; } }
     let de = comodo(pos.x, pos.y, pos.z); const para = comodo(L[0], piso(L), L[1]);
     if (de === 'escada') { const cima = L[4]; rota.push(cima ? [124, 30, ALTO] : [90, 30, PISO]); de = cima ? 'quarto' : 'sala'; }
     rota.push(...caminho(de, para).map(p => [...p]));
@@ -619,14 +690,16 @@ export async function criaCasa(cb = {}) {
     // passear pela casa quando não há tarefa (ou enquanto pensa)
     if (preparo && !rota.length && t - desde > preparo && !(vis?.a?.anda && t - desde < 85)) { preparo = 0; if (atv !== 'pensando') vai(atv); desde = t; }
     visita(dt, t); if (vis?.av && avF && avF !== 'fora' && vis.z < 90) junto = true; if (junto && !livre()) junto = false;
-    if (!junto && !preparo && !rota.length && PASSEIOS[atv] && t - desde > (atv === 'pensando' ? 11 : 34)) { const L = PASSEIOS[atv]; vai(L[giraP++ % L.length]); desde = t; }
+    if (!junto && !guia && !preparo && !rota.length && PASSEIOS[atv] && t - desde > (atv === 'pensando' ? 11 : 34)) { const L = PASSEIOS[atv]; vai(L[giraP++ % L.length]); desde = t; }
     // andar
+    const gir = guia ? guiado(dt, f) : null;
     let anda = 0; if (rota.length) {
       const [x, z, y] = rota[0], dx = x - pos.x, dz = z - pos.z, d = Math.hypot(dx, dz), v = 58 * dt; if (d <= v) { pos.x = x; pos.z = z; pos.y = y; rota.shift(); if (!rota.length) desde = t; } else { pos.x += dx / d * v; pos.z += dz / d * v; pos.y += (y - pos.y) * v / d; anda = 1; }
       if (d > .5) viraPara(Math.atan2(dx, dz), 12); passo += dt * 14;
-    } else { const L = LUGAR[ato]; viraPara(L[2] + (ato === 'pensando' ? Math.sin(t * .7) * .7 : ato === 'varanda' ? Math.sin(t * .28) * .45 : 0), 8); pos.y += (piso(L) + (L[3] || 0) - pos.y) * f(8); }
+    } else if (guia) { if (gir !== null) { viraPara(gir, 14); passo += dt * 14; anda = 1; } }
+    else { const L = LUGAR[ato]; viraPara(L[2] + (ato === 'pensando' ? Math.sin(t * .7) * .7 : ato === 'varanda' ? Math.sin(t * .28) * .45 : 0), 8); pos.y += (piso(L) + (L[3] || 0) - pos.y) * f(8); }
     function viraPara(g, k) { let d = g - pos.giro; d = Math.atan2(Math.sin(d), Math.cos(d)); pos.giro += d * f(k); }
-    const perto = (pos.y < 40 && pos.z > 88 && pos.x < 68 && pos.x > 52 && (rota.length || pos.z > 99)) || (vis && vis.z > 84 && vis.z < 118); abrePorta += ((perto ? 1 : 0) - abrePorta) * f(7); folha.rotation.y = -abrePorta * 1.9; if (Math.abs((perto ? 1 : 0) - abrePorta) > .01 && frente < .95) R.shadowMap.needsUpdate = true;
+    const perto = (pos.y < 40 && pos.z > 88 && pos.x < 68 && pos.x > 52 && (rota.length || guia || pos.z > 99)) || (vis && vis.z > 84 && vis.z < 118); abrePorta += ((perto ? 1 : 0) - abrePorta) * f(7); folha.rotation.y = -abrePorta * 1.9; if (Math.abs((perto ? 1 : 0) - abrePorta) > .01 && frente < .95) R.shadowMap.needsUpdate = true;
 
     // pose
     const at = anda || rota.length ? null : ato, p = t - desde, [be, bd] = B.bracos, S = Math.sin; let pulo = 0, inc = 0, tomba = 0, cab = 0, lado = 0; be.rotation.set(0, 0, -.12); bd.rotation.set(0, 0, .12);
@@ -656,7 +729,7 @@ export async function criaCasa(cb = {}) {
     const sono = at === 'descansando' || at === 'cama', pisca = sono ? .22 : (t % 3.7) < .13 ? .15 : 1; B.olhos.forEach(o => { o.scale.y = pisca; });
     B.cabeca.rotation.set(cab - .2, lado, 0); B.barba.rotation.x = -inc * .6 + S(t * 1.7) * .015 + (anda ? S(passo * 2) * .03 : 0); B.chapeu.rotation.z = S(t * 1.4) * .02 + (anda ? S(passo) * .05 : 0);
     B.corpo.position.y = 2 + pulo; B.corpo.rotation.set(inc, 0, tomba); B.corpo.scale.y = 1 - senta * .2 + (sono ? S(t * 1.3) * .012 : 0); const chao = pos.y; bon.position.set(pos.x, chao, pos.z); bon.rotation.set(-PI / 2 * deita, pos.giro, 0); pe.position.set(pos.x, chao + .12, pos.z); pe.scale.setScalar(.85 - pulo * .04); const some = dentro && nivel !== nivelMago; bon.visible = !some; pe.visible = !sono && !some; // no andar que não está à vista, ele não aparece
-    const fala = anda ? null : atv === 'pensando' ? '…' : FALA[ato]; for (const k in baloes) { const b = baloes[k]; b.visible = !some && !(quem === 'mago') && k === fala && (ab > .6 || atv === 'esperando'); if (b.visible) { b.position.set(pos.x + (at === 'cama' ? 22 : k === 'z' ? 7 : 0), chao + (at === 'cama' ? 12 : 34) + pulo * .5 + S(t * 2.2) * .8, pos.z); if (k === 'z') { const z = (t * .45) % 1; b.position.y += z * 9 - 4; b.material.opacity = parado ? 1 : S(z * PI); } } }
+    const fala = anda || guia ? null : atv === 'pensando' ? '…' : FALA[ato]; for (const k in baloes) { const b = baloes[k]; b.visible = !some && !(quem === 'mago') && k === fala && (ab > .6 || atv === 'esperando'); if (b.visible) { b.position.set(pos.x + (at === 'cama' ? 22 : k === 'z' ? 7 : 0), chao + (at === 'cama' ? 12 : 34) + pulo * .5 + S(t * 2.2) * .8, pos.z); if (k === 'z') { const z = (t * .45) % 1; b.position.y += z * 9 - 4; b.material.opacity = parado ? 1 : S(z * PI); } } }
 
     // vida da casa
     chamas.forEach((c, i) => { c.scale.set(1.6, 3 + Math.abs(S(t * (7 + i) + i * 2)) * 5 * (i === 2 ? 1.5 : 1), 1.4); }); fogo.position.set(...(ab < .5 ? [80, 46, 62] : nivel === 2 ? [84, 86, 56] : [54, 33, 37])); fogo.intensity = lerp(520, nivel === 2 ? 420 : 380, a) + S(t * 11) * 60 + S(t * 17) * 40; comodosL.forEach(l => { l.intensity = 260 * (1 - a); l.visible = a < 1; }); lamp.intensity = 850 + S(t * 6) * 60;
@@ -666,7 +739,7 @@ export async function criaCasa(cb = {}) {
     po.count = graos.length; graos.forEach((g, i) => { const s = g.t * S(PI * lim(g.vida / g.v0, .03, .97)); M.makeScale(s, s, s).setPosition(g.x, g.y, g.z); po.setMatrixAt(i, M); po.setColorAt(i, C.setHex(g.cor)); }); po.instanceMatrix.needsUpdate = true; if (po.instanceColor) po.instanceColor.needsUpdate = true;
 
     // câmera (nas missões, ela vai para o lugar escolhido e abre espaço para o painel)
-    fk += ((foco ? 1 : 0) - fk) * f(3); if (foco) { const q = fk < .05 ? 1 : f(3.2); ft.x += (foco[0] - ft.x) * q; ft.y += (foco[1] - ft.y) * q; ft.z += (foco[2] - ft.z) * q; ft.r += (foco[3] - ft.r) * q; } for (const i of [0, 1]) dv[i] += (desv[i] - dv[i]) * f(5);
+    fk += ((foco ? 1 : 0) - fk) * f(3); if (foco) { const q = fk < .05 ? 1 : f(guia ? 6 : 3.2); ft.x += (foco[0] - ft.x) * q; ft.y += (foco[1] - ft.y) * q; ft.z += (foco[2] - ft.z) * q; ft.r += (foco[3] - ft.r) * q; } for (const i of [0, 1]) dv[i] += (desv[i] - dv[i]) * f(5);
     if (Math.abs(dv[0]) + Math.abs(dv[1]) > .5) cam.setViewOffset(W, H, dv[0], dv[1], W, H); else if (cam.view?.enabled) cam.clearViewOffset();
     if (caldo.visible) caldo.material.color.lerp(caldoC, f(2.5));
     const largo = cam.aspect > 1.25, n2 = a * (1 - b1), n1 = a * b1, mix = (x, y, z) => x * (1 - a) + y * n1 + z * n2; // de fora, térreo, segundo andar
@@ -676,15 +749,15 @@ export async function criaCasa(cb = {}) {
     alvo.set(lerp(lerp(80, olhar.x, largo ? .15 : .3), olhar.x, seg), mix(72, 34, 77), lerp(68, lim(olhar.z, 45, 96), seg));
     if (fk > .002) alvo.lerp(PV.set(ft.x, ft.y, ft.z), fk);
     cam.position.set(alvo.x + Math.sin(az) * Math.cos(el) * D, alvo.y + Math.sin(el) * D, alvo.z + Math.cos(az) * Math.cos(el) * D); cam.lookAt(alvo); R.render(cena, cam); poePapo(); poeMarcas();
-    if (!parado || mexe || suja > 0) pede();
+    if (!parado || mexe || suja > 0 || (guia && (rota.length || guia.vx || guia.vy))) pede();
   }
 
   /* ---------- girar com o dedo, o mouse ou as setas ---------- */
   let dedo = null;
-  cv.addEventListener('pointerdown', e => { if (e.button) return; dedo = { x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (_) { } cv.classList.add('pega'); });
+  cv.addEventListener('pointerdown', e => { if (e.button) return; dedo = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (_) { } cv.classList.add('pega'); });
   cv.addEventListener('pointermove', e => { if (!dedo) return; v3.azA -= (e.clientX - dedo.x) * .008; if (e.pointerType === 'mouse') v3.elA = lim(v3.elA + (e.clientY - dedo.y) * .005, .1, .85); dedo.x = e.clientX; dedo.y = e.clientY; pede(); });
-  for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { dedo = null; cv.classList.remove('pega'); });
-  cv.addEventListener('keydown', e => { const k = { ArrowLeft: [-.25, 0], ArrowRight: [.25, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1] }[e.key]; if (!k) return; e.preventDefault(); v3.azA += k[0]; v3.elA = lim(v3.elA + k[1], .1, .85); pede(); });
+  for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (guia && dedo && n === 'pointerup' && Math.hypot(e.clientX - dedo.x0, e.clientY - dedo.y0) < 8) toca(e); dedo = null; cv.classList.remove('pega'); });
+  cv.addEventListener('keydown', e => { if (guia) return; const k = { ArrowLeft: [-.25, 0], ArrowRight: [.25, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1] }[e.key]; if (!k) return; e.preventDefault(); v3.azA += k[0]; v3.elA = lim(v3.elA + k[1], .1, .85); pede(); });
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); vivo = false; cb.falhou?.(); });
   document.addEventListener('visibilitychange', () => { antes = performance.now(); pede(); });
   const ro = new ResizeObserver(() => { if (slot && (slot.clientWidth !== W || slot.clientHeight !== H)) arruma(); }), io = new IntersectionObserver(es => { naTela = es[es.length - 1].isIntersecting; antes = performance.now(); pede(); });
@@ -699,7 +772,7 @@ export async function criaCasa(cb = {}) {
       else if (!t || !preparo) { preparo = 0; desde = tempo; vai(k === 'descansando' && avF === 'preparo' ? 'pocao' : lugarDe(k)); } // no meio do preparo, a tarefa nova espera a poção
       pede();
     },
-    oque: () => TRABALHO.includes(atv) && ato === 'pocao' ? OQUE.pocao : atv !== 'descansando' ? null : junto && vis?.av ? (avF === 'espera' ? 'Recebendo ' : avF === 'fim' ? 'Festejando com ' : 'Em missão com ') + cb.nomeDe(vis.nome) : junto && vis ? (ato === 'cha' && !rota.length ? 'Tomando chá com ' : 'Recebendo ') + VISITAS[vis.nome] + (vis.a?.papo?.titulo ? ' · ' + vis.a.papo.titulo : '') : rota.length ? 'Passeando pela casa' : OQUE[ato],
+    oque: () => guia && livre() ? 'Procurando ingredientes' : TRABALHO.includes(atv) && ato === 'pocao' ? OQUE.pocao : atv !== 'descansando' ? null : junto && vis?.av ? (avF === 'espera' ? 'Recebendo ' : avF === 'fim' ? 'Festejando com ' : 'Em missão com ') + cb.nomeDe(vis.nome) : junto && vis ? (ato === 'cha' && !rota.length ? 'Tomando chá com ' : 'Recebendo ') + VISITAS[vis.nome] + (vis.a?.papo?.titulo ? ' · ' + vis.a.papo.titulo : '') : rota.length ? 'Passeando pela casa' : OQUE[ato],
     ensaia(k) { if (LUGAR[k]) { preparo = 0; vai(k); desde = tempo; pede(); } },
     dentro(b) { dentro = b; pede(); },
     /* missões */
@@ -708,10 +781,16 @@ export async function criaCasa(cb = {}) {
     foco(k) { foco = FOCOS[k] || null; pede(); },
     desvio(x, y) { desv = [x, y]; pede(); },
     marcas(L) { marcas = L; pede(); },
+    guia(L) { // lista de itens: o jogador assume o mago; null: ele volta à vida normal
+      if (L && !livre()) L = null; if (L) { if (!guia) { guia = { L, vx: 0, vy: 0 }; rota = []; } guia.L = L; guia.k = undefined; }
+      else if (guia) { guia = null; foco = null; seta.visible = false; solto = true; rota = []; vai(ato); desde = tempo; } pede(); },
+    direcao(x, y) { if (guia) { guia.vx = x; guia.vy = y; antes = Math.max(antes, performance.now() - 40); pede(); } },
+    ate(k) { const q = guia?.L.find(q => q.k === k); if (q) iria(alcance(q).c); },
     caldo(cor) { caldoC.set(cor); if (!caldo.visible) { caldo.visible = true; caldo.material.color.set(0x7dff9a); } pede(); },
     respinga(cor, n = 18) { const c = new THREE.Color(cor).getHex(), a = Math.random() * 99 | 0; for (let i = 0; i < n; i++) solta(-2 + (hz(i, a) - .5) * 7, 38, 52 + (hz(i, a, 1) - .5) * 7, (hz(i, a, 2) - .5) * 18, 14 + hz(i, a, 3) * 20, (hz(i, a, 4) - .5) * 18, 1.3, 1.6, i % 4 ? c : 0xfff2b0, 26); pede(); },
     andar() { escolhido = nivel === 1 ? 2 : 1; pede(); return escolhido; },
     rotulo(s) { cv.setAttribute('aria-label', s); },
-    info: () => ({ tri: R.info.render.triangles, chamadas: R.info.render.calls, atv, pos: { ...pos }, ab, avF, vis: vis && [vis.nome, Math.round(vis.x), Math.round(vis.z)] })
+    mapa: () => ({ pisa, GX, GZ, GN, DX, DZ, alcances }),
+    info: () => ({ guia: guia && guia.k, nv: nivel, solto, rota: rota.length, tri: R.info.render.triangles, chamadas: R.info.render.calls, atv, pos: { ...pos }, ab, avF, vis: vis && [vis.nome, Math.round(vis.x), Math.round(vis.z)] })
   };
 }
