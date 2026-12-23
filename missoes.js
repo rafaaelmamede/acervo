@@ -1,0 +1,238 @@
+/* Missões da Casa: nas folgas do Claude, aventureiros pedem poções.
+ * O jogador colhe os ingredientes pela casa, prepara no caldeirão seguindo a receita e guarda no grimório.
+ * Quando o Claude começa a trabalhar, a missão fica em pausa. O progresso fica só neste aparelho (localStorage).
+ *
+ * Para criar uma poção: acrescente um item em MISSOES. Receita, um passo por ponto e vírgula:
+ *   moe X · poe X · fogo baixo|medio|alto · mexe N direita|esquerda · ponto TEXTO (tirar na hora certa) · palavra X
+ * Todo ingrediente usado precisa estar em ITENS e em `leva` (com a quantidade).
+ */
+
+/* ---------- lugares e ingredientes (p: ponto na casa, em cubinhos; nv: andar) ---------- */
+const LUGARES = { sala: 'Sala', cozinha: 'Cozinha', lab: 'Laboratório', quarto: 'Quarto', horta: 'Horta', lago: 'Lago', quintal: 'Quintal' };
+const ITENS = {
+  cogumelo: ['Cogumelo vermelho', 'lago', [-18, 28, 99], 'cogu', '#c23b3b', '#f3e8d2'],
+  ninfeia: ['Flor do lago', 'lago', [-14, 24, 125], 'flor', '#f0a3cf', '#5fae4a'],
+  pato: ['Pena de pato', 'lago', [-9, 29, 117], 'pena', '#f6f3ea', '#c9c3b4'],
+  gaivota: ['Pena de gaivota', 'lago', [-47, 41, 61], 'pena', '#c3cbd8', '#7f8aa0'],
+  agua: ['Água do poço', 'horta', [90, 31, 126], 'gota', '#58b4e8', '#d8f1ff'],
+  flor: ['Flor da porta', 'horta', [86, 28, 109], 'flor', '#f6d35a', '#5fae4a'],
+  abobora: ['Abóbora', 'horta', [128, 29, 113], 'abob', '#e8812b', '#5f8f3f'],
+  repolho: ['Repolho', 'horta', [122, 27, 119], 'folha', '#8fce6a', '#4f9a3f'],
+  cenoura: ['Cenoura', 'horta', [122, 28, 125], 'raiz', '#e8812b', '#5fae4a'],
+  pimenta: ['Pimentinha', 'horta', [158, 28, 131], 'raiz', '#d9342b', '#4f9a3f'],
+  palha: ['Palha dourada', 'quintal', [200, 27, 68], 'palha', '#e6b64e', '#b98a34'],
+  fruto: ['Fruto da árvore torta', 'quintal', [212, 58, 31], 'fruta', '#b8304f', '#5a56a0'],
+  brasa: ['Brasa da lareira', 'sala', [54, 33, 31], 'fogo', '#ff8a2b', '#ffd75e'],
+  ferro: ['Limalha de ferro', 'sala', [87, 41, 82], 'po', '#7d86a0', '#c3ccd9'],
+  folha: ['Folha da planta', 'sala', [48, 41, 74], 'folha', '#5fae4a', '#3f7a35'],
+  cera: ['Cera de vela', 'sala', [61, 52, 27], 'vela', '#e9b86a', '#ff8a2b'],
+  brilho: ['Brilho da bola de cristal', 'sala', [116, 45, 86], 'estrela', '#c9a9ff', '#9fd6ff'],
+  cristal: ['Cristal roxo', 'lab', [30, 37, 74], 'gema', '#9d7bff', '#e0d3ff'],
+  coruja: ['Pena de coruja', 'lab', [29, 49, 44], 'pena', '#8a6242', '#e8d3a8'],
+  essencia: ['Essência lilás', 'lab', [10, 39, 79], 'frasco', '#b58cff', '#f3e8d2'],
+  tempero: ['Especiarias', 'cozinha', [157, 48, 31], 'po', '#c4702d', '#f0b45e'],
+  maca: ['Maçã', 'cozinha', [169, 42, 32], 'fruta', '#d23b3b', '#6d4a30'],
+  queijo: ['Queijo', 'cozinha', [169, 40, 45], 'queijo', '#f4c84f', '#d99a2b'],
+  pao: ['Pão', 'cozinha', [150, 41, 32], 'pao', '#c98a45', '#f0d6a0'],
+  farinha: ['Farinha', 'cozinha', [178, 32, 82], 'po', '#efe6d2', '#ffffff'],
+  luar: ['Luz da luneta', 'quarto', [110, 81, 97], 'lua', '#ffe9a0', '#b9c8ff'],
+  pluma: ['Pluma do travesseiro', 'quarto', [122, 74, 61], 'pena', '#ffffff', '#cdd6ea']
+};
+/* desenhos de 8 × 8: a = cor principal, b = segunda cor, k = sombra */
+const DESENHOS = {
+  cogu: '..aaaa..|.abaaba.|aaaaaaaa|abaabaaa|..bbbb..|..bbkb..|..bbkb..|........', flor: '..aaaa..|.aakkaa.|.akaaka.|.aakkaa.|..aaaa..|...bb...|.bbbb...|...bbb..',
+  pena: '......aa|....aaab|...aaba.|..aabaa.|..abaa..|.abaa...|.kb.....|k.......', gota: '...aa...|...aa...|..aaaa..|..aaaa..|.abaaaa.|.abaaaa.|.aabaak.|..aaak..',
+  abob: '....bb..|...b....|.aakaka.|aakaakaa|aakaakaa|aakaakaa|.akaaka.|..aaaa..', folha: '.....aa.|...aaaab|..aaaba.|.aaabaa.|.aabaaa.|.abaaa..|.b......|b.......',
+  raiz: '..b.b.b.|...bbb..|..aaaa..|..akaa..|...aaa..|...aka..|....a...|....a...', palha: 'a..a..a.|.a.a.a..|.aaaaa..|..kbk...|..aaa...|.aabaa..|.abaab..|aab.baa.',
+  fruta: '....b...|...b....|.aa.aaa.|aaaaaaaa|abaaaaaa|aaaaaaak|.aaaaak.|..aakk..', fogo: '...a....|...aa...|.a.aaa..|.aaaaaa.|aaabbaaa|aabbbbaa|.abbbba.|..aaaa..',
+  po: '........|...b....|..bab...|..aaab..|.abaaab.|.aaabaa.|aabaaaaa|kaaakaak', vela: '...b....|...bb...|...k....|..aaaa..|..aaka..|..aaaa..|..akaa..|.kkkkkk.',
+  estrela: '...a....|...a....|..aba...|aabbbaa.|..aba...|...a....|...a..b.|......b.', gema: '...aa...|..abba..|.abaaka.|.abaaka.|.abaaka.|.aaaaka.|..aaka..|...ak...',
+  frasco: '...kk...|...bb...|...bb...|..baab..|.baaaab.|.bababb.|.baaaab.|..bbbb..', queijo: '........|.....aa.|...aaaa.|.aaaaaa.|bbbbbbbb|aabaaaka|akaaabaa|aaaaaaaa',
+  pao: '........|..aaaa..|.abaabaa|aabaabaa|aaaaaaaa|aaaaaaaa|kaaaaaak|.kkkkkk.', lua: '...aaa..|..aa....|.aa...b.|.aa.....|.aa.....|.aaa..a.|..aaaaa.|...aaa..',
+  pocao: '..kkkk..|...bb...|...bb...|..baab..|.baaaab.|baaaabab|baaaaaab|.bbbbbb.'
+};
+const cache = {};
+function icone(k, tam = 32) { // vira imagem uma vez só
+  const [, , , d, a, b] = ITENS[k] || [0, 0, 0, 'pocao', k, '#8ea6bd'], id = d + a + b;
+  if (!cache[id]) { const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); DESENHOS[d].split('|').forEach((l, y) => [...l].forEach((q, x) => { if (q === '.') return; g.fillStyle = q === 'a' ? a : q === 'b' ? b : '#3a2f38'; g.fillRect(x, y, 1, 1); })); cache[id] = c.toDataURL(); }
+  return `<img src="${cache[id]}" width="${tam}" height="${tam}" alt="" draggable="false">`;
+}
+
+/* ---------- quem pede ---------- */
+const GENTE = {
+  isolda: { nome: 'Isolda', quem: 'Cavaleira medieval', grito: ['Alto! Quem guarda este portão?', 'Venho em nome da Távola Torta!'], oi: ['Mestre mago, a minha espada precisa de um favor.', '>O favor é da espada ou seu?', 'Da espada. Eu só carrego.', '>Quem cuida das poções hoje é a pessoa do outro lado do vidro.'], obrigado: [['*Pela Távola Torta, que beleza!', '>Bom trabalho o de quem mexeu o caldeirão.', 'Vou contar esta história em três tavernas.']], tchau: ['Honra e boa estrada!', 'Ao galope! Assim que eu achar o cavalo.'] },
+  vega: { nome: 'Vega', quem: 'Astronauta perdida', grito: ['Câmbio! Tem alguém nesse planetinha?', 'Pouso suave. Quase. Desculpa a cerca!'], oi: ['A minha nave parou aqui em cima. Vocês têm peças?', '>Temos cogumelos.', 'Serve. Já consertei motor com chiclete.', '>Então chame a pessoa certa. Está olhando para nós agora mesmo.'], obrigado: [['*Todos os sistemas verdes!', '>Verdes de bom ou verdes de enjoo?', 'De bom! Obrigada, equipe de terra.']], tchau: ['Câmbio, desligo. Mando um cartão de Saturno!', 'Contagem regressiva: três, dois... tchau!'] },
+  barto: { nome: 'Bartô Engrenagem', quem: 'Inventor a vapor', grito: ['Cuidado! A mochila está sob pressão!', 'Boa tarde, bom vapor!'], oi: ['Mago, a minha invenção quase funciona.', '>O que ela faz?', 'Quase tudo. Falta uma poção para o resto.', '>Isso é com a pessoa ali fora. Eu só emprestei o caldeirão.'], obrigado: [['*Está girando! Está girando!', '>Era para girar?', 'Agora é!']], tchau: ['Até a próxima explosão controlada!', 'Vou soltando fumaça. É assim que eu ando.'] },
+  mare: { nome: 'Capitã Maré', quem: 'Pirata dos sete mares', grito: ['Terra à vista! E é uma casa!', 'Ó de terra! Baixem a prancha!'], oi: ['Mago, troco um mapa por uma poção.', '>O mapa é do tesouro?', 'É do caminho até aqui.', '>Então fale com quem está no leme: a pessoa do outro lado.'], obrigado: [['*Com mil caravelas! Ficou perfeita!', '>O papagaio aprovou?', 'Ele pediu a receita. Eu disse que é segredo.']], tchau: ['Vento em popa, marujada!', 'Levanta âncora! Onde eu deixei o barco?'] },
+  nilo: { nome: 'Nilo', quem: 'Explorador de ruínas', grito: ['Olá! Esta ruína está habitada?', 'Segui três mapas e um pato até aqui.'], oi: ['Mago, achei uma porta que não abre.', '>Tentou bater?', 'Bati. Responderam. Por isso vim buscar uma poção.', '>Sensato. Peça a quem está cuidando do caldeirão hoje.'], obrigado: [['*Isto vale mais que um sarcófago!', '>Você tem um sarcófago?', 'Tinha. Era de alguém.']], tchau: ['Se eu não voltar, sigam o pato!', 'De volta às escadas. São sempre escadas.'] },
+  pix: { nome: 'Pix-9', quem: 'Robô do futuro', grito: ['Bip. Local encontrado: casa, século confuso.', 'Bip. Não sou uma torradeira. Aviso padrão.'], oi: ['Mago, no meu tempo não existem mais poções.', '>E o que existe?', 'Atualizações. Não têm gosto de nada.', '>Que tristeza. A pessoa aí fora resolve isso.'], obrigado: [['*Alegria detectada! Cem por cento!', '>E cabe mais?', 'Bip. Cento e um.']], tchau: ['Voltando para o ano 3021. Lá é terça-feira.', 'Bip. Saudade instalada com sucesso.'] }
+};
+
+/* ---------- as poções ---------- */
+const MISSOES = [
+  { id: 'antiferrugem', de: 'isolda', nome: 'Poção Antiferrugem', cor: '#8fc7e8', pede: 'A minha armadura range tanto que o dragão me ouviu do outro lado do morro. Preciso de silêncio.', leva: { ferro: 1, agua: 1, cera: 1 },
+    passos: 'fogo baixo; poe agua; moe ferro; poe ferro; mexe 3 direita; poe cera; ponto a cera derreter' },
+  { id: 'coragem', de: 'isolda', nome: 'Coragem de Bolso', cor: '#ff6a4a', pede: 'Tenho um torneio amanhã e os joelhos já estão tremendo. Um vidrinho de coragem, por favor.', leva: { pimenta: 1, brasa: 1, flor: 1, agua: 1 },
+    passos: 'poe agua; fogo alto; poe brasa; moe pimenta; poe pimenta; mexe 4 esquerda; poe flor; palavra VALENTIA' },
+  { id: 'cavalo', de: 'isolda', nome: 'Bálsamo do Cavalo Cansado', cor: '#f0b45e', pede: 'O Trovão carregou a mim, a armadura e um piano. Merece um agrado.', leva: { cenoura: 2, maca: 1, palha: 1, agua: 1 },
+    passos: 'fogo medio; poe agua; moe cenoura; poe cenoura; poe maca; mexe 4 direita; poe palha; ponto cheirar a pasto; mexe 2 esquerda; poe cenoura' },
+  { id: 'gravidade', de: 'vega', nome: 'Gravidade Engarrafada', cor: '#7a6cf0', pede: 'Na minha nave tudo flutua, até a sopa. Quero um pouco de chão num frasco.', leva: { ferro: 1, cristal: 1, agua: 1 },
+    passos: 'poe agua; moe cristal; poe cristal; fogo medio; mexe 3 esquerda; poe ferro; ponto as bolhas caírem para baixo' },
+  { id: 'cafe', de: 'vega', nome: 'Café de Supernova', cor: '#c47a35', pede: 'Faltam nove anos-luz para casa e eu já bocejei duas vezes. Preciso de algo bem forte.', leva: { brasa: 1, tempero: 1, luar: 1, agua: 1 },
+    passos: 'poe agua; fogo alto; moe tempero; poe tempero; mexe 3 direita; poe brasa; ponto subir a espuma; fogo baixo; poe luar' },
+  { id: 'tradutor', de: 'vega', nome: 'Tradutor Universal', cor: '#58d6b8', pede: 'Encontrei uns alienígenas simpáticos. Ou bravos. Não sei, não entendo nada do que dizem.', leva: { coruja: 1, essencia: 1, folha: 2, brilho: 1 },
+    passos: 'fogo baixo; poe essencia; moe folha; poe folha; mexe 2 direita; mexe 2 esquerda; poe coruja; palavra BLORP; poe brilho; poe folha; ponto a poção dizer oi' },
+  { id: 'vapor', de: 'barto', nome: 'Vapor Concentrado', cor: '#dfe9f0', pede: 'O meu balão só sobe até o segundo andar. Quero chegar ao terceiro!', leva: { agua: 2, brasa: 1, essencia: 1 },
+    passos: 'poe agua; fogo alto; poe brasa; mexe 3 direita; poe agua; poe essencia; ponto o vapor assobiar' },
+  { id: 'oleo', de: 'barto', nome: 'Óleo de Engrenagem Feliz', cor: '#e6a53a', pede: 'As minhas engrenagens estão emburradas. Uma delas parou de falar comigo.', leva: { cera: 1, abobora: 1, ferro: 1, flor: 1 },
+    passos: 'fogo medio; moe abobora; poe abobora; poe cera; mexe 4 direita; moe ferro; poe ferro; palavra GIRAGIRA; poe flor' },
+  { id: 'relampago', de: 'barto', nome: 'Relâmpago em Conserva', cor: '#f6e84a', pede: 'Vou acender a cidade inteira. Ou só a minha sobrancelha, como da última vez.', leva: { cristal: 2, gaivota: 1, pimenta: 1, agua: 1 },
+    passos: 'poe agua; moe cristal; poe cristal; poe gaivota; fogo alto; mexe 5 esquerda; moe pimenta; poe pimenta; ponto estalar três vezes; fogo baixo; poe cristal' },
+  { id: 'vento', de: 'mare', nome: 'Vento na Garrafa', cor: '#a7e0ef', pede: 'O mar está liso como sopa fria. Sem vento, sem aventura!', leva: { gaivota: 1, palha: 1, agua: 1 },
+    passos: 'poe agua; fogo baixo; poe palha; mexe 4 direita; poe gaivota; palavra SOPRAVÊ; ponto a tampa tremer' },
+  { id: 'enjoo', de: 'mare', nome: 'Antienjoo dos Sete Mares', cor: '#7fd68a', pede: 'Uma pirata que enjoa no mar. Se contar para alguém, vai para a prancha.', leva: { ninfeia: 1, fruto: 1, folha: 1, agua: 1 },
+    passos: 'fogo baixo; poe agua; moe folha; poe folha; mexe 2 direita; moe fruto; poe fruto; mexe 2 direita; poe ninfeia; ponto parar de balançar' },
+  { id: 'bussola', de: 'mare', nome: 'Bússola Líquida', cor: '#4a7fd8', pede: 'A minha bússola aponta sempre para a cozinha. Preciso de uma que ache o norte.', leva: { ferro: 2, luar: 1, pato: 1, agua: 1 },
+    passos: 'poe agua; moe ferro; poe ferro; fogo medio; mexe 3 direita; poe pato; mexe 3 esquerda; poe luar; palavra NORTE; ponto a agulha parar; poe ferro' },
+  { id: 'tumba', de: 'nilo', nome: 'Luz de Tumba', cor: '#b9ff7a', pede: 'Lá embaixo é escuro, e o meu lampião tem medo. Quero algo que brilhe sozinho.', leva: { cogumelo: 1, brilho: 1, cera: 1 },
+    passos: 'fogo baixo; poe cera; moe cogumelo; poe cogumelo; mexe 3 esquerda; poe brilho; ponto brilhar no escuro' },
+  { id: 'mumia', de: 'nilo', nome: 'Repelente de Múmia', cor: '#a8b84a', pede: 'Ela só quer conversar, mas faz isso há quatro mil anos e não sabe parar.', leva: { tempero: 1, queijo: 1, repolho: 1, agua: 1 },
+    passos: 'poe agua; fogo alto; poe repolho; moe tempero; poe tempero; mexe 4 direita; poe queijo; ponto o cheiro ficar terrível' },
+  { id: 'pedra', de: 'nilo', nome: 'Memória de Pedra', cor: '#c9b8a0', pede: 'As ruínas lembram de tudo. Eu esqueço onde pus o chapéu. Está na minha cabeça, não está?', leva: { cristal: 1, farinha: 1, folha: 1, coruja: 1, agua: 1 },
+    passos: 'fogo medio; poe agua; poe farinha; mexe 3 direita; moe cristal; poe cristal; moe folha; poe folha; mexe 3 esquerda; poe coruja; palavra LEMBRADEMIM; ponto a pedra cochichar' },
+  { id: 'sonho', de: 'pix', nome: 'Sonho Elétrico', cor: '#ff7fd0', pede: 'Bip. Quando desligo, não vejo nada. Humanos veem ovelhas. Quero ovelhas.', leva: { pluma: 1, brilho: 1, essencia: 1 },
+    passos: 'fogo baixo; poe essencia; mexe 3 direita; poe pluma; poe brilho; palavra BÉÉÉ; ponto a poção bocejar' },
+  { id: 'sabor', de: 'pix', nome: 'Sabor de Pão Quentinho', cor: '#f0c98a', pede: 'Bip. Li sobre pão. Quarenta mil páginas. Nenhuma explica o cheiro.', leva: { pao: 1, farinha: 1, queijo: 1, agua: 1 },
+    passos: 'poe agua; fogo medio; poe farinha; mexe 4 direita; moe pao; poe pao; poe queijo; ponto a casa inteira cheirar' },
+  { id: 'firewall', de: 'pix', nome: 'Firewall Líquido', cor: '#ff5a3a', pede: 'Bip. Um vírus me fez cantar por três dias. Preciso de proteção. E de silêncio.', leva: { brasa: 1, pimenta: 2, cristal: 1, agua: 1 },
+    passos: 'poe agua; fogo alto; moe pimenta; poe pimenta; poe brasa; mexe 5 esquerda; moe cristal; poe cristal; palavra BLOQUEIO; poe pimenta; ponto a chama ficar azul' }
+];
+for (const m of MISSOES) m.P = m.passos.split(';').map(s => { const [t, a, ...r] = s.trim().split(' '); return t === 'mexe' ? { t, n: +a, lado: r[0] } : t === 'ponto' ? { t, x: [a, ...r].join(' ') } : { t, x: a }; });
+const FOGOS = { baixo: 'Baixo', medio: 'Médio', alto: 'Alto' }, NIVEIS = [[0, 'Aprendiz'], [3, 'Ajudante de caldeirão'], [7, 'Alquimista'], [12, 'Mestre das poções'], [18, 'Grão-mestre']];
+const nomeDe = k => ITENS[k][0];
+const oQue = p => p.t === 'poe' ? `Coloque ${artigo(p.x)}` : p.t === 'moe' ? `Moa ${artigo(p.x)}` : p.t === 'fogo' ? `Deixe o fogo ${FOGOS[p.x].toLowerCase()}` : p.t === 'mexe' ? `Mexa ${p.n} vezes para a ${p.lado}` : p.t === 'ponto' ? `Espere ${p.x} e tire do fogo` : `Diga “${p.x}”`;
+const MASC = ['cogumelo', 'repolho', 'fruto', 'brilho', 'cristal', 'queijo', 'pao'];
+function artigo(k) { const n = nomeDe(k), s = n[0].toLowerCase() + n.slice(1); return (k === 'tempero' ? 'as ' : MASC.includes(k) ? 'o ' : 'a ') + s; }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const embaralha = L => { L = [...L]; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
+const estrelas = n => `<span class="jg-e" role="img" aria-label="${n} de 3 estrelas">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;
+
+/* ---------- o jogo ---------- */
+export function criaJogo({ casa, entra, LS }) {
+  const S = Object.assign({ feitas: {}, atual: null }, LS('jogo') || {}); if (S.atual && !MISSOES.some(m => m.id === S.atual.id)) S.atual = null;
+  let raiz = null, tela = null, oferta = null, folga = true, lugar = null, recado = '', ruim = false, prog = 0, ponto = null, receita = null, ultimo = null, tic = 0; // tela: null, 'convite', 'missao', 'fim', 'grimorio' ou 'receita'
+  const salva = () => LS('jogo', S), M = id => MISSOES.find(m => m.id === id), total = () => Object.keys(S.feitas).length, nivel = () => NIVEIS.filter(n => total() >= n[0]).pop()[1];
+  const calmo = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const tem = () => { const a = S.atual, m = M(a.id); return Object.entries(m.leva).every(([k, n]) => (a.tem[k] || 0) >= n); };
+  const escolhe = quem => { const L = MISSOES.filter(m => m.de === quem), n = L.filter(m => !S.feitas[m.id]); return (n[0] || L[Math.floor(Math.random() * L.length)]).id; };
+  const alguem = () => { const L = Object.keys(GENTE), n = L.filter(q => MISSOES.some(m => m.de === q && !S.feitas[m.id])); const P = (n.length ? n : L).filter(q => q !== ultimo); const q = (P.length ? P : L)[Math.floor(Math.random() * (P.length || L.length))]; ultimo = q; return q; };
+  const distrai = m => { const L = embaralha(Object.keys(ITENS).filter(k => !m.leva[k])), um = Object.keys(LUGARES).map(l => L.find(k => ITENS[k][1] === l)).filter(Boolean); return [...new Set([...um, ...L.slice(0, 5)])]; }; // coisas que também brilham, mas não entram na receita: pelo menos uma em cada lugar
+  const jogando = () => tela === 'missao' && S.atual;
+
+  /* o que a casa em 3D mostra: câmera, marcas dos ingredientes e cor do caldeirão */
+  function cena() {
+    const c = casa(); if (!c || !raiz) return; const a = S.atual, on = jogando() && folga;
+    raiz.querySelector('.jg-marcas').innerHTML = ''; let L = [];
+    if (on && a.fase === 'coleta') {
+      const m = M(a.id), falta = Object.keys(m.leva).filter(k => (a.tem[k] || 0) < m.leva[k]), outros = a.outros.filter(k => !m.leva[k]);
+      L = [...outros, ...falta].filter(k => ITENS[k][1] === lugar).map(k => { const b = document.createElement('button'); b.type = 'button'; b.className = 'jg-marca'; b.dataset.j = 'pega:' + k; b.setAttribute('aria-label', nomeDe(k)); b.innerHTML = `<span>${icone(k, 24)}</span>`; raiz.querySelector('.jg-marcas').append(b); return { el: b, p: ITENS[k][2], nv: ITENS[k][1] === 'quarto' ? 2 : 1 }; });
+    }
+    c.marcas(L); c.foco(on ? a.fase === 'coleta' ? lugar : 'caldeirao' : tela === 'fim' ? 'caldeirao' : null);
+    if (on && a.fase === 'preparo') c.caldo(mistura(a, M(a.id)));
+    mede();
+  }
+  function mistura(a, m) { const k = a.passo / m.P.length, h = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), A = h('#7dff9a'), B = h(m.cor); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
+  function mede() { // o painel empurra a cena para o lado (ou para cima, no celular)
+    const c = casa(), p = raiz?.querySelector('.jg-p'), s = raiz?.parentElement; if (!c || !s) return; if (!p || !tela) { c.desvio(0, 0); return; } const largo = s.clientWidth > 760; c.desvio(largo ? (p.offsetWidth + 24) / 2 : 0, largo ? 0 : p.offsetHeight / 2);
+  }
+
+  /* ---------- telas ---------- */
+  const cab = (t, sub, fecha = 'Fechar') => `<div class="jg-h"><div><h3 tabindex="-1">${t}</h3>${sub ? `<p>${sub}</p>` : ''}</div><button type="button" class="jg-x" data-j="fecha" aria-label="${fecha}" title="${fecha}">×</button></div>`;
+  const lista = (m, passo = -1) => `<ol class="jg-r">${m.P.map((p, i) => `<li${i < passo ? ' class="ok"' : i === passo ? ' class="ja" aria-current="step"' : ''}>${oQue(p)}</li>`).join('')}</ol>`;
+  const T = {
+    convite() { const m = M(oferta.id), g = GENTE[m.de]; return cab(g.nome, g.quem, 'Decidir depois') + `<p class="jg-fala">${m.pede}</p><p class="jg-pocao">${icone(m.cor, 40)}<b>${m.nome}</b></p><div class="jg-b"><button type="button" class="btn" data-j="aceita">Aceitar missão</button><button type="button" class="jg-l" data-j="recusa">Agora não</button></div>`; },
+    missao() {
+      const a = S.atual, m = M(a.id), g = GENTE[m.de]; if (!folga) return cab(m.nome, 'Em pausa') + `<p>O Claude começou a trabalhar e precisa do caldeirão. A missão continua daqui quando ele descansar.</p>`;
+      if (a.fase === 'coleta') {
+        const K = Object.keys(m.leva), pronto = tem(), aqui = k => K.some(i => ITENS[i][1] === k && (a.tem[i] || 0) < m.leva[i]);
+        return cab(m.nome, 'Para ' + g.nome) + `<h4>1. Junte os ingredientes</h4><ul class="jg-i">${K.map(k => { const n = a.tem[k] || 0, ok = n >= m.leva[k]; return `<li${ok ? ' class="ok"' : ''}><button type="button" data-j="vai:${ITENS[k][1]}"${ok ? ' disabled' : ''}>${icone(k)}<span>${nomeDe(k)}<small>${ok ? 'Guardado' : LUGARES[ITENS[k][1]]}</small></span><b>${n}/${m.leva[k]}</b></button></li>`; }).join('')}</ul>`
+          + (pronto ? `<div class="jg-b"><button type="button" class="btn" data-j="prepara">Ir para o caldeirão</button></div>` : `<nav class="jg-lug" aria-label="Lugares da casa">${Object.keys(LUGARES).map(k => `<button type="button" data-j="vai:${k}" aria-pressed="${k === lugar}"${aqui(k) ? ' class="tem"' : ''}>${LUGARES[k]}</button>`).join('')}</nav>`);
+      }
+      const p = m.P[a.passo]; return cab(m.nome, `Passo ${a.passo + 1} de ${m.P.length}`) + `<h4 class="jg-agora">${oQue(p)}</h4>${controle(p, a, m)}<details${receita ? ' open' : ''}><summary>Receita completa</summary>${lista(m, a.passo)}</details>`;
+    },
+    fim() { const f = S.fim, m = M(f.id), g = GENTE[m.de]; return cab('Poção pronta!', m.nome) + `<p class="jg-pocao g">${icone(m.cor, 72)}${estrelas(f.n)}</p><p class="jg-fala">${f.n === 3 ? 'Perfeita! Nem o mago faria melhor.' : f.n === 2 ? 'Muito boa. Um tiquinho torta, mas funciona!' : 'Está... viva. Mas funciona!'}</p><p class="jg-n">${total()} de ${MISSOES.length} poções · ${nivel()}</p><div class="jg-b"><button type="button" class="btn" data-j="grimorio">Ver no grimório</button></div>`; },
+    grimorio() {
+      const a = S.atual, soma = Object.values(S.feitas).reduce((x, y) => x + y, 0); return cab('Grimório', `${nivel()} · ${total()} de ${MISSOES.length} · ${soma} ★`)
+        + `<div class="jg-b">${a ? `<button type="button" class="btn" data-j="continua">Continuar: ${M(a.id).nome}</button><button type="button" class="jg-l" data-j="larga">Desistir da missão</button>` : folga ? `<button type="button" class="btn" data-j="chama">Chamar um aventureiro</button>` : `<p>O Claude está trabalhando. Os aventureiros vêm quando ele descansa.</p>`}</div>`
+        + `<ul class="jg-g">${MISSOES.map(m => { const n = S.feitas[m.id]; return n ? `<li><button type="button" data-j="receita:${m.id}">${icone(m.cor, 40)}<span>${m.nome}</span>${estrelas(n)}</button></li>` : `<li class="nao">${icone('#4a5270', 40)}<span>${GENTE[m.de].quem}</span></li>`; }).join('')}</ul>`;
+    },
+    receita() { const m = M(receita); return cab(m.nome, 'Receita de ' + GENTE[m.de].nome) + `<ul class="jg-q">${Object.entries(m.leva).map(([k, n]) => `<li>${icone(k, 24)}${n > 1 ? n + '× ' : ''}${nomeDe(k)}</li>`).join('')}</ul>${lista(m)}<div class="jg-b"><button type="button" class="jg-l" data-j="grimorio">Voltar ao grimório</button></div>`; }
+  };
+  function controle(p, a, m) {
+    if (p.t === 'fogo') return `<div class="jg-op">${Object.entries(FOGOS).map(([k, n]) => `<button type="button" data-j="fogo:${k}"><i class="f-${k}" aria-hidden="true"></i>${n}</button>`).join('')}</div>`;
+    if (p.t === 'mexe') return `<div class="jg-op"><button type="button" data-j="mexe:esquerda"><i class="s" aria-hidden="true">↺</i>Esquerda</button><button type="button" data-j="mexe:direita"><i class="s" aria-hidden="true">↻</i>Direita</button></div>${barra(prog, p.n)}`;
+    if (p.t === 'moe') return `<button type="button" class="jg-pilao" data-j="moe">${icone(p.x, 48)}<span>Bater</span></button>${barra(prog, 5)}`;
+    if (p.t === 'poe') return `<div class="jg-op i">${a.ordem.filter(k => resta(a, m, k) > 0).map(k => `<button type="button" data-j="poe:${k}">${icone(k)}${nomeDe(k)}</button>`).join('')}</div>`;
+    if (p.t === 'palavra') return `<div class="jg-op">${ponto.op.map(w => `<button type="button" data-j="palavra:${w}">${w}</button>`).join('')}</div>`;
+    return calmo() ? `<div class="jg-b"><button type="button" class="btn" data-j="tira">Tirar do fogo</button></div>` : `<div class="jg-ponto" style="--a:${ponto.a}%;--l:${ponto.l}%"><i></i><b></b></div><div class="jg-b"><button type="button" class="btn" data-j="tira">Tirar do fogo</button></div>`;
+  }
+  const barra = (n, t) => `<div class="jg-pr" role="img" aria-label="${n} de ${t}">${Array.from({ length: t }, (_, i) => `<i${i < n ? ' class="ok"' : ''}></i>`).join('')}</div>`;
+  const resta = (a, m, k) => m.leva[k] - m.P.slice(0, a.passo).filter(p => p.t === 'poe' && p.x === k).length;
+  function arma() { // prepara o passo atual
+    prog = 0; const a = S.atual, p = a && M(a.id).P[a.passo]; ponto = null; if (!p) return;
+    if (p.t === 'ponto') ponto = { a: 30 + Math.random() * 42, l: 22, t0: performance.now() };
+    if (p.t === 'palavra') { const w = [...p.x], troca = () => { const q = [...w]; let i, j, n = 0; do { i = Math.floor(Math.random() * q.length); j = Math.floor(Math.random() * q.length); } while (q[i] === q[j] && n++ < 40); [q[i], q[j]] = [q[j], q[i]]; return q.join(''); }; const L = new Set([p.x]); let n = 0; while (L.size < 3 && n++ < 60) L.add(troca()); ponto = { op: embaralha([...L]) }; }
+  }
+  function desenha(foca) {
+    if (!raiz) return; const p = raiz.querySelector('.jg-p'), av = raiz.querySelector('.jg-av'), rolou = p.scrollTop; clearInterval(tic); raiz.parentElement.classList.toggle('jogando', !!tela);
+    p.hidden = !tela; if (tela) { const ativo = p.contains(document.activeElement) && document.activeElement.dataset.j; p.innerHTML = T[tela]() + `<p class="jg-m${ruim ? ' ruim' : ''}" role="status">${esc(recado)}</p>`; p.dataset.t = tela; if (foca) { p.scrollTop = 0; p.querySelector('h3').focus({ preventScroll: true }); } else { p.scrollTop = rolou; if (ativo) (p.querySelector(`[data-j="${CSS.escape(ativo)}"]:not(:disabled)`) || p.querySelector('h3')).focus({ preventScroll: true }); } }
+    p.querySelector('details')?.addEventListener('toggle', e => { receita = e.target.open || null; mede(); });
+    const nav = p.querySelector('.jg-lug'), at = nav?.querySelector('[aria-pressed=true]'); if (at) nav.scrollLeft = at.offsetLeft - nav.offsetLeft - (nav.clientWidth - at.offsetWidth) / 2;
+    const b = p.querySelector('.jg-ponto b'); if (b) tic = setInterval(() => { b.style.left = onde() + '%'; }, 30);
+    av.hidden = !!tela || !(oferta || S.atual) || !folga; if (!av.hidden) av.innerHTML = oferta ? `<b>!</b>${GENTE[M(oferta.id).de].nome} tem uma missão` : `<b>…</b>Continuar a missão`;
+    cena();
+  }
+  const onde = () => { const k = ((performance.now() - ponto.t0) / 1500) % 2; return (k > 1 ? 2 - k : k) * 100; };
+  const diz = (t, r = false) => { recado = t; ruim = r; };
+  function erra(t) { S.atual.erros++; salva(); diz(t, true); desenha(); }
+  function avanca(t) { const a = S.atual, m = M(a.id); a.passo++; salva(); receita = receita && raiz.querySelector('details')?.open; if (a.passo >= m.P.length) { termina(); return; } arma(); diz(t); desenha(); }
+  function termina() { const a = S.atual, m = M(a.id), n = a.erros === 0 ? 3 : a.erros < 3 ? 2 : 1; S.feitas[m.id] = Math.max(n, S.feitas[m.id] || 0); S.fim = { id: m.id, n }; S.atual = null; salva(); casa()?.caldo(m.cor); for (const k of [0, 250, 500]) setTimeout(() => casa()?.respinga(m.cor, 22), k); casa()?.fase('fim'); tela = 'fim'; receita = null; diz(''); desenha(true); }
+  function abreMissao() { const a = S.atual; if (a.fase === 'coleta' && !lugar) lugar = ITENS[Object.keys(M(a.id).leva).find(k => (a.tem[k] || 0) < M(a.id).leva[k]) || 'brasa'][1]; if (a.fase === 'preparo') arma(); tela = 'missao'; entra(); if (folga) casa()?.fase(a.fase); desenha(true); }
+
+  const ACOES = {
+    abre() { diz(''); if (oferta) { tela = 'convite'; entra(); } else if (S.atual) { ACOES.continua(); return; } else tela = 'grimorio'; desenha(true); },
+    grimorio() { diz(''); receita = null; tela = 'grimorio'; desenha(true); }, receita(id) { receita = id; tela = 'receita'; desenha(true); },
+    fecha() { tela = null; receita = null; diz(''); desenha(); raiz.parentElement.querySelector('#casaM')?.focus({ preventScroll: true }); },
+    chama() { const q = alguem(); tela = null; diz(''); casa()?.convoca(q); desenha(); },
+    aceita() { const m = M(oferta.id), K = Object.keys(m.leva); S.atual = { id: m.id, fase: 'coleta', tem: {}, passo: 0, erros: 0, outros: distrai(m), ordem: embaralha(K) }; oferta = null; lugar = null; salva(); diz('Toque nos ingredientes que brilham na casa.'); abreMissao(); },
+    recusa() { oferta = null; tela = null; casa()?.fase('fora'); desenha(); },
+    larga() { S.atual = null; salva(); casa()?.fase('fora'); diz('Missão encerrada.'); desenha(true); },
+    continua() { const q = M(S.atual.id).de, i = casa()?.info(); if (folga && !i?.avF) casa()?.convoca(q, S.atual.fase); abreMissao(); },
+    vai(k) { lugar = k; diz(''); desenha(); },
+    pega(k) { const a = S.atual, m = M(a.id); if (!m.leva[k]) { diz(`${nomeDe(k)}: não está na receita.`, true); desenha(); return; } a.tem[k] = Math.min(m.leva[k], (a.tem[k] || 0) + 1); salva(); diz(tem() ? 'Tudo pronto!' : `${nomeDe(k)}: guardado.`); desenha(); },
+    prepara() { const a = S.atual; a.fase = 'preparo'; a.passo = 0; salva(); casa()?.fase('preparo'); arma(); diz(''); desenha(true); },
+    fogo(k) { const p = passo('fogo'); if (!p) return; if (p.x !== k) { erra('Não é esse fogo. Olhe a receita.'); return; } casa()?.respinga('#ff8a2b', 10); avanca('Fogo no ponto.'); },
+    mexe(l) { const p = passo('mexe'); if (!p) return; if (p.lado !== l) { prog = 0; erra('Lado errado! A poção espirrou. Comece as voltas de novo.'); return; } casa()?.respinga(mistura(S.atual, M(S.atual.id)), 5); if (++prog >= p.n) avanca('Bem mexido.'); else { diz(''); desenha(); } },
+    moe() { const p = passo('moe'); if (!p) return; if (++prog >= 5) avanca('Moído.'); else { diz(''); desenha(); } },
+    poe(k) { const p = passo('poe'); if (!p) return; if (p.x !== k) { erra('Ainda não é a hora desse. Olhe a receita.'); return; } casa()?.respinga(ITENS[k][4], 18); avanca(''); },
+    palavra(w) { const p = passo('palavra'); if (!p) return; if (p.x !== w) { ponto.op = embaralha(ponto.op); erra('O caldeirão não entendeu. Leia com calma.'); return; } casa()?.respinga('#ffd75e', 24); avanca('O caldeirão ouviu!'); },
+    tira() { const p = passo('ponto'); if (!p) return; const x = onde(); if (!calmo() && (x < ponto.a - 1 || x > ponto.a + ponto.l + 1)) { const cedo = x < ponto.a; ponto.l = Math.min(40, ponto.l + 6); erra(cedo ? 'Cedo demais! Espere a parte clara.' : 'Passou do ponto! Tente de novo.'); return; } casa()?.respinga(M(S.atual.id).cor, 20); avanca('No ponto!'); }
+  };
+  const passo = t => { const a = S.atual, p = a?.fase === 'preparo' && M(a.id).P[a.passo]; return p && p.t === t ? p : null; };
+  document.addEventListener('click', e => { const b = e.target.closest?.('[data-j]'); if (!b || !raiz?.parentElement.contains(b)) return; const [k, ...r] = b.dataset.j.split(':'); if (!folga && ['aceita', 'pega', 'prepara', 'chama'].includes(k)) return; ACOES[k]?.(r.join(':')); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && tela && raiz?.contains(document.activeElement)) ACOES.fecha(); });
+  addEventListener('resize', () => mede());
+
+  return {
+    monta(sec) { if (raiz?.parentElement === sec) return; raiz = document.createElement('div'); raiz.className = 'jg'; raiz.innerHTML = '<div class="jg-marcas"></div><button type="button" class="jg-av" data-j="abre" hidden></button><section class="jg-p" aria-label="Missão" hidden></section>'; sec.append(raiz); tela = null; desenha(); },
+    solta() { raiz = null; clearInterval(tic); },
+    nomeDe: k => GENTE[k]?.nome, tem: k => !!GENTE[k],
+    aventura(q) { if (S.atual) { casa()?.fase(S.atual.fase); return M(S.atual.id).de; } return GENTE[q] ? q : Math.random() < .55 ? alguem() : null; },
+    fala(k, momento) { const g = GENTE[k]; if (!g) return null; const v = g[momento] || []; return momento === 'oi' ? v : [].concat(v[Math.floor(Math.random() * v.length)] || []); },
+    chegou(k) { if (S.atual) { desenha(); return; } oferta = { id: escolhe(k) }; diz(''); if (calmo()) { tela = 'convite'; entra(); } desenha(!!tela); },
+    foi() { oferta = null; if (tela === 'convite') tela = null; desenha(); },
+    folga(b) { if (b === folga) return; folga = b; if (!b && tela === 'convite') tela = null; if (!b && oferta) { oferta = null; casa()?.fase('fora'); } if (b && jogando()) { if (S.atual.fase === 'preparo') arma(); casa()?.fase(S.atual.fase); } diz(''); desenha(); },
+    MISSOES, ITENS
+  };
+}
+export { MISSOES, ITENS };

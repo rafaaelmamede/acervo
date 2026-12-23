@@ -1150,3 +1150,91 @@ body>footer{position:sticky;top:100vh}
 .casa-fala.mago::after{border-top-color:#dfe0fb}
 .casa-pop .casa-fala{font-size:13px;max-width:200px}
 @keyframes casa-fala{from{opacity:0}}
+
+/* ---------- missões da Casa (missoes.js) ---------- */
+.janela #casaM,.casa.jogando .casa-ui{display:none}
+.jg{color:var(--papel-50)}
+.jg [hidden]{display:none!important}
+.jg img{image-rendering:pixelated;flex:none}
+.jg-marcas{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.jg-marca{position:absolute;left:-24px;top:-24px;width:48px;height:48px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;pointer-events:auto;visibility:hidden}
+.jg-marca span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#141b31d9;border:2px solid #ffe08a;animation:jg-brilha 1.8s ease-in-out infinite}
+.jg-marca:hover span{background:#3a3f6b}
+.jg-marca:focus-visible{outline:3px solid #fff;border-radius:50%}
+@keyframes jg-brilha{50%{box-shadow:0 0 0 7px #ffe08a33,0 0 18px #ffe08a99}}
+.jg-av{position:absolute;z-index:3;left:50%;bottom:clamp(82px,10vw,100px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 20px 8px 10px;border:0;border-radius:24px;background:#ffe08a;color:#25344f;font:600 16px/1.2 Figtree,system-ui,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 10px 26px #0b102088}
+.jg-av b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#632024;color:#fff}
+.jg-p{position:absolute;z-index:4;top:18px;right:18px;bottom:18px;width:min(370px,42%);height:max-content;max-height:calc(100% - 36px);overflow:auto;padding:20px;border-radius:18px;background:#fffaf0;color:#25344f;font:16px/1.45 Figtree,system-ui,sans-serif;box-shadow:0 20px 50px #0b1020aa}
+.jg-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
+.jg-p h3{font-size:25px;line-height:1.1;font-weight:700;color:inherit;outline:0}
+.jg-h p,.jg-n{color:#6f4d38;font-size:15px;margin-top:3px}
+.jg-x{flex:none;width:44px;height:44px;margin:-8px -8px 0 0;border:0;border-radius:50%;background:none;color:inherit;font-size:26px;line-height:1;cursor:pointer}
+.jg-x:hover{background:#25344f14}
+.jg-p button:focus-visible,.jg-p summary:focus-visible,.jg-av:focus-visible{outline:3px solid #3a3f8f;outline-offset:2px}
+.jg-p h4{margin:0 0 10px;font:600 16px/1.3 Figtree,system-ui,sans-serif}
+.jg-p .jg-agora{font-size:21px;margin-bottom:14px}
+.jg-fala{font-size:17px}
+.jg-pocao{display:flex;align-items:center;gap:12px;margin:14px 0 0;font-size:18px}
+.jg-pocao.g{justify-content:center;gap:18px;font-size:32px;margin:4px 0 12px}
+.jg-b{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
+.jg-b .btn{min-height:46px;background:#25344f;border-color:#25344f;color:#fffaf0}
+.jg-l{min-height:46px;padding:0 12px;border:0;background:none;color:#632024;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.jg-p ul,.jg-p ol{margin:0;padding:0;list-style:none}
+.jg-i{display:grid;gap:4px}
+.jg-i button{display:flex;width:100%;align-items:center;gap:12px;min-height:50px;padding:6px 10px;border:0;border-radius:12px;background:#f3e8d2;color:inherit;text-align:left;cursor:pointer}
+.jg-i button:hover:enabled{background:#ead9b6}
+.jg-i span{flex:1;font-weight:600;line-height:1.2}
+.jg-i small{display:block;font-weight:400;font-size:14px;color:#6f4d38}
+.jg-i .ok button{background:#dff0d3;cursor:default}
+.jg-lug{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.jg-lug button{min-height:44px;padding:0 13px;border:1.5px solid #25344f55;border-radius:22px;background:none;color:inherit;font-weight:600;font-size:15px;cursor:pointer}
+.jg-lug .tem{border-color:#c98a1c;background:#ffe9b0}
+.jg-lug [aria-pressed=true]{background:#25344f;border-color:#25344f;color:#fffaf0}
+.jg-op{display:flex;flex-wrap:wrap;gap:8px}
+.jg-op button{flex:1 1 90px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:78px;padding:8px;border:0;border-radius:14px;background:#f3e8d2;color:inherit;font-weight:600;line-height:1.15;cursor:pointer;touch-action:manipulation}
+.jg-op button:hover{background:#ead9b6}
+.jg-op .s{font-size:32px;line-height:1;font-style:normal}
+.jg-op [class^=f-]{width:16px;border-radius:50% 50% 45% 45%/70% 70% 30% 30%;background:linear-gradient(#ffb02e,#e0451f)}
+.f-baixo{height:14px}.f-medio{height:24px}.f-alto{height:36px}
+.jg-pilao{display:flex;width:100%;align-items:center;justify-content:center;gap:16px;min-height:86px;border:0;border-radius:14px;background:#f3e8d2;color:inherit;font-weight:700;font-size:20px;cursor:pointer;touch-action:manipulation}
+.jg-pilao:active img{transform:translateY(5px) scaleY(.8)}
+.jg-pr{display:flex;gap:6px;margin-top:12px}
+.jg-pr i{flex:1;height:9px;border-radius:5px;background:#25344f22}
+.jg-pr .ok{background:#4f9a3f}
+.jg-ponto{position:relative;height:38px;border-radius:10px;overflow:hidden;background:linear-gradient(90deg,#8fb8d8,#e8a24b 55%,#c23b3b)}
+.jg-ponto i{position:absolute;top:0;bottom:0;left:var(--a);width:var(--l);background:#fffaf0;opacity:.88}
+.jg-ponto b{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:#25344f}
+.jg-p details{margin-top:16px;border-top:1px solid #25344f22}
+.jg-p summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.jg-p summary::after{content:"▾";margin-left:8px}
+.jg-p details[open] summary::after{content:"▴"}
+.jg-r{counter-reset:p;font-size:15px}
+.jg-r li{counter-increment:p;display:flex;gap:9px;padding:4px 8px;border-radius:8px}
+.jg-r li::before{content:counter(p);flex:none;width:18px;text-align:right;color:#6f4d38}
+.jg-r .ok{color:#6f6a66;text-decoration:line-through}
+.jg-r .ja{background:#ffe9b0;font-weight:700}
+.jg-q{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:12px!important}
+.jg-q li{display:flex;align-items:center;gap:7px}
+.jg-e{color:#b87a0c;letter-spacing:1px}
+.jg-e i{color:#25344f2e;font-style:normal}
+.jg-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px!important}
+.jg-g button,.jg-g .nao{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 6px;border:0;border-radius:14px;background:#f3e8d2;color:inherit;text-align:center;font-weight:600;font-size:15px;line-height:1.2}
+.jg-g button{cursor:pointer}
+.jg-g .nao{background:#25344f0d;color:#5b6070;font-weight:400}
+.jg-g .nao img{opacity:.45}
+.jg-m{min-height:22px;margin:12px 0 0;font-weight:600;color:#2f6a24}
+.jg-m.ruim{color:#8f1f26}
+@media(max-width:760px){
+.jg-p{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:52%;padding:14px 16px}
+.jg-p h3{font-size:21px}
+.jg-h{margin-bottom:8px}
+.casa-ui{gap:6px}
+.casa-ui .btn{padding:8px 13px;font-size:14.5px;white-space:nowrap}
+.jg-lug{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:10px -16px 0;padding:2px 16px}
+.jg-lug button{flex:none}
+.jg-i{grid-template-columns:1fr 1fr}
+.jg-i button{gap:8px;padding:5px 8px;font-size:15px}
+.jg-m{margin-top:8px}
+.casa.jogando .casa-h h2{font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){.jg-marca span{animation:none}}
