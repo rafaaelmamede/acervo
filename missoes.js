@@ -10,8 +10,8 @@
  * Todo ingrediente usado precisa estar em ITENS e em `leva` (com a quantidade).
  */
 
-import { som, liga as ligaSom, laço } from './sons.js?v=63';
-import { MORADORES, ITENS_VILA, COLHE, VOLTA, DO_DIA } from './vila.js?v=63';
+import { som, liga as ligaSom, laço } from './sons.js?v=64';
+import { MORADORES, ITENS_VILA, COLHE, VOLTA, DO_DIA } from './vila.js?v=64';
 
 /* ---------- lugares e ingredientes (p: ponto na casa, em cubinhos; nv: andar) ---------- */
 const LUGARES = { sala: 'Sala', cozinha: 'Cozinha', lab: 'Laboratório', quarto: 'Quarto', horta: 'Horta', lago: 'Lago', quintal: 'Quintal' };
@@ -378,30 +378,34 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
   }
   function puxa(e) { const a = raiz.querySelector('.jg-alav'), q = a.getBoundingClientRect(), R = q.width / 2; let x = (e.clientX - q.left - R) / (R * .7), y = (e.clientY - q.top - R) / (R * .7); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } a.firstElementChild.style.transform = `translate(${x * R * .5}px,${y * R * .5}px)`; [alav.x, alav.y] = m < .18 ? [0, 0] : [x, y]; manda(); }
   function mistura(a, m) { const k = a.passo / m.P.length, h = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), A = h('#7dff9a'), B = h(m.cor); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
-  function mede() { // o painel empurra a cena para o lado (ou para cima, no celular e nas conversas da vila)
+  function mede() { if (tela === 'inventario') { casa()?.desvio(0, 0); return; } // o painel empurra a cena para o lado (ou para cima, no celular e nas conversas da vila)
     const c = casa(), p = raiz?.querySelector('.jg-p'), s = raiz?.parentElement; if (!c || !s) return; if (!p || !tela) { c.desvio(0, 0); return; } raiz.style.setProperty('--pb', p.offsetHeight + 'px'); const largo = s.clientWidth > 760 && tela !== 'vizinho'; c.desvio(largo ? (p.offsetWidth + 24) / 2 : 0, largo ? 0 : p.offsetHeight / 2);
   }
 
   /* ---------- inventário do mago ---------- */
-  let inv = { aba: 'itens', k: null, volta: null }; // volta: a tela de onde o jogador veio ('passeio' ou 'missao')
-  const MOCHILA = [['Colhidos e pescados', k => ITENS[k][1] === 'vila' || k === 'pescado'], ['Vindos de trocas', k => ITENS[k][1] === 'troca'], ['Raros', k => ['canteiro', 'tempo'].includes(ITENS[k][1]) || k === 'escama' || k === 'perola']].map(([t, f]) => [t, DO_CESTO.filter(f)]);
+  let inv = { aba: 'mochila', lado: 'mago', k: null, volta: null }, retrato = ''; // volta: a tela de onde o jogador veio ('passeio' ou 'missao'); lado: metade à mostra no celular; k: item, ou 'd_' + equipamento
   const juntos = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' e ' + L[L.length - 1], VIZ = Object.entries(MORADORES), QUANDO = { orvalho: 'aparece de manhã', sol: 'aparece à tarde', raio: 'aparece à noite', chuva: 'aparece quando chove' };
-  function vemDe(k) { const l = ITENS[k][1], L = VIZ.filter(([q]) => trocasDe(q).some(t => t[1][k])).map(([, m]) => m.nome), a = l === 'vila' ? 'colha na vila' : l === 'pesca' ? 'pesque no lago' : l === 'canteiro' ? 'plante no canteiro' : QUANDO[k], t = L.length ? 'troque com ' + juntos(L) : ''; const s = [a, t].filter(Boolean).join(' ou '); return s[0].toUpperCase() + s.slice(1) + '.'; }
-  function serveA(k) { const L = VIZ.filter(([q, m]) => trocasDe(q).some(t => t[0][k]) || (!S.vila.dom[m.dom[0]] && m.dom[3][k])).map(([, m]) => m.nome), P = MISSOES.filter(m => m.leva[k] && !S.feitas[m.id]).length, s = [L.length ? 'troca com ' + juntos(L) : '', P ? P > 1 ? `${P} poções raras` : 'uma poção rara' : ''].filter(Boolean); return 'Serve para ' + (s.length ? juntos(s) : 'inventar no caldeirão livre') + '.'; }
-  const temItem = k => S.cesto[k] || 0, quantos = () => Object.values(S.cesto).reduce((s, n) => s + n, 0), equipados = () => VIZ.filter(([, m]) => S.vila.dom[m.dom[0]]).length;
-  const INV = {
-    itens() {
-      const a = S.atual, G = a ? Object.entries(a.tem).filter(([, n]) => n > 0) : [], k = inv.k, vaga = (q, n) => `<li><button type="button" data-j="item:${q}" class="${n ? '' : 'nao'}" aria-pressed="${k === q}" aria-label="${nomeDe(q)}: ${n || 'nenhum'}">${icone(q, 32)}${n ? `<b>${n}</b>` : ''}</button></li>`;
-      return `<div class="jg-it">${k ? `${icone(k, 48)}<p><b>${nomeDe(k)}</b>${vemDe(k)} ${serveA(k)}</p>` : `${icone('cesto', 48)}<p><b>${quantos() ? 'Toque num item' : 'Mochila vazia'}</b>${quantos() ? 'Veja de onde vem e para que serve.' : 'Toque num item apagado para saber onde achar.'}</p>`}</div>`
-        + (G.length ? `<h4>Guardados para a missão</h4>${minis(G.map(([q, n]) => [q, `${n}× ${nomeDe(q)}`]), '')}` : '') + MOCHILA.map(([t, L]) => `<h4>${t}</h4><ul class="jg-inv">${[...L].sort((x, y) => !!temItem(y) - !!temItem(x)).map(q => vaga(q, temItem(q))).join('')}</ul>`).join('');
-    },
-    equipamentos: () => `<ul class="jg-s jg-eq">${[...VIZ].sort((x, y) => !!S.vila.dom[y[1].dom[0]] - !!S.vila.dom[x[1].dom[0]]).map(([q, m]) => { const [id, nome, faz2, custo] = m.dom, ok = S.vila.dom[id], n = amigo(q); return `<li class="${ok ? 'ok' : 'nao'}">${icone('d_' + id, 36)}<span>${nome}<small>${faz2}</small>${ok ? '' : `<small>${n < 3 ? `${m.nome}: ${n} de 3 ♥` : `${m.nome} troca por ${juntos(Object.entries(custo).map(([k, c]) => `${c}× ${nomeDe(k).toLowerCase()}`))}`}</small>`}</span></li>`; }).join('')}</ul>`,
-    status() {
-      const n = total(), i = NIVEIS.filter(q => n >= q[0]).length, prox = NIVEIS[i], de = NIVEIS[i - 1][0], soma = o => Object.values(o).reduce((s, x) => s + x, 0), linha = (t, a, b) => `<li><span>${t}</span><b>${a} de ${b}</b><i><u style="width:${Math.min(100, a / b * 100)}%"></u></i></li>`, am = VIZ.map(([q, m]) => [amigo(q), m.nome, q]).sort((a, b) => b[0] - a[0])[0];
-      return `<div class="jg-it">${icone('mago', 64)}<p><b>${nivel()}</b>${prox ? `Faltam ${prox[0] - n} ${prox[0] - n > 1 ? 'poções' : 'poção'} para ${prox[1]}.` : 'O nível mais alto do reino.'}</p></div>${prox ? `<div class="jg-nv" role="img" aria-label="${n - de} de ${prox[0] - de} poções para o próximo nível"><u style="width:${(n - de) / (prox[0] - de) * 100}%"></u></div>` : ''}`
-        + `<ul class="jg-st">${linha('Poções', n, MISSOES.length)}${linha('Estrelas', soma(S.feitas), MISSOES.length * 3)}${linha('Amizade na vila', soma(S.vila.amigo), VIZ.length * 5)}${linha('Equipamentos', equipados(), VIZ.length)}${linha('Receitas secretas', S.segredos.length, SEGREDOS.length)}${linha('Peixes', Object.keys(S.peixes).length, Object.keys(PEIXES).length)}${linha('Presentes na casa', ganhos().length, 13)}</ul>${am[0] ? `<p class="jg-pocao">${icone('v_' + am[2], 40)}<span>Melhor amizade: <b>${am[1]}</b></span></p>` : ''}`;
-    }
-  };
+  function vemDe(k) { const l = ITENS[k][1], L = VIZ.filter(([q]) => trocasDe(q).some(t => t[1][k])).map(([, m]) => m.nome), a = LUGARES[l] ? 'fica em: ' + LUGARES[l].toLowerCase() : l === 'vila' ? 'colha na vila' : l === 'pesca' ? 'pesque no lago' : l === 'canteiro' ? 'plante no canteiro' : QUANDO[k], t = L.length ? 'troque com ' + juntos(L) : ''; const s = [a, t].filter(Boolean).join(' ou '); return s[0].toUpperCase() + s.slice(1) + '.'; }
+  function serveA(k) { if (LUGARES[ITENS[k][1]]) return 'Guardado para a missão.'; const L = VIZ.filter(([q, m]) => trocasDe(q).some(t => t[0][k]) || (!S.vila.dom[m.dom[0]] && m.dom[3][k])).map(([, m]) => m.nome), P = MISSOES.filter(m => m.leva[k] && !S.feitas[m.id]).length, s = [L.length ? 'troca com ' + juntos(L) : '', P ? P > 1 ? `${P} poções raras` : 'uma poção rara' : ''].filter(Boolean); return 'Serve para ' + (s.length ? juntos(s) : 'inventar no caldeirão livre') + '.'; }
+  const soma = o => Object.values(o).reduce((s, n) => s + n, 0), temItem = k => S.cesto[k] || 0, daMissao = () => S.atual ? Object.entries(S.atual.tem).filter(([, n]) => n > 0) : [];
+  const poder = () => soma(S.feitas) * 100 + soma(S.vila.amigo) * 50 + soma(S.vila.dom) * 250 + S.segredos.length * 150 + Object.keys(S.peixes).length * 80;
+  const barraS = (t, cor, a, b) => `<li><span>${t}</span><i class="${cor}"><u style="width:${Math.min(100, a / b * 100)}%"></u><b>${a} / ${b}</b></i></li>`;
+  function detalhe() {
+    const k = inv.k, m = k?.startsWith('d_') && VIZ.find(([, x]) => 'd_' + x.dom[0] === k); if (!k) return `<div class="rpg-d vazio"><p>Toque num item ou equipamento.</p></div>`;
+    if (!m) return `<div class="rpg-d">${icone(k, 40)}<p><b>${nomeDe(k)}</b>${vemDe(k)} ${serveA(k)}</p></div>`;
+    const [q, { nome, dom: [id, titulo, faz2, custo] }] = m, n = amigo(q); return `<div class="rpg-d">${icone(k, 40)}<p><b>${titulo}</b>${faz2}. ${S.vila.dom[id] ? 'Já é seu.' : n < 3 ? `Junte 3 ♥ com ${nome} (tem ${n}).` : `${nome} troca por ${juntos(Object.entries(custo).map(([c, x]) => `${x}× ${nomeDe(c).toLowerCase()}`))}.`}</p></div>`;
+  }
+  const casinha = (k, n, cls = '') => `<li><button type="button" data-j="item:${k}" class="${n ? '' : 'nao '}${cls}" aria-pressed="${inv.k === k}" aria-label="${nomeDe(k)}: ${n || 'nenhum'}${cls ? ', da missão' : ''}">${icone(k, 32)}${n ? `<b>${n}</b>` : ''}</button></li>`;
+  function ladoMago() {
+    const n = total(), i = NIVEIS.filter(q => n >= q[0]).length, prox = NIVEIS[i], de = NIVEIS[i - 1][0];
+    return `<section class="rpg-m" aria-label="Mago"><div class="rpg-n"><b>Nível ${i}</b><span>${nivel()}</span><small>${prox ? `Faltam ${prox[0] - n} ${prox[0] - n > 1 ? 'poções' : 'poção'}` : 'Nível máximo'}</small><i><u style="width:${prox ? (n - de) / (prox[0] - de) * 100 : 100}%"></u></i></div>`
+      + `<div class="rpg-e"><div class="rpg-f">${retrato ? `<img src="${retrato}" alt="O mago">` : icone('mago', 96)}</div>${VIZ.map(([, m]) => { const id = m.dom[0], ok = S.vila.dom[id]; return `<button type="button" data-j="item:d_${id}" class="${ok ? 'ok' : 'nao'}" aria-pressed="${inv.k === 'd_' + id}" aria-label="${m.dom[1]}: ${ok ? 'equipado' : 'falta ganhar'}">${icone('d_' + id, 32)}</button>`; }).join('')}</div>`
+      + `<p class="rpg-p"><span>Poder</span><b>${poder()}</b></p><ul class="rpg-s">${barraS('Poções', 'lar', n, MISSOES.length)}${barraS('Amizade', 'ver', soma(S.vila.amigo), VIZ.length * 5)}${barraS('Estrelas', 'our', soma(S.feitas), MISSOES.length * 3)}${barraS('Peixes', 'azu', Object.keys(S.peixes).length, Object.keys(PEIXES).length)}${barraS('Receitas', 'rox', S.segredos.length, SEGREDOS.length)}${barraS('Presentes', 'vrd', ganhos().length, 13)}</ul></section>`;
+  }
+  function ladoBolsa() {
+    const G = daMissao(), M2 = Object.keys(S.cesto), tudo = inv.aba === 'colecao', L = tudo ? DO_CESTO.map(k => casinha(k, temItem(k))) : [...G.map(([k, n]) => casinha(k, n, 'mis')), ...M2.map(k => casinha(k, temItem(k)))], vagas = Math.max(30, Math.ceil(L.length / 6) * 6) - L.length;
+    return `<section class="rpg-b" aria-label="Mochila"><div class="rpg-a" role="group" aria-label="O que mostrar">${[['mochila', 'Mochila'], ['colecao', 'Coleção']].map(([k, n]) => `<button type="button" data-j="abaInv:${k}" aria-pressed="${inv.aba === k}">${n}</button>`).join('')}</div><ul class="rpg-g">${L.join('')}${'<li class="vaga" aria-hidden="true"></li>'.repeat(vagas)}</ul><p class="rpg-c"><span>${icone('cesto', 24)}<b>${soma(S.cesto)}</b> ${soma(S.cesto) === 1 ? 'item' : 'itens'}</span><span>★ <b>${M2.length} / ${DO_CESTO.length}</b> tipos</span></p></section>`;
+  }
 
   /* ---------- telas ---------- */
   const cab = (t, sub, fecha = 'Fechar') => `<div class="jg-h"><div><h3 tabindex="-1">${t}</h3>${sub ? `<p>${sub}</p>` : ''}</div><button type="button" class="jg-x s" data-j="mudo" aria-label="${mudo ? 'Ligar o som' : 'Desligar o som'}" title="${mudo ? 'Ligar o som' : 'Desligar o som'}" aria-pressed="${!mudo}">${ALTO(mudo)}</button><button type="button" class="jg-x" data-j="fecha" aria-label="${fecha}" title="${fecha}">×</button></div>`;
@@ -451,7 +455,7 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
         + gav('x', 'Pesca', Object.keys(S.peixes).length, Object.keys(PEIXES).length, `<ul class="jg-s">${Object.entries(PEIXES).map(([k, p]) => S.peixes[k] ? `<li>${icone('p_' + k, 28)}<span>${p[0]}<small>${S.peixes[k]}×</small></span></li>` : `<li class="nao">${icone('p_' + k, 28)}<span>${p[2] === 'noite' ? 'Só à noite' : p[2] === 'chuva' ? 'Só na chuva' : '?'}</span></li>`).join('')}</ul>`)
         + gav('g', 'Presentes', P.length, 13, P.length ? `<ul class="jg-s">${P.map(k => `<li><span>${nomeGanho(k)}<small>${k === 'final1' ? 'Dos seis' : 'De ' + GENTE[k.slice(0, -1)].nome}</small></span></li>`).join('')}</ul>` : '<p class="jg-n">Entregue uma poção para ganhar o primeiro.</p>');
     },
-    inventario() { return cab('Inventário', `${nivel()} · ${quantos()} ${quantos() === 1 ? 'item' : 'itens'}`, inv.volta ? 'Voltar' : 'Fechar') + `<div class="jg-abas" role="group" aria-label="Partes do inventário">${[['itens', 'Itens'], ['equipamentos', 'Equipamentos'], ['status', 'Status']].map(([k, n]) => `<button type="button" data-j="abaInv:${k}" aria-pressed="${inv.aba === k}">${n}</button>`).join('')}</div>` + INV[inv.aba](); },
+    inventario() { return cab('Inventário', '', inv.volta ? 'Voltar' : 'Fechar') + `<div class="rpg-l" role="group" aria-label="Partes do inventário">${[['mago', 'Mago'], ['bolsa', 'Mochila']].map(([k, n]) => `<button type="button" data-j="ladoInv:${k}" aria-pressed="${inv.lado === k}">${n}</button>`).join('')}</div><div class="rpg" data-lado="${inv.lado}">${ladoMago()}${ladoBolsa()}</div>${detalhe()}`; },
     receita() { const m = M(receita); return cab(m.nome, 'Receita de ' + GENTE[m.de].nome) + `<ul class="jg-q">${Object.entries(m.leva).map(([k, n]) => `<li>${icone(k, 24)}${n > 1 ? n + '× ' : ''}${nomeDe(k)}</li>`).join('')}</ul>${lista(m)}<div class="jg-b">${folga && !calmo() ? `<button type="button" class="btn" data-j="revê:${m.id}">Ver o efeito</button>` : ''}<button type="button" class="jg-l" data-j="grimorio">Voltar ao grimório</button></div>`; }
   };
   function controle(p, a, m) {
@@ -513,8 +517,8 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
     troca(n) { const t = viz && trocasDe(viz.q)[n]; if (!t || !paga(t[0])) return; for (const k in t[0]) poeCesto(k, -t[0][k]); for (const k in t[1]) poeCesto(k, t[1][k]); som('coleta'); const g = gosta(viz.q); salva(); diz('Troca feita!' + g); desenha(); },
     dom() { const d = viz && MORADORES[viz.q].dom; if (!d || S.vila.dom[d[0]] || amigo(viz.q) < 3 || !paga(d[3])) return; for (const k in d[3]) poeCesto(k, -d[3][k]); S.vila.dom[d[0]] = 1; salva(); som('vitoria'); diz(d[1] + ': agora é seu.'); desenha(); casa()?.respinga('#ffe08a', 30, [...casa().vila.onde(viz.q)]); },
     abre() { diz(''); if (oferta) { tela = 'convite'; entra(); } else if (S.atual) { ACOES.continua(); return; } else tela = 'grimorio'; desenha(true); },
-    inventario() { if (tela === 'inventario') { ACOES.fecha(); return; } diz(''); inv = { aba: 'itens', k: null, volta: ['passeio', 'missao'].includes(tela) ? tela : null }; tela = 'inventario'; desenha(true); },
-    abaInv(k) { if (!INV[k]) return; inv.aba = k; pinta(); raiz.querySelector('.jg-p').scrollTop = 0; }, item(k) { if (!ITENS[k]) return; inv.k = inv.k === k ? null : k; pinta(); },
+    inventario() { if (tela === 'inventario') { ACOES.fecha(); return; } diz(''); if (!retrato) try { retrato = casa()?.foto() || ''; } catch (e) { console.warn('inventário: sem retrato', e); } inv = { aba: 'mochila', lado: 'mago', k: null, volta: ['passeio', 'missao'].includes(tela) ? tela : null }; tela = 'inventario'; desenha(true); },
+    abaInv(k) { inv.aba = k; pinta(); }, ladoInv(k) { inv.lado = k; pinta(); raiz.querySelector('.jg-p').scrollTop = 0; }, item(k) { if (!ITENS[k] && !FIGS[k]) return; inv.k = inv.k === k ? null : k; pinta(); },
     grimorio() { diz(''); livre = pesca = null; receita = null; tela = 'grimorio'; desenha(true); }, receita(id) { receita = id; tela = 'receita'; desenha(true); },
     fecha() { if (tela === 'vizinho') { ACOES.passeia(); return; } const doInv = tela === 'inventario'; if (doInv && inv.volta === 'passeio' && folga) { ACOES.passeia(); return; } if (doInv && inv.volta === 'missao' && S.atual) { if (S.atual.fase === 'preparo') arma(); tela = 'missao'; desenha(true); return; } tela = null; livre = pesca = null; receita = null; diz(''); desenha(); raiz.parentElement.querySelector(doInv ? '#casaI' : '#casaM')?.focus({ preventScroll: true }); },
     chama() { const q = alguem(); chamou = true; tela = null; diz(''); casa()?.convoca(q); desenha(); },
