@@ -597,6 +597,7 @@ export async function criaCasa(cb = {}) {
     for (const p of [[62, 80, PISO], [60, 90, PISO], [60, 103, 21], [65, 114, 21], [61, 126, 21]]) yield { p }; yield { papo: conv('tchau'), modo: 'acena', giro: 0 }; for (const p of [[58, 140, 21], [59, 151, 21]]) yield { p };
   }
   /* ---------- o jogador guia o mago (só na coleta) ---------- */
+  let joga = false; // o jogador está com o mago: o trabalho do Claude não o tira dali
   let guia = null, solto = false; // guia: { L: itens, vx, vy: direção na tela, k: item ao alcance }; solto: saiu do controle longe dos caminhos de sempre
   const seta = new THREE.Mesh(new THREE.RingGeometry(3.4, 4.8, 24), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: .9, depthWrite: false })); seta.rotation.x = -PI / 2; seta.visible = false; cena.add(seta);
   const noAlto = () => pos.y > 43 && pos.x < 200 && pos.z < 112 && pos.x > 30, nvMago = () => casaDe(pos.x, pos.z, noAlto() ? 2 : 1) >= GN ? 2 : 1, alcances = new Map();
@@ -796,7 +797,7 @@ export async function criaCasa(cb = {}) {
     entra(novo) { if (!vivo) return false; if (slot !== novo) { ro.disconnect(); io.disconnect(); slot = novo; slot.prepend(cv, papo); naTela = true; ro.observe(slot); io.observe(slot); } slot.classList.add('on'); suja = 3; arruma(); return true; },
     sai() { if (!slot) return; ro.disconnect(); io.disconnect(); cancelAnimationFrame(quadro); quadro = 0; slot = null; },
     estado(k) {
-      if (!LUGAR[k] || k === atv) return; const t = TRABALHO.includes(k), antes = TRABALHO.includes(atv); atv = k;
+      if (joga) k = 'descansando'; if (!LUGAR[k] || k === atv) return; const t = TRABALHO.includes(k), antes = TRABALHO.includes(atv); atv = k;
       if (t && !antes && !calmo()) { preparo = PREPARO; jogou = -1; desde = tempo; vai('pocao'); } // começou um trabalho
       else if (!t || !preparo) { preparo = 0; desde = tempo; vai(k === 'descansando' && avF === 'preparo' ? 'pocao' : lugarDe(k)); } // no meio do preparo, a tarefa nova espera a poção
       pede();
@@ -804,6 +805,7 @@ export async function criaCasa(cb = {}) {
     oque: () => preso && livre() ? 'Inventando uma poção' : guia && livre() ? guia.com ? 'De visita na vila' : naVila() && marcas.some(m => m.passeio) ? 'Na vila com você' : marcas.some(m => m.passeio) || !marcas.length ? 'Passeando com você' : marcas.some(m => m.k === 'entrega') ? 'Levando a poção' : marcas.some(m => m.k === 'caldeirao') ? 'Indo ao caldeirão' : 'Procurando ingredientes' : TRABALHO.includes(atv) && ato === 'pocao' ? OQUE.pocao : atv !== 'descansando' ? null : junto && vis?.av ? (avF === 'espera' ? 'Recebendo ' : avF === 'fim' ? 'Festejando com ' : 'Em missão com ') + cb.nomeDe(vis.nome) : junto && vis ? (ato === 'cha' && !rota.length ? 'Tomando chá com ' : 'Recebendo ') + VISITAS[vis.nome] + (vis.a?.papo?.titulo ? ' · ' + vis.a.papo.titulo : '') : rota.length ? 'Passeando pela casa' : OQUE[ato],
     ensaia(k) { if (LUGAR[k]) { preparo = 0; vai(k); desde = tempo; pede(); } },
     dentro(b) { dentro = b; if (b && !guia && L1(ato)) vai('folga'); pede(); },
+    jogador(b) { if (b === joga) return; joga = b; if (b) this.estado('descansando'); },
     /* missões */
     convoca(nome, f = 'espera') { pedido = nome; avF = f; if (calmo()) { cb.chegou?.(nome); return; } if (vis && !vis.some) { diz(null); junto = false; vis.some = true; vis.a = null; } else if (!vis) proxima = tempo; pede(); },
     fase(f) { if (avF || f === 'coleta' || f === 'preparo') avF = f; if (f === 'preparo' && livre()) { vai('pocao'); desde = tempo; } if (f === 'coleta' && livre() && ato === 'pocao') vai('folga'); if (f !== 'preparo' && f !== 'fim') caldo.visible = false; pede(); },

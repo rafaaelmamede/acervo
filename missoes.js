@@ -10,8 +10,8 @@
  * Todo ingrediente usado precisa estar em ITENS e em `leva` (com a quantidade).
  */
 
-import { som, liga as ligaSom, laço } from './sons.js?v=62';
-import { MORADORES, ITENS_VILA, COLHE, VOLTA, DO_DIA } from './vila.js?v=62';
+import { som, liga as ligaSom, laço } from './sons.js?v=63';
+import { MORADORES, ITENS_VILA, COLHE, VOLTA, DO_DIA } from './vila.js?v=63';
 
 /* ---------- lugares e ingredientes (p: ponto na casa, em cubinhos; nv: andar) ---------- */
 const LUGARES = { sala: 'Sala', cozinha: 'Cozinha', lab: 'Laboratório', quarto: 'Quarto', horta: 'Horta', lago: 'Lago', quintal: 'Quintal' };
@@ -217,6 +217,9 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
   const escolhe = quem => { const L = MISSOES.filter(m => m.de === quem && pedivel(m)).sort((a, b) => !!b.raro - !!a.raro), n = L.filter(m => !S.feitas[m.id]); return (n[0] || L[Math.floor(Math.random() * L.length)]).id; };
   const alguem = () => { const L = Object.keys(GENTE), r = L.filter(q => MISSOES.some(m => m.de === q && temRaro(m))), n = r.length ? r : L.filter(q => MISSOES.some(m => m.de === q && pedivel(m) && !S.feitas[m.id])); const P = (n.length ? n : L).filter(q => q !== ultimo); const q = (P.length ? P : L)[Math.floor(Math.random() * (P.length || L.length))]; ultimo = q; return q; };
   const distrai = m => { const L = embaralha(Object.keys(ITENS).filter(k => !m.leva[k] && !DO_CESTO.includes(k))), um = Object.keys(LUGARES).map(l => L.find(k => ITENS[k][1] === l)).filter(Boolean); return [...new Set([...um, ...L.slice(0, 5)])]; }; // coisas que também brilham, mas não entram na receita: pelo menos uma em cada lugar
+  /* quem joga tem prioridade: o trabalho do Claude só toma o mago depois de um minuto sem mexer */
+  let mexeu = -1e6, chamou = false; for (const n of ['pointerdown', 'pointermove', 'keydown']) document.addEventListener(n, () => { mexeu = performance.now(); }, { passive: true, capture: true });
+  const comMago = () => chamou || ativo() || tela === 'convite' || (tela === 'inventario' && !!inv.volta), assume = () => { mexeu = performance.now(); folga = true; };
   const jogando = () => tela === 'missao' && S.atual, ativo = () => jogando() || tela === 'vizinho' || ['passeio', 'livre', 'pesca'].includes(tela), andando = () => folga && (tela === 'passeio' || (jogando() && S.atual.fase !== 'preparo'));
   /* passo em curso: da receita, do caldeirão livre ou da pesca */
   const emP = () => !folga ? null : tela === 'livre' ? livre.f === 'poe' ? { t: 'poe' } : livre.f === 'mexe' ? { t: 'mexe', n: 3, lado: 'direita' } : null : tela === 'pesca' ? pesca.f === 'puxa' ? { t: 'manivela', n: pesca.voltas } : { t: pesca.f } : jogando() && S.atual.fase === 'preparo' ? M(S.atual.id).P[S.atual.passo] : null;
@@ -233,7 +236,7 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
 
   /* o que a casa em 3D mostra: câmera, marcas dos ingredientes e cor do caldeirão */
   function cena() {
-    const c = casa(); if (!c || !raiz) return; const a = S.atual, on = jogando() && folga;
+    const c = casa(); if (!c || !raiz) return; c.jogador(folga && comMago()); const a = S.atual, on = jogando() && folga;
     const x = c.x, painel = raiz.querySelector('.jg-marcas'); painel.innerHTML = ''; let L = []; const anda = andando();
     const marca = (k, nome, ic, q) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'jg-marca'; b.dataset.j = 'anda:' + k; b.setAttribute('aria-label', 'Ir até: ' + nome); b.innerHTML = `<span>${ic}</span>`; painel.append(b); return { k, el: b, nv: 1, falta: true, ...q }; };
     if (anda && tela === 'passeio') {
@@ -408,7 +411,7 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
   const T = {
     convite() { const m = M(oferta.id), g = GENTE[m.de]; return cab(g.nome, g.quem, 'Decidir depois') + `<p class="jg-fala">${m.pede}</p><p class="jg-pocao">${icone(m.cor, 40)}<b>${m.nome}</b></p><div class="jg-b"><button type="button" class="btn" data-j="aceita">Aceitar missão</button><button type="button" class="jg-l" data-j="recusa">Agora não</button></div>`; },
     missao() {
-      const a = S.atual, m = M(a.id), g = GENTE[m.de]; if (!folga) return cab(m.nome, 'Em pausa') + `<p>O Claude começou a trabalhar e precisa do caldeirão. A missão continua daqui quando ele descansar.</p>${IRG}`;
+      const a = S.atual, m = M(a.id), g = GENTE[m.de]; if (!folga) return cab(m.nome, 'Em pausa') + `<p>O Claude começou a trabalhar e precisa do caldeirão. A missão continua do mesmo ponto.</p><div class="jg-b"><button type="button" class="btn" data-j="continua">Continuar</button></div>${IRG}`;
       if (a.fase === 'entrega') return cab(m.nome, 'Pronta no frasco') + `<p class="jg-pocao">${icone(m.cor, 48)}<b>Entregue para ${g.nome}</b></p>${IRG}`;
       if (a.fase === 'coleta') {
         const K = Object.keys(m.leva);
@@ -442,7 +445,7 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
     },
     grimorio() {
       const a = S.atual, soma = Object.values(S.feitas).reduce((x, y) => x + y, 0), pode = total() >= 18, P = ganhos(), gav = (id, t, n, d, x) => `<details class="jg-gav" data-gav="${id}"${gavetas.has(id) ? ' open' : ''}><summary>${t}<span>${n} de ${d}</span></summary>${x}</details>`; return cab('Grimório', `${nivel()} · ${soma} ★`)
-        + `<div class="jg-b">${a ? `<button type="button" class="btn" data-j="continua">Continuar: ${M(a.id).nome}</button>` : ''}${folga ? `${a ? '' : `<button type="button" class="btn" data-j="chama">Chamar um aventureiro</button>`}<button type="button" class="${a ? 'jg-l' : 'btn'}" data-j="passeia">Passear pela casa</button>` : '<p>O Claude está trabalhando. Os aventureiros vêm quando ele descansa.</p>'}${a ? `<button type="button" class="jg-l" data-j="larga">Desistir da missão</button>` : pode && !S.feitas.final && folga ? `<button type="button" class="btn f" data-j="final">Missão final: o Grande Vento</button>` : ''}</div>`
+        + `<div class="jg-b">${a ? `<button type="button" class="btn" data-j="continua">Continuar: ${M(a.id).nome}</button>` : ''}${a ? '' : `<button type="button" class="btn" data-j="chama">Chamar um aventureiro</button>`}<button type="button" class="${a ? 'jg-l' : 'btn'}" data-j="passeia">Passear pela casa</button>${a ? `<button type="button" class="jg-l" data-j="larga">Desistir da missão</button>` : pode && !S.feitas.final ? `<button type="button" class="btn f" data-j="final">Missão final: o Grande Vento</button>` : ''}</div>`
         + gav('p', 'Poções', total(), MISSOES.length, `<ul class="jg-g">${MISSOES.map(m => { const n = S.feitas[m.id]; return n ? `<li><button type="button" data-j="receita:${m.id}">${icone(m.cor, 40)}<span>${m.nome}</span>${estrelas(n)}</button></li>` : `<li class="nao">${icone('#4a5270', 40)}<span>${m.final ? 'Só para Grão-mestres' : GENTE[m.de].quem}${m.raro ? `<small>Pede: ${nomeDe(m.raro).toLowerCase()}</small>` : ''}</span></li>`; }).join('')}</ul>`)
         + gav('s', 'Receitas secretas', S.segredos.length, SEGREDOS.length, `<ul class="jg-s">${SEGREDOS.map(r => S.segredos.includes(r.id) ? `<li>${icone(r.cor, 28)}<span>${r.nome}<small>${r.leva.map(nomeDe).join(', ')}</small></span></li>` : `<li class="nao">${icone('#4a5270', 28)}<span>${r.dica}</span></li>`).join('')}</ul>`)
         + gav('x', 'Pesca', Object.keys(S.peixes).length, Object.keys(PEIXES).length, `<ul class="jg-s">${Object.entries(PEIXES).map(([k, p]) => S.peixes[k] ? `<li>${icone('p_' + k, 28)}<span>${p[0]}<small>${S.peixes[k]}×</small></span></li>` : `<li class="nao">${icone('p_' + k, 28)}<span>${p[2] === 'noite' ? 'Só à noite' : p[2] === 'chuva' ? 'Só na chuva' : '?'}</span></li>`).join('')}</ul>`)
@@ -479,7 +482,7 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
     if (tela === 'missao') p.querySelector('details')?.addEventListener('toggle', e => { receita = e.target.open || null; mede(); }); for (const d of p.querySelectorAll('.jg-gav')) d.addEventListener('toggle', () => { gavetas[d.open ? 'add' : 'delete'](d.dataset.gav); mede(); });
     const pa = emP(), o = raiz.querySelector('.jg-cald'); o.hidden = !(pa?.t === 'mexe' || pa?.t === 'poe'); o.className = 'jg-cald ' + (pa?.t || '') + ' ' + (pa?.lado || ''); if (pa?.t === 'mexe') o.dataset.g = 'mexe'; else delete o.dataset.g;
     if (ativo() && folga) { relogio = performance.now(); tic = setInterval(tique, 40); tique(); }
-    av.classList.toggle('topo', tela === 'passeio'); av.hidden = (!!tela && !(tela === 'passeio' && oferta)) || !(oferta || S.atual) || !folga; if (!av.hidden) av.innerHTML = oferta ? `<b>!</b>${GENTE[M(oferta.id).de].nome} tem uma missão` : `<b>…</b>Continuar a missão`; mede();
+    av.classList.toggle('topo', tela === 'passeio'); av.hidden = (!!tela && !(tela === 'passeio' && oferta)) || !(oferta || S.atual); if (!av.hidden) av.innerHTML = oferta ? `<b>!</b>${GENTE[M(oferta.id).de].nome} tem uma missão` : `<b>…</b>Continuar a missão`; mede();
   }
   const faseC = () => S.atual.fase === 'entrega' ? 'coleta' : S.atual.fase; // na entrega, o aventureiro espera na sala
   const onde = () => { const k = ((performance.now() - ponto.t0) / 1500) % 2; return (k > 1 ? 2 - k : k) * 100; };
@@ -491,7 +494,7 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
 
   const ACOES = {
     nada() { }, mudo() { mudo = !mudo; LS('jogoMudo', mudo); ligaSom(!mudo); pinta(); raiz.querySelector('[data-j=mudo]')?.focus({ preventScroll: true }); if (!mudo) som('certo'); },
-    passeia() { if (!folga) return; diz(''); livre = pesca = null; regaChuva(); tela = 'passeio'; entra(); desenha(true); },
+    passeia() { assume(); diz(''); livre = pesca = null; regaChuva(); tela = 'passeio'; entra(); desenha(true); },
     planta(k) { const n = aqui?.startsWith('vaso') ? +aqui.slice(4) : -1; if (n < 0 || S.horta[n] || !SEMENTES[k]) return; S.horta[n] = { k, t: chove() ? Date.now() : 0 }; salva(); som('puxa'); casa()?.respinga('#6b4632', 10, [VASOS[n], 26, 149]); diz(chove() ? 'Plantada. A chuva já regou.' : 'Plantada. Agora é só regar.'); desenha(); },
     rega(n) { const v = S.horta[n]; if (!v || v.t) return; v.t = Date.now(); salva(); som('certo'); diz(`Pronta em ${dura(v.k)}. Ela cresce mesmo com o app fechado.`); desenha(); },
     colhe(n) { const v = S.horta[n]; if (!v || cresc(v) < 1) return; const q = S.vila.dom.adubo ? 2 : 1; poeCesto(v.k, q); S.horta[n] = null; salva(); som('coleta'); diz(`${nomeDe(v.k)}: ${q > 1 ? 'dois no cesto' : 'no cesto'}.`); desenha(); },
@@ -499,9 +502,9 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
     pesca() { diz(''); pesca = novaPesca(); prog = volta = ang = 0; casa()?.vira(0); tela = 'pesca'; desenha(true); },
     fisga() { if (!passo('fisga')) { if (passo('espera')) avisa('Ainda não. Olhe a boia.'); return; } prog = volta = ang = 0; pesca = { f: 'puxa', forca: pesca.forca, voltas: 3 + (Math.random() * 3 | 0) }; diz(''); desenha(); },
     recupera() { if (!ladrao || aqui !== 'ladrao') return; const a = S.atual, m = M(a.id), k = ladrao.k; a.tem[k] = Math.min(m.leva[k], (a.tem[k] || 0) + 1); ladrao = levou = null; casa()?.x?.solta(); salva(); som('coleta'); diz(tem() ? 'Tudo pronto! Leve o mago ao caldeirão.' : `${nomeDe(k)}: de volta!`); desenha(); },
-    final() { if (total() < 18 || S.atual) return; chamada = 'final'; tela = null; diz(''); casa()?.convoca('isolda'); desenha(); },
+    final() { if (total() < 18 || S.atual) return; chamada = 'final'; chamou = true; tela = null; diz(''); casa()?.convoca('isolda'); desenha(); },
     'revê'(id) { if (!S.feitas[id]) return; tela = null; entra(); desenha(); casa()?.foco('sala'); efeito(EFEITO[id][0]); setTimeout(() => { if (!tela) casa()?.foco(null); }, 10500); },
-    vila() { if (!casa()?.vila) return; diz(''); viz = null; tela = 'vila'; desenha(true); }, desce() { if (!folga) return; ACOES.passeia(); casa()?.ate('praca'); }, visita(q) { if (!folga || !MORADORES[q]) return; ACOES.passeia(); casa()?.ate('viz:' + q); },
+    vila() { if (!casa()?.vila) return; diz(''); viz = null; tela = 'vila'; desenha(true); }, desce() { ACOES.passeia(); casa()?.ate('praca'); }, visita(q) { if (!MORADORES[q]) return; ACOES.passeia(); casa()?.ate('viz:' + q); },
     vizinho(q) { if (!guiando() || aqui !== 'viz:' + q) return; const o = MORADORES[q].ola; viz = { q, f: 'oi', ola: o[Math.floor(Math.random() * o.length)] }; receita = null; diz(''); tela = 'vizinho'; desenha(true); },
     conversa() { if (!viz) return; const P = MORADORES[viz.q].papos; viz.L = P[(S.vila.papo[viz.q] || 0) % P.length]; viz.i = 0; viz.f = 'papo'; som('letra'); diz(''); desenha(true); },
     segue() { if (viz?.f !== 'papo') return; if (viz.i >= viz.L.length - 1) { fimPapo(); return; } viz.i++; som('letra'); desenha(); if (Array.isArray(viz.L[viz.i])) raiz.querySelector('.jg-esc button')?.focus({ preventScroll: true }); },
@@ -514,11 +517,11 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
     abaInv(k) { if (!INV[k]) return; inv.aba = k; pinta(); raiz.querySelector('.jg-p').scrollTop = 0; }, item(k) { if (!ITENS[k]) return; inv.k = inv.k === k ? null : k; pinta(); },
     grimorio() { diz(''); livre = pesca = null; receita = null; tela = 'grimorio'; desenha(true); }, receita(id) { receita = id; tela = 'receita'; desenha(true); },
     fecha() { if (tela === 'vizinho') { ACOES.passeia(); return; } const doInv = tela === 'inventario'; if (doInv && inv.volta === 'passeio' && folga) { ACOES.passeia(); return; } if (doInv && inv.volta === 'missao' && S.atual) { if (S.atual.fase === 'preparo') arma(); tela = 'missao'; desenha(true); return; } tela = null; livre = pesca = null; receita = null; diz(''); desenha(); raiz.parentElement.querySelector(doInv ? '#casaI' : '#casaM')?.focus({ preventScroll: true }); },
-    chama() { const q = alguem(); tela = null; diz(''); casa()?.convoca(q); desenha(); },
-    aceita() { som('certo'); const m = M(oferta.id), tenho = {}; for (const k in m.leva) if (DO_CESTO.includes(k)) { if ((S.cesto[k] || 0) < m.leva[k]) { diz('Falta no cesto: ' + nomeDe(k).toLowerCase() + '.', true); desenha(); return; } tenho[k] = m.leva[k]; } for (const k in tenho) poeCesto(k, -tenho[k]); const K = Object.keys(m.leva); S.atual = { id: m.id, fase: 'coleta', tem: tenho, passo: 0, erros: 0, outros: distrai(m), ordem: embaralha(K) }; oferta = null; salva(); diz(matchMedia('(pointer:coarse)').matches ? 'Leve o mago até os ingredientes.' : 'Leve o mago até os ingredientes: setas ou clique no chão.'); abreMissao(); },
-    recusa() { oferta = null; tela = null; casa()?.fase('fora'); desenha(); },
+    chama() { const q = alguem(); chamou = true; tela = null; diz(''); casa()?.convoca(q); desenha(); },
+    aceita() { chamou = false; som('certo'); const m = M(oferta.id), tenho = {}; for (const k in m.leva) if (DO_CESTO.includes(k)) { if ((S.cesto[k] || 0) < m.leva[k]) { diz('Falta no cesto: ' + nomeDe(k).toLowerCase() + '.', true); desenha(); return; } tenho[k] = m.leva[k]; } for (const k in tenho) poeCesto(k, -tenho[k]); const K = Object.keys(m.leva); S.atual = { id: m.id, fase: 'coleta', tem: tenho, passo: 0, erros: 0, outros: distrai(m), ordem: embaralha(K) }; oferta = null; salva(); diz(matchMedia('(pointer:coarse)').matches ? 'Leve o mago até os ingredientes.' : 'Leve o mago até os ingredientes: setas ou clique no chão.'); abreMissao(); },
+    recusa() { oferta = null; chamou = false; tela = null; casa()?.fase('fora'); desenha(); },
     larga() { const m = M(S.atual.id); if (S.atual.fase === 'coleta') for (const k in m.leva) if (DO_CESTO.includes(k)) poeCesto(k, m.leva[k]); S.atual = null; salva(); casa()?.fase('fora'); diz('Missão encerrada.'); desenha(true); },
-    continua() { const q = M(S.atual.id).de, i = casa()?.info(); if (folga && !i?.avF) casa()?.convoca(q, faseC()); abreMissao(); },
+    continua() { assume(); const q = M(S.atual.id).de, i = casa()?.info(); if (folga && !i?.avF) casa()?.convoca(q, faseC()); abreMissao(); },
     anda(k) { casa()?.ate(k); },
     pega(k) { if (!guiando() || k !== aqui) return; if (tela === 'passeio' && COLHE[k]) { if (!brotou(k)) return; const n = S.vila.dom.cesto ? 2 : 1; S.visto[k] = Date.now(); poeCesto(k, n); salva(); som('coleta'); diz(`${nomeDe(k)}: ${n > 1 ? 'dois no cesto' : 'no cesto'}.`); desenha(); return; } if (tela === 'passeio') { if (!TEMPOS[k] || !noTempo(k)) return; S.visto[k] = Date.now(); poeCesto(k); salva(); som('coleta'); diz(`${nomeDe(k)}: no cesto.`); desenha(); return; } const a = S.atual, m = M(a.id); if (!m.leva[k]) { diz(`${nomeDe(k)}: não está na receita.`, true); som('erro'); desenha(); return; } som('coleta'); a.tem[k] = Math.min(m.leva[k], (a.tem[k] || 0) + 1); salva(); diz(tem() ? 'Tudo pronto! Leve o mago ao caldeirão.' : `${nomeDe(k)}: guardado.`); desenha(); },
     entrega() { if (guiando() && S.atual.fase === 'entrega' && aqui === 'entrega') termina(); },
@@ -529,7 +532,7 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
     tira() { const p = passo('ponto'); if (!p) return; const x = onde(); if (!calmo() && (x < ponto.a - 1 || x > ponto.a + ponto.l + 1)) { const cedo = x < ponto.a; ponto.l = Math.min(40, ponto.l + 6); erra(cedo ? 'Cedo demais! Espere a parte clara.' : 'Passou do ponto! Tente de novo.'); return; } casa()?.respinga(M(S.atual.id).cor, 20); avanca('No ponto!'); }
   };
   const passo = t => { const p = emP(); return p && p.t === t ? p : null; };
-  document.addEventListener('click', e => { const b = e.target.closest?.('[data-j]'); if (!b || !raiz?.parentElement.contains(b)) return; const [k, ...r] = b.dataset.j.split(':'); if (!folga && ['aceita', 'pega', 'prepara', 'entrega', 'chama', 'passeia', 'livre', 'pesca', 'planta', 'final', 'visita', 'desce', 'troca', 'dom'].includes(k)) return; ACOES[k]?.(r.join(':')); });
+  document.addEventListener('click', e => { const b = e.target.closest?.('[data-j]'); if (!b || !raiz?.parentElement.contains(b)) return; const [k, ...r] = b.dataset.j.split(':'); if (!folga && ['aceita', 'pega', 'prepara', 'entrega', 'chama', 'passeia', 'livre', 'pesca', 'planta', 'final', 'visita', 'desce', 'troca', 'dom'].includes(k)) assume(); ACOES[k]?.(r.join(':')); });
   document.addEventListener('pointerdown', e => { const el = e.target.closest?.('[data-g]'); if (!el || e.button || !folga || !raiz?.contains(el)) return; if (el.dataset.g !== 'fole') e.preventDefault(); comeca(e, el); });
   document.addEventListener('pointermove', move); for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, termo);
   document.addEventListener('click', e => { // leitor de tela ou teclado, sem arrastar
@@ -555,13 +558,13 @@ export function criaJogo({ casa, entra, LS, nuvem }) {
     monta(sec) { if (raiz?.parentElement === sec) return; raiz = document.createElement('div'); raiz.className = 'jg'; raiz.innerHTML = '<div class="jg-marcas"></div><i class="jg-rabo" aria-hidden="true" hidden></i><div class="jg-cald" role="button" tabindex="-1" aria-label="Caldeirão: gire a colher com as setas" hidden><i></i><span aria-hidden="true"></span></div><div class="jg-ctl" hidden><div class="jg-alav" aria-hidden="true"><i></i></div><button type="button" class="jg-col" hidden></button></div><button type="button" class="jg-av" data-j="abre" hidden></button><section class="jg-p" aria-label="Missão" hidden></section>'; sec.append(raiz); tela = null; aqui = null;
       const v = raiz.querySelector('.jg-alav'); v.addEventListener('pointerdown', e => { e.preventDefault(); alav.id = e.pointerId; try { v.setPointerCapture(e.pointerId); } catch (_) { } puxa(e); }); v.addEventListener('pointermove', e => { if (e.pointerId === alav.id) puxa(e); });
       for (const n of ['pointerup', 'pointercancel']) v.addEventListener(n, e => { if (e.pointerId === alav.id) { alav.id = null; alav.x = alav.y = 0; v.firstElementChild.style.transform = ''; manda(); } }); desenha(); },
-    perto, solta() { larga(); paraTudo(); laço('chuva', 0); const c = casa(), x = c?.x; c?.mexendo(false); x?.some(); x?.vara(null); x?.turma(false); x?.chuva(false); if (['passeio', 'livre', 'pesca', 'vizinho', 'inventario'].includes(tela)) tela = null; livre = pesca = null; c?.conversa(null); casa()?.guia(null); raiz = null; clearInterval(tic); },
+    perto, solta() { larga(); paraTudo(); chamou = false; casa()?.jogador(false); laço('chuva', 0); const c = casa(), x = c?.x; c?.mexendo(false); x?.some(); x?.vara(null); x?.turma(false); x?.chuva(false); if (['passeio', 'livre', 'pesca', 'vizinho', 'inventario'].includes(tela)) tela = null; livre = pesca = null; c?.conversa(null); casa()?.guia(null); raiz = null; clearInterval(tic); },
     nomeDe: k => GENTE[k]?.nome, tem: k => !!GENTE[k],
     aventura(q) { if (S.atual) { casa()?.fase(faseC()); return M(S.atual.id).de; } return GENTE[q] ? q : Math.random() < .55 ? alguem() : null; },
     fala(k, momento) { const g = GENTE[k]; if (!g) return null; const v = g[momento] || []; return momento === 'oi' ? v : [].concat(v[Math.floor(Math.random() * v.length)] || []); },
     chegou(k) { if (S.atual) { desenha(); return; } oferta = { id: chamada || escolhe(k) }; chamada = null; som('chega'); diz(''); if (calmo()) { tela = 'convite'; entra(); } desenha(!!tela && tela !== 'passeio'); },
-    foi() { oferta = null; if (tela === 'convite') tela = null; desenha(); },
-    folga(b) { if (b === folga) return; folga = b; if (!b && inv.volta === 'passeio') inv.volta = null; if (!b && ['convite', 'passeio', 'livre', 'pesca', 'vizinho'].includes(tela)) { tela = null; livre = pesca = null; } if (!b) laço('chuva', 0); if (!b && oferta) { oferta = null; casa()?.fase('fora'); } if (b && jogando()) { if (S.atual.fase === 'preparo') arma(); casa()?.fase(faseC()); } diz(''); desenha(); },
+    foi() { oferta = null; chamou = false; if (tela === 'convite') tela = null; desenha(); },
+    folga(b) { if (b === folga || (!b && comMago() && performance.now() - mexeu < 6e4)) return; if (!b) chamou = false; folga = b; if (!b && inv.volta === 'passeio') inv.volta = null; if (!b && ['convite', 'passeio', 'livre', 'pesca', 'vizinho'].includes(tela)) { tela = null; livre = pesca = null; } if (!b) laço('chuva', 0); if (!b && oferta) { oferta = null; casa()?.fase('fora'); } if (b && jogando()) { if (S.atual.fase === 'preparo') arma(); casa()?.fase(faseC()); } diz(''); desenha(); },
     ola: q => tela === 'passeio' ? MORADORES[q].ola[Math.floor(Math.random() * MORADORES[q].ola.length)] : null, vila() { if (tela !== 'missao' || S.atual?.fase !== 'preparo') cena(); }, estado: () => ({ tela, aqui, viz, S }),
     sincroniza, MISSOES, ITENS
   };
