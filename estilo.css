@@ -1152,7 +1152,7 @@ body>footer{position:sticky;top:100vh}
 @keyframes casa-fala{from{opacity:0}}
 
 /* ---------- missões da Casa (missoes.js) ---------- */
-.janela #casaM,.casa.jogando .casa-ui{display:none}
+.janela #casaM,.janela #casaV,.casa.jogando .casa-ui{display:none}
 .jg{color:var(--papel-50)}
 .jg [hidden]{display:none!important}
 .jg img{image-rendering:pixelated;flex:none}
@@ -1325,3 +1325,28 @@ body>footer{position:sticky;top:100vh}
 .casa.jogando .casa-h h2{font-size:20px}
 }
 @media(prefers-reduced-motion:reduce){.jg-marca span,.jg-col u{animation:none!important}}
+/* vila: moradores, conversa e trocas */
+.casa-ui{flex-wrap:wrap}
+.jg-c{color:#b3303a;letter-spacing:1px;white-space:nowrap}
+.jg-c i{color:#25344f2e;font-style:normal}
+.jg-v{display:grid;gap:6px;margin-top:14px!important}
+.jg-v button{display:flex;width:100%;align-items:center;gap:12px;min-height:58px;padding:7px 12px;border:0;border-radius:14px;background:#f3e8d2;color:inherit;text-align:left;cursor:pointer}
+.jg-v button:hover,.jg-esc button:hover,.jg-t button:not(:disabled):hover{background:#ead9b6}
+.jg-v span:not(.jg-c){flex:1;font-weight:600;line-height:1.2}
+.jg-v small{display:block;font-weight:400;font-size:14px;color:#6f4d38}
+.jg-diz{padding:14px 16px;border-radius:16px 16px 16px 4px;background:#f3e8d2;font-size:18px}
+.jg-diz.eu{border-radius:16px 16px 4px 16px;background:#dfe0fb}
+.jg-diz b{display:block;margin-bottom:2px;font-size:14px;color:#6f4d38}
+.jg-diz.eu b{color:#3a3f8f}
+.jg-esc{display:grid;gap:8px;margin-top:12px}
+.jg-esc button{min-height:50px;padding:10px 16px;border:2px solid #3a3f8f;border-radius:14px;background:#fffaf0;color:inherit;font-weight:600;text-align:left;cursor:pointer}
+.jg-t{display:grid;gap:8px}
+.jg-t button{display:flex;width:100%;align-items:center;gap:8px;min-height:74px;padding:8px 10px;border:0;border-radius:14px;background:#f3e8d2;color:inherit;cursor:pointer}
+.jg-t button:disabled{opacity:.55;cursor:default}
+.jg-t i{display:flex;flex:1;justify-content:space-evenly;gap:4px;font-style:normal}
+.jg-t i span{position:relative;display:grid;justify-items:center;gap:3px;text-align:center}
+.jg-t i b{position:absolute;left:calc(50% - 34px);top:4px;font-size:15px}
+.jg-t small{font-size:13px;line-height:1.1}
+.jg-t em{font-style:normal;font-size:22px;color:#6f4d38}
+.jg-p .jg-dom{margin:16px 0 8px}
+.jg-dom small{display:block;font-weight:400;font-size:14px;color:#6f4d38}
