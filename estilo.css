@@ -1439,6 +1439,7 @@ body>footer{position:sticky;top:100vh}
 [data-tema=espaco] .hero .go .btn:not(.hot){background:#0008}
 [data-tema=steampunk]{--navy-950:#24170d;--navy-900:#2f1f12;--navy-700:#4d341f;--slate-500:#80694f;--mar-400:#b39b7b;--vinho-700:#8a3f1a;--vinho-300:#eda97c;--cafe-600:#6b4a2c;--areia-300:#dba850;--areia-200:#d9c39a;--papel-100:#f1e3c4;--papel-50:#faf3e0;--papel-0:#fffbf0}
 [data-tema=steampunk] .hero.night{background:radial-gradient(ellipse 60% 70% at 72% 42%,#5a3a22,#2c1b10 70%,#21140b)}
+[data-tema=steampunk] .hero :is(h1,.eyebrow){text-shadow:0 0 14px #140b06,0 0 5px #140b06,0 2px 0 #140b06}
 [data-tema=steampunk] .hero{border-bottom:4px solid #a87429}
 [data-tema=steampunk] .hero .go .btn:not(.hot){background:#24170dcc}
 [data-tema] .btn.hot:hover{background:color-mix(in srgb,var(--vinho-700) 85%,#fff)}

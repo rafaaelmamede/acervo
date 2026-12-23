@@ -7,26 +7,26 @@
  * - Banco, login e demais APIs do Supabase: passam direto pela rede.
  * Ao mudar a lista de arquivos, ou ao trocar o ?v= de app.js/estilo.css, troque VERSAO.
  */
-const VERSAO = 'acervo-v66';
+const VERSAO = 'acervo-v67';
 const ARQUIVOS = [
   './',
-  './estilo.css?v=66',
-  './app.js?v=66',
-  './estante3d.js?v=66',
-  './efeitos3d.js?v=66',
-  './sons.js?v=66',
-  './casa3d.js?v=66',
-  './barco3d.js?v=66',
-  './temas3d.js?v=66',
-  './nave2d.js?v=66',
-  './criaturas3d.js?v=66',
-  './conversas.js?v=66',
-  './historias.js?v=66',
-  './aventureiros.js?v=66',
-  './missoes.js?v=66',
-  './vila.js?v=66',
-  './vila3d.js?v=66',
-  './arredores3d.js?v=66',
+  './estilo.css?v=67',
+  './app.js?v=67',
+  './estante3d.js?v=67',
+  './efeitos3d.js?v=67',
+  './sons.js?v=67',
+  './casa3d.js?v=67',
+  './barco3d.js?v=67',
+  './oficina2d.js?v=67',
+  './nave2d.js?v=67',
+  './criaturas3d.js?v=67',
+  './conversas.js?v=67',
+  './historias.js?v=67',
+  './aventureiros.js?v=67',
+  './missoes.js?v=67',
+  './vila.js?v=67',
+  './vila3d.js?v=67',
+  './arredores3d.js?v=67',
   './vendor/supabase.js',
   './manifest.json',
   './icons/icon-192.png',
@@ -37,7 +37,7 @@ const ARQUIVOS = [
   './icons/favicon.png',
   './img/navio.webp', './img/gaivota.webp', './img/baleia.webp', './img/farol.webp',
   './img/foto-ipe.webp', './img/livro-tolkien.webp', './img/filme-seven.webp',
-  './img/sol.webp', './img/lua.webp', './img/nave.webp', './img/nave-px.png', './img/nave-px-longe.png', './img/inventor.webp'
+  './img/sol.webp', './img/lua.webp', './img/oficina/fundo.png', './img/oficina/frente.png', './img/oficina/luz.png', './img/oficina/volante.png', './img/oficina/carga.png', './img/oficina/eng-a.png', './img/oficina/eng-b.png', './img/oficina/eng-c.png', './img/oficina/eng-d.png', './img/oficina/eng-e.png', './img/oficina/eng-f.png', './img/oficina/velho.png', './img/oficina/rapaz.png', './img/oficina/barbudo.png', './img/oficina/robo.png', './img/nave.webp', './img/nave-px.png', './img/nave-px-longe.png', './img/inventor.webp'
 ];
 const CDN = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 const ESPERA_REDE_MS = 4000;
