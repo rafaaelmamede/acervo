@@ -5,7 +5,7 @@
  * pocao (o mago está no caldeirão), trabalho (ele está em outra tarefa), sai (chegou um pedido no meio do chá), tchau.
  * Para criar outra, basta acrescentar uma lista no momento certo.
  */
-import { HISTORIAS } from './historias.js?v=67';
+import { HISTORIAS } from './historias.js?v=68';
 export const CONVERSAS = {
   /* velho resmungão de 300 anos, que no fundo gosta do mago */
   gnomo: {

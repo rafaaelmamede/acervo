@@ -5,7 +5,7 @@
  */
 const S = Math.sin, TAU = Math.PI * 2, lim = (v, a, b) => Math.max(a, Math.min(b, v)), macio = t => t * t * (3 - 2 * t);
 const hz = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
-const abre = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
+const abre = u => new Promise((ok, no) => { let vez = 0; const i = new Image(); i.onload = () => ok(i); i.onerror = () => ++vez > 4 ? no(new Error('imagem não carregou: ' + i.src)) : setTimeout(() => { i.src = u + '?r=' + vez; }, 400 * vez * vez); i.src = u; }); // tenta de novo se a internet falhar
 const FICA = 16, SAI = 3.2, LONGE = 11, VOLTA = 3.6, CICLO = FICA + SAI + LONGE + VOLTA, FOGO = ['#1d3f8f', '#2f7be0', '#7cc8ff', '#eafaff'];
 
 export async function criaNave(capa, slot) {
