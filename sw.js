@@ -7,24 +7,26 @@
  * - Banco, login e demais APIs do Supabase: passam direto pela rede.
  * Ao mudar a lista de arquivos, ou ao trocar o ?v= de app.js/estilo.css, troque VERSAO.
  */
-const VERSAO = 'acervo-v64';
+const VERSAO = 'acervo-v65';
 const ARQUIVOS = [
   './',
-  './estilo.css?v=64',
-  './app.js?v=64',
-  './estante3d.js?v=64',
-  './efeitos3d.js?v=64',
-  './sons.js?v=64',
-  './casa3d.js?v=64',
-  './barco3d.js?v=64',
-  './criaturas3d.js?v=64',
-  './conversas.js?v=64',
-  './historias.js?v=64',
-  './aventureiros.js?v=64',
-  './missoes.js?v=64',
-  './vila.js?v=64',
-  './vila3d.js?v=64',
-  './arredores3d.js?v=64',
+  './estilo.css?v=65',
+  './app.js?v=65',
+  './estante3d.js?v=65',
+  './efeitos3d.js?v=65',
+  './sons.js?v=65',
+  './casa3d.js?v=65',
+  './barco3d.js?v=65',
+  './temas3d.js?v=65',
+  './nave2d.js?v=65',
+  './criaturas3d.js?v=65',
+  './conversas.js?v=65',
+  './historias.js?v=65',
+  './aventureiros.js?v=65',
+  './missoes.js?v=65',
+  './vila.js?v=65',
+  './vila3d.js?v=65',
+  './arredores3d.js?v=65',
   './vendor/supabase.js',
   './manifest.json',
   './icons/icon-192.png',
@@ -35,7 +37,7 @@ const ARQUIVOS = [
   './icons/favicon.png',
   './img/navio.webp', './img/gaivota.webp', './img/baleia.webp', './img/farol.webp',
   './img/foto-ipe.webp', './img/livro-tolkien.webp', './img/filme-seven.webp',
-  './img/sol.webp', './img/lua.webp'
+  './img/sol.webp', './img/lua.webp', './img/nave.webp', './img/nave-px.png', './img/nave-px-longe.png', './img/inventor.webp'
 ];
 const CDN = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 const ESPERA_REDE_MS = 4000;

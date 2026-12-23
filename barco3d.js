@@ -11,7 +11,7 @@ const hz = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - 
 const VINHO = 0x7c2a2c, VINHO_E = 0x54201f, CREME = 0xe9dcc0, MADEIRA = 0xa9794c, MADEIRA_E = 0x6f4a30, FERRO = 0x39404e, PNEU = 0x23262e, CORDA = 0x5b4534;
 
 /* junta tudo em uma malha só, com a cor em cada face (e uma variação leve, como pincelada) */
-function monte() {
+export function monte() {
   const p = [], c = [], C = new THREE.Color(); let n = 0;
   const tri = (a, b, d, cor, v = .1) => { C.setHex(cor).multiplyScalar(1 - v / 2 + hz(n++) * v); for (const q of [a, b, d]) { p.push(q.x, q.y, q.z); c.push(C.r, C.g, C.b); } };
   const quad = (a, b, d, e, cor, v) => { tri(a, b, d, cor, v); tri(a, d, e, cor, v); };
@@ -110,7 +110,7 @@ export function criaBarco(slot, { falhou } = {}) {
   const ceu = new THREE.HemisphereLight(0xffffff, 0x5a7080, 2), sol = new THREE.DirectionalLight(0xffe0b0, 2.8); sol.position.set(7, 8, 6); sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024); sol.shadow.bias = -.001; sol.shadow.normalBias = .03; Object.assign(sol.shadow.camera, { left: -6.5, right: 6.5, top: 6, bottom: -5, near: 1, far: 26 }); const lamp = new THREE.PointLight(0xffb65a, 0, 9, 1.4); lamp.position.set(.1, 2.6, 0); nau.add(lamp); cena.add(ceu, sol);
 
   let W = 0, H = 0, quadro = 0, antes = 0, t = 3, noite = -1, naTela = true, vivo = true, gira = 0, giraA = 0, dedo = null;
-  const roda = () => vivo && naTela && !document.hidden && W > 0, pede = () => { if (!quadro && roda()) quadro = requestAnimationFrame(anda); };
+  const roda = () => vivo && naTela && !document.hidden && W > 0 && !document.documentElement.dataset.tema, pede = () => { if (!quadro && roda()) quadro = requestAnimationFrame(anda); };
   function arruma() { W = slot.clientWidth; H = slot.clientHeight; if (!W || !H) return; R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); pede(); }
   function anda(agora) {
     quadro = 0; if (!roda()) return; const parado = calmo(); if (!parado && agora - antes < 30) { pede(); return; }
@@ -134,5 +134,5 @@ export function criaBarco(slot, { falhou } = {}) {
   cv.addEventListener('webglcontextrestored', () => { clearTimeout(espera); vivo = true; antes = performance.now(); pede(); });
   document.addEventListener('visibilitychange', () => { antes = performance.now(); pede(); });
   new ResizeObserver(arruma).observe(slot); new IntersectionObserver(es => { naTela = es[es.length - 1].isIntersecting; antes = performance.now(); pede(); }).observe(slot); new MutationObserver(pede).observe(capa, { attributes: true, attributeFilter: ['class'] });
-  slot.append(cv); arruma();
+  slot.append(cv); arruma(); return { volta() { antes = performance.now(); arruma(); } };
 }
