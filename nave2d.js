@@ -15,7 +15,7 @@ export async function criaNave(capa, slot) {
   const roda = () => vivo && naTela && !document.hidden && W > 0, pede = () => { if (!quadro && roda()) quadro = requestAnimationFrame(anda); };
   function arruma() {
     const a = capa.getBoundingClientRect(), r = slot.getBoundingClientRect(), d = devicePixelRatio || 1; if (!a.width || !r.width) { W = 0; return; }
-    const alvo = Math.min(r.width * 1.02, r.height * 1.5), p = Math.max(1, Math.round(alvo * d / perto.width)) / d; // cada pixel da arte ocupa um número inteiro de pixels do aparelho
+    const alvo = Math.min(r.width * 1.02, r.height * 1.5), cabe = Math.min(a.width * .97, r.width * 1.25), p = Math.max(1, Math.min(Math.round(alvo * d / perto.width), Math.floor(cabe * d / perto.width))) / d; // cada pixel da arte ocupa um número inteiro de pixels do aparelho
     W = Math.ceil(a.width / p); H = Math.ceil(a.height / p); cv.width = W; cv.height = H; cv.style.width = W * p + 'px'; cv.style.height = H * p + 'px'; cx = (r.left - a.left + r.width / 2) / p; cy = (r.top - a.top + r.height / 2) / p;
     ceu = Array.from({ length: Math.round(W * H / 620) }, (_, i) => { const c = hz(i + 9e3), g = hz(i + 5); return { x: hz(i) * W, y: Math.floor(hz(i + 5e3) * H), v: [1.2, 2.6, 6][i % 3], c: c > .95 ? '#e0705c' : c > .88 ? '#6fc9c9' : ['#5b6068', '#9a9fa6', '#f4f4ec'][i % 3], n: g > .985 ? 4 : g > .955 ? 2 : g > .9 ? 1 : 0, f: hz(i + 70) * TAU }; }); pede(); if (calmo()) pinta();
   }

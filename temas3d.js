@@ -4,7 +4,7 @@
  * - criaCena(capa, slot) devolve { fecha() }. Para de desenhar fora da tela, com a aba escondida e com "menos movimento".
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
-import { monte } from './barco3d.js?v=65';
+import { monte } from './barco3d.js?v=66';
 
 const PI = Math.PI, S = Math.sin, C = Math.cos, lim = (v, a, b) => Math.max(a, Math.min(b, v)), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const hz = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); }, macio = t => t * t * (3 - 2 * t);
