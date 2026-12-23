@@ -89,6 +89,7 @@ const BONECOS = {
   }
 };
 export const NOMES = Object.keys(BONECOS), ALTURA = { gnomo: 56, tomate: 46, goblin: 46, raposa: 48, sapo: 55, garfo: 58 };
+export { malha };
 export const FERR = { P, bola, vara, tubo, pupila, tom, pano, luz, hz, S, lerp, NA_MAO }; // para outros arquivos desenharem bonecos (aventureiros.js)
 export function acrescenta(bonecos, alturas) { Object.assign(BONECOS, bonecos); Object.assign(ALTURA, alturas); }
 

@@ -43,11 +43,36 @@ export function registra(m) {
       b.naMao(1, () => { for (let y = 3; y <= 27; y++) for (let x = -1; x <= 1; x++) if (y < 26 || !x) P(x, y, 0, luz(x ? 0xb7c1d0 : 0xeef3fa, .96 + hz(x, y) * .08)); for (let x = -4; x <= 4; x++) P(x, 2, 0, V); P(0, 3, 1, V); P(0, 1, 1, V); vara([0, -3, 0], [0, 1, 0], .9, .9, NOITE); });
       b.solto('corpo', () => { for (let x = -6; x <= 6; x++) for (let y = -9; y <= 7; y++) if (Math.abs(x) <= 6 - Math.max(0, -y - 2) * .8) for (let z = 0; z < 2; z++) { const u = Math.abs(x), k = Math.abs(y), e = Math.abs(x) >= 5.4 - Math.max(0, -y - 2) * .8 || y === 7; P(x, y, z, e ? tom(CLARO) : u <= 2.4 * Math.max(0, 1 - k / 6.5) ** 2.2 || (!k && u < 5) ? V : tom(NOITE)); } }, -12, 7, 5); // escudo com a estrela da coroa
     },
-    vega(b) { // astronauta
-      const B = 0xeef1f6, L = 0xe8772e, C = 0x8f98ab;
-      gente(b, { perna: B, bota: C, roupa: B, luva: L, pele: 0x8a5a3c, pose: [[-.15, -.2], [-.15, .2]],
-        tronco() { tubo(5, 6, () => 7, tom(L), .78); for (let x = -3; x <= 3; x++) for (let y = 8; y <= 12; y++) P(x, y, 5, 0x3a4154); for (const [x, y, c] of [[-2, 11, 0x6fe07f], [0, 11, 0xff6a5a], [2, 11, 0x58c4ff], [-2, 9, 0xf6e27a], [0, 9, 0xf6e27a], [1, 9, 0xf6e27a]]) P(x, y, 6, c); for (let x = -6; x <= 6; x++) for (let y = 1; y <= 16; y++) for (let z = -10; z <= -5; z++) P(x, y, z, y > 13 ? tom(C) : tom(0xd5dae4)); tubo(15, 17, () => 6, tom(C), .8); },
-        cabeca() { boca(); bola(0, 12, -1, 5.6, 3, 5.4, tom(0x2a1b18)); for (let x = -11; x <= 11; x++) for (let y = -3; y <= 18; y++) for (let z = -11; z <= 11; z++) { const q = Math.hypot(x / 10.6, (y - 7.4) / 10.6, z / 10.2); if (q <= 1 && q > .88 && !(z > 1 && Math.abs(x) < 8.4 && y > 0 && y < 15)) P(x, y, z, z > 0 && (Math.abs(x) < 9.6 && y > -1 && y < 16) ? tom(0xe6b64e) : tom(B, .05)); } vara([8, 14, -2], [11, 21, -2], .7, .6, C); bola(11, 22, -2, 1.4, 1.4, 1.4, 0xff6a5a); } });
+    vega(b) { // astronauta veterano: cabelo e barba brancos, macacão laranja, luvas pretas e capacete de vidro
+      const O = 0xe8692a, OS = 0xbd4c1d, K = 0x2b2c33, KC = 0x4b4e59, PR = 0xc4c9d2, PELE = 0xe2a888, RUGA = 0xb97359, OLIVA = 0x55542f, AM = 0xf0b03a;
+      const lona = (x, y, z) => luz(hz(x >> 1, (y + x) >> 2, z >> 1) < .17 ? OS : O, .93 + hz(x, y, z) * .12), pelo = (x, y, z) => luz(hz(x, y >> 2, z >> 1) < .24 ? 0xc9c5bd : 0xf4f2ed, .95 + hz(x, y, z) * .07);
+      b.pernas(13, 4.4, () => { vara([0, 0, 0], [0, -8, 0], 3.7, 3.3, lona); tubo(-12, -8, () => 3.4, tom(K)); bola(0, -12, 1.8, 3.4, 1.5, 4.8, tom(K)); });
+      b.corpo(() => {
+        const R = y => lerp(7.8, 9.4, (y + 2) / 18), F = (x, y, c, f = 1) => P(x, y, Math.sqrt(Math.max(0, R(y) ** 2 - x * x)) * .8 + f, c);
+        tubo(-2, 16, t => lerp(7.8, 9.4, t), lona, .8); for (let y = -2; y <= 13; y++) F(0, y, y % 2 ? PR : 0x8b909c, .6); // zíper
+        tubo(1, 2, y => 8.8, tom(K), .84); for (let x = -2; x <= 2; x++) for (let y = 0; y <= 3; y++) F(x, y, Math.abs(x) === 2 || y === 0 || y === 3 ? PR : K, 1.4); // cinto
+        for (let y = 7; y <= 15; y++) for (let x = -6; x <= -4; x++) F(x, y, y === 12 || y === 10 ? PR : K); for (let x = 3; x <= 7; x++) for (let y = 7; y <= 11; y++) F(x, y, y === 9 ? 0x8a7d62 : 0xbfb193); // correia e bolso
+        tubo(13, 17, () => 7, pano(OLIVA), .9); // lenço
+        for (let y = 15; y <= 17; y++) for (let x = -13; x <= 13; x++) for (let z = -13; z <= 13; z++) { const r = Math.hypot(x, z); if (r <= 11.3 && r > 9.2) P(x, y, z, y === 17 ? tom(KC) : z > 0 && y === 16 && x > 2 && x < 6 ? AM : y === 15 && (x * 3 + z * 5) % 11 === 0 ? PR : tom(K)); } // aro do capacete
+        for (let x = -7; x <= 7; x++) for (let y = 0; y <= 14; y++) for (let z = -14; z <= -7; z++) if (Math.abs(x) + Math.abs(y - 7) < 13) P(x, y, z, y > 11 ? tom(KC) : Math.abs(x) === 4 ? tom(PR) : tom(0x5d606c));
+        for (let k = 0; k < 14; k++) { const g = k / 13 * 2.5; vara([-12 * Math.cos(g * .72), 16 + S(g * .72) * 17, -7], [-12 * Math.cos((g + .2) * .72), 16 + S((g + .2) * .72) * 17, -8], 1.2, 1.2, k % 4 ? tom(KC) : tom(K)); } // mangueira por trás do vidro
+      });
+      b.cabeca(18, () => {
+        const F = (x, y, c, f = .8) => P(x, y, Math.sqrt(Math.max(0, 1 - (x / 7.6) ** 2 - ((y - 8) / 8.4) ** 2)) * 7 + f, c);
+        vara([0, -4, 0], [0, 1, 0], 3.6, 3.6, tom(PELE)); bola(0, 8, 0, 7.6, 8.4, 7, tom(PELE, .06)); for (const s of [-1, 1]) bola(s * 7.8, 7.6, -.4, 1.2, 2.2, 1.6, tom(0xd59a7a));
+        bola(0, 11, -1.6, 8.6, 7.6, 7.8, (x, y, z) => z > 1 && y < 13 && Math.abs(x) < 8 ? null : pelo(x, y, z)); // cabelo curto e desarrumado
+        for (let k = 0; k < 26; k++) { const a = k * 2.4, h = 12 + hz(k, 1) * 6, r = 7.6 - Math.max(0, h - 13) * .9; vara([S(a) * r, h, Math.cos(a) * r - 1.5], [S(a) * (r + 1.2), h + 1 - hz(k, 2) * 2, Math.cos(a) * (r + 1.2) - 1.5], 1.2, .5, pelo); }
+        for (let x = -5; x <= 5; x++) for (let y = 14; y >= 13 - hz(x, 7) * 2.4; y--) F(x, y, pelo, 1.2);
+        bola(0, 2.6, .8, 7.6, 5.4, 7.2, (x, y, z) => z > 2 && y > 4 && Math.abs(x) < 5 ? null : pelo(x, y, z)); for (const s of [-1, 1]) for (let y = 4; y <= 8; y++) F(s * 6.4, y, pelo, 1); // barba e costeletas
+        for (let x = -4; x <= 4; x++) F(x, 5 - (Math.abs(x) > 2 ? 1 : 0), pelo, 1.6); for (let x = -1; x <= 1; x++) F(x, 3, 0x7a4238, 2); // bigode e boca
+        bola(0, 6.8, 7.4, 1.5, 1.7, 1.4, tom(0xd48c70)); for (const s of [-1, 1]) { for (let u = 0; u <= 4; u++) for (let e = 0; e < 2; e++) F(s * (1.5 + u), 10 + u * .5 + e, 0xe4e0d8, 1.4); F(s * 5, 7, RUGA); F(s * 4, 6, RUGA); } for (const x of [-3, -2, -1, 1, 2, 3]) F(x, 12, RUGA); P(0, 10, 8, RUGA);
+      });
+      b.olhos([[-3.2, 8.6, 6.6], [3.2, 8.6, 6.6]], () => { for (let x = -1; x <= 1; x++) P(x, 0, 1, x ? 0xf4efe8 : 0x3f6a86); for (let x = -1; x <= 1; x++) P(x, -1, 1, RUGA); });
+      b.bracos(11.4, 12.5, () => { bola(0, 0, 0, 4.6, 4.4, 4.6, lona); vara([0, -1, 0], [0, -6, 0], 4.1, 3.6, lona); for (const s of [-1, 1]) for (let y = -4; y <= 1; y++) for (let z = -2; z <= 2; z++) P(s * 5, y, z, !z && y === -1 ? AM : tom(K)); // emblema
+        tubo(-10, -7, t => lerp(3.6, 4.4, t), tom(KC)); tubo(-7, -7, () => 4.6, tom(K)); bola(0, -11.6, .4, 3.1, 2.8, 3.1, tom(K)); vara([0, -11, 2], [0, -13, 3.4], 1.3, 1, tom(K)); }, [[-.12, -.16], [-.35, .16]]);
+      const vidro = b.solto('cabeca', () => { for (let x = -13; x <= 13; x++) for (let y = -9; y <= 13; y++) for (let z = -13; z <= 13; z++) { const q = Math.hypot(x, y, z); if (q <= 11.8 && q > 10.7) P(x, y, z, 0xdcefff); } }, 0, 8.4, 0), m0 = vidro.children[0]; m0.material = m0.material.clone(); Object.assign(m0.material, { transparent: true, opacity: .07, depthWrite: false }); m0.material.emissive.set(0x9fc4e6); m0.renderOrder = 3;
+      b.solto('cabeca', () => { for (let a = 0; a <= 9; a++) for (let e = 0; e < 2; e++) { const g = .5 + a * .075, h = .72 + e * .09; P(Math.cos(h) * S(g) * 11.6, S(h) * 11.6, Math.cos(h) * Math.cos(g) * 11.6, 0xffffff); } for (const [x, y] of [[-7, 7], [-8, 6]]) P(x, y, Math.sqrt(135 - x * x - y * y), 0xffffff); }, 0, 8.4, 0); // brilhos no vidro
+      b.extra = () => { vidro.parent.rotation.x -= .2; }; // olha para cima: a câmera da casa fica no alto
     },
     barto(b) { // inventor a vapor
       const C = 0x6b4226, COBRE = 0xc77b3f, LATAO = 0xd9a441, BIG = 0xd8d0c2;
@@ -71,14 +96,34 @@ export function registra(m) {
         cabeca() { boca(); for (let x = -5; x <= 5; x++) P(x, 1, 6 - Math.abs(x) * .2, 0x2a1b18); for (let x = -13; x <= 13; x++) for (let z = -12; z <= 12; z++) if (Math.hypot(x / 13, z / 12) <= 1) P(x, 12 + (Math.abs(x) / 13) ** 2 * 2.4, z, tom(CH)); tubo(13, 20, t => 7.4 - t * 1.6, (x, y, z) => y < 15 ? 0x3a2418 : y > 18 && Math.abs(x) < 1.6 ? null : tom(CH)(x, y, z), .9); } });
       b.naMao(1, () => { vara([0, 0, 0], [0, 3, 0], .7, .7, 0x3a3f4e); for (const y of [-9, 0]) bola(0, y, 0, 3, 1, 3, 0x3a3f4e); tubo(-8, -1, () => 2.2, (x, y, z) => luz(0xffd070, 1 + hz(x, y, z) * .1)); for (const [x, z] of [[-3, 0], [3, 0], [0, 3], [0, -3]]) for (let y = -8; y < 0; y++) P(x, y, z, 0x3a3f4e); }, 2.0);
     },
-    pix(b) { // robô do futuro
-      const E = 0x2b2f45, R = 0xff4fa3, Z = 0x3fe0ff, M = 0x8c93b8;
-      b.pernas(12, 4, () => { vara([0, 0, 0], [0, -8, 0], 1.6, 1.6, tom(M)); for (const y of [-2, -5]) bola(0, y, 0, 2.3, .8, 2.3, tom(E)); bola(0, -10.4, 1.4, 3.2, 2, 4.4, tom(E)); for (let x = -2; x <= 2; x++) P(x, -10, 6, Z); });
-      b.corpo(() => { for (let x = -8; x <= 8; x++) for (let y = 0; y <= 15; y++) for (let z = -5; z <= 5; z++) { const c = (Math.abs(x) > 7) + (y < 1 || y > 14) + (Math.abs(z) > 4); if (c < 2) P(x, y, z, z === 5 && Math.abs(x) < 5 && y > 5 && y < 13 ? 0x161a2c : tom(E)); } for (let x = -4; x <= 4; x++) P(x, 9 + Math.round(S(x * 1.5) * 2), 6, R); for (const s of [-1, 1]) for (let y = 2; y <= 13; y++) P(s * 8, y, 3, Z); tubo(15, 17, () => 3, tom(M)); });
-      b.cabeca(18, () => { for (let x = -9; x <= 9; x++) for (let y = 0; y <= 13; y++) for (let z = -7; z <= 7; z++) { const c = (Math.abs(x) > 8) + (y < 1 || y > 12) + (Math.abs(z) > 6); if (c < 2) P(x, y, z, z === 7 && Math.abs(x) < 8 && y > 1 && y < 12 ? 0x10142a : tom(M)); } for (let x = -2; x <= 2; x++) P(x, 3 + (Math.abs(x) > 1 ? 1 : 0), 8, R); for (const s of [-1, 1]) { bola(s * 10, 6, 0, 1.6, 3, 3, tom(E)); P(s * 11.6, 6, 0, R); } for (let z = -7; z <= 4; z++) for (let y = 14; y <= 18 + S(z) * 1.2; y++) P(0, y, z, y > 16 ? Z : R); });
-      b.olhos([[-4, 7.6, 7], [4, 7.6, 7]], () => { for (let x = -1; x <= 1; x++) for (let y = -2; y <= 2; y++) P(x, y, 1, Z); });
-      b.bracos(10, 13, () => { bola(0, 0, 0, 2.8, 2.8, 2.8, tom(E)); vara([0, -2, 0], [0, -8, 0], 1.5, 1.5, tom(M)); bola(0, -10, 0, 2.4, 2, 2.4, tom(E)); for (const s of [-1, 1]) vara([s * 1.4, -11, 0], [s * 1.8, -14, 1], .8, .7, tom(M)); P(0, -7, 2, Z); });
+    pix(b) { // robô explorador a corda: capacete com lanterna, um olho de engrenagem, manopla de latão e mochila enorme
+      const LAT = 0xd2a03c, LE = 0x8f6420, CAP = 0x7c606b, CE = 0x59434d, VM = 0x9c3a28, VE = 0x6b2419, CO = 0x3d2519, CC = 0x8a5a34, CREME = 0xd9ccb0, PG = 0xb09a70, AC = 0x8f939c, Z = 0x35c8f5, ZE = 0x1268b8;
+      const latao = (x, y, z) => luz(hz(x >> 1, y >> 1, z >> 1) < .14 ? 0xf0cc6c : LAT, .9 + hz(x, y, z) * .16), disco = (cx, cy, z0, z1, r, cor) => { for (let x = -Math.ceil(r); x <= r; x++) for (let y = -Math.ceil(r); y <= r; y++) if (Math.hypot(x, y) <= r) for (let z = z0; z <= z1; z++) P(cx + x, cy + y, z, typeof cor === 'function' ? cor(x, y, z) : cor); };
+      b.pernas(9, 4.2, () => { vara([0, 0, 0], [0, -5, 0], 1.9, 1.9, tom(CO)); bola(0, -1.6, 0, 3.7, 3.5, 4, (x, y, z) => luz((x + y + 40) % 3 && (x - y + 40) % 3 ? VM : VE, .92 + hz(x, y, z) * .14)); bola(0, -7.2, 1.8, 3.2, 2.4, 5, (x, y, z) => y < -9 ? null : z > 3 ? latao(x, y, z) : tom(CO)(x, y, z)); for (let x = -2; x <= 2; x++) P(x, -5, 4, LAT); });
+      b.corpo(() => {
+        tubo(-1, 12, t => lerp(6.4, 5.8, t), pano(CREME), .86); tubo(2, 4, () => 6.8, tom(CE), .88); for (let x = -2; x <= 3; x++) for (let y = 1; y <= 5; y++) P(x, y, 6.4, x === -2 || x === 3 || y === 1 || y === 5 ? latao : CE); // cinto
+        for (let k = 0; k <= 8; k++) for (let e = 0; e < 2; e++) P(5 - k, 6 + k * .6 + e, 5.4, tom(CE)); disco(4, 7, 6, 6, 1.5, latao); disco(-4, 8, 5, 5, 1.2, latao);
+        for (let x = -14; x <= 14; x++) for (let y = -4; y <= 16; y++) for (let z = -18; z <= -6; z++) { const c = Math.max(0, Math.abs(x) - 11) + Math.max(0, Math.abs(y - 6) - 7) + Math.max(0, Math.abs(z + 12) - 4); if (c <= 4) P(x, y, z, y < 1 && Math.abs(x) > 8 ? tom(CC) : Math.abs(Math.abs(x) - 7) < 1.5 ? tom(0x6a4430) : y === 9 ? tom(0x2a1810) : tom(CO)); } // mochila
+        for (const s of [-1, 1]) disco(s * 7, 6, -5, -5, 1.6, latao);
+        for (let x = -21; x <= 21; x++) for (let y = -5; y <= 5; y++) for (let z = -5; z <= 5; z++) { const r = Math.hypot(y, z); if (r <= 4.7 && Math.abs(x) <= 21 - hz(7, y, z) * 3) P(x, 21 + y, -12 + z, Math.abs(x) > 17 && ((r + Math.atan2(y, z) * .35) % 2 + 2) % 2 < .8 ? 0x6e5c3e : Math.abs(Math.abs(x) - 9) < 1.5 ? tom(CO) : tom(PG, .2)); } // mapa enrolado
+        vara([-16.5, -3, -12], [-16.5, 17, -12], 1.2, 1.2, tom(CC)); for (let k = -9; k <= 9; k++) vara([-16.5, 18 - k * k * .035, -12 + k], [-16.5, 18 - k * k * .035, -12 + k], 1.9 - Math.abs(k) * .13, 1.9 - Math.abs(k) * .13, tom(AC)); // picareta
+      });
+      b.cabeca(13, () => {
+        bola(0, 6, 0, 7.8, 7.4, 7.2, tom(0x2b1b15)); for (const s of [-1, 1]) for (let a = 0; a < 40; a++) for (let r = 0; r <= 4; r++) if (r < 4 || a % 5 < 3) P(s * 8.4, 7 + S(a / 6.37) * r, Math.cos(a / 6.37) * r, r < 2 ? LE : tom(0x5e4026)); // engrenagens dos lados
+        tubo(-3, 3, t => lerp(9.6, 8.6, t), (x, y, z) => z > 3 && y > -2 && y < 2 && (x + 30) % 3 === 0 ? 0x2a100c : y > 1 ? tom(0xb84a34)(x, y, z) : tom(VM)(x, y, z), .96); tubo(-4, -4, () => 9.8, tom(VE), .96); for (const s of [-1, 1]) P(s * 7, 2, 6, LAT); // gola vermelha com frestas
+        for (let a = 0; a < 90; a++) { const g = a / 90 * 6.2832; for (let r = 4; r <= (a % 9 < 5 ? 6.5 : 5.5); r += .5) for (let z = 7; z <= 9; z++) P(1.5 + Math.cos(g) * r, 7.4 + S(g) * r, z, r > 5.5 ? LE : latao); } // aro do olho
+        for (let x = -15; x <= 15; x++) for (let z = -15; z <= 15; z++) { const r = Math.hypot(x, z * 1.02); if (r <= 13) for (let e = 0; e < 2; e++) P(x, 14 - (r / 13) ** 2 * 1.4 + e, z, r > 11.9 ? tom(CE) : tom(CAP)); } // aba
+        bola(0, 14, 0, 11.6, 10.6, 11.4, (x, y, z) => y < 14 ? null : y < 18 && y > 15 ? tom(CO)(x, y, z) : Math.abs(x) < 1.6 ? latao(x, y, z) : Math.abs(Math.abs(x) - 6) < .6 ? tom(CE)(x, y, z) : tom(CAP)(x, y, z)); for (const s of [-1, 1]) for (const z of [-6, 0, 5]) P(s * 4, 14 + Math.sqrt(Math.max(0, 1 - (4 / 11.6) ** 2 - (z / 11.4) ** 2)) * 10.6 + 1, z, 0xa88a92);
+        disco(4, 18, 9, 13, 4.2, (x, y, z) => Math.hypot(x, y) < 2.9 && z > 11 ? luz(0xfff0b0, x % 2 ? 1 : .93) : z === 13 || z === 9 ? latao(x, y, z) : tom(LE)(x, y, z)); vara([0, 18, 11], [-8, 17, 8], 1, 1, 0x2a1b15); // lanterna
+      });
+      b.olhos([[1.5, 7.4, 8]], () => { for (let x = -4; x <= 4; x++) for (let y = -4; y <= 4; y++) { const r = Math.hypot(x, y); if (r <= 4.3) P(x, y, 0, r > 3.4 ? ZE : r > 2.1 ? Z : r > 1.2 ? ZE : 0xdaf8ff); } P(-1, 1, 1, 0xffffff); });
+      b.bracos(8.6, 10.5, () => { bola(0, 0, 0, 3.5, 3.2, 3.5, tom(CAP)); tubo(-3, -2, () => 3.6, latao); vara([0, -3, 0], [0, -6, 0], 2, 2, pano(CREME)); tubo(-8, -6, () => 2.8, tom(CE)); bola(0, -9.6, 0, 2.7, 2.4, 2.8, tom(0x575058)); }, [[-.32, -.34], [-.1, .2]]);
+      b.naMao(0, () => { // manopla de latão com relógio
+        tubo(4, 9, t => lerp(4.2, 5.2, t), latao, .95); tubo(9, 9, () => 5.5, tom(LE), .95); bola(0, 1.6, 0, 5.6, 4.8, 4.8, latao); disco(0, 2.6, 4, 5, 3.6, tom(LE)); disco(0, 2.6, 6, 6, 2.8, 0xf3ead2); P(0, 2.6, 7, VM); P(0, 3.6, 7, 0xc22f22); P(0, 4.6, 7, 0xc22f22); P(1, 2.6, 7, 0xc22f22); for (let x = -4; x <= 4; x++) P(x, -2.6 + Math.abs(x) * .4, 5 - Math.abs(x) * .3, Z);
+        for (let k = 0; k < 4; k++) { const x = -5 + k * 3; for (let u = 0; u < 2; u++) for (let e = 0; e < 3; e++) { for (let y = -3; y >= -9 + (k % 3 ? 0 : 1); y--) P(x + u, y, 1 + e + (y < -4 ? 1 : 0), y === -5 || y === -3 ? LE : tom(LAT)); } } vara([5, 0, 2], [6.6, -4, 3.6], 1.4, 1.1, latao);
+      }, Math.PI);
+      const chave = b.solto('cabeca', () => { tubo(0, 5, t => lerp(2.4, 1.7, t), latao); tubo(6, 11, () => 2.3, latao); bola(0, 12, 0, 1.6, 1.6, 1.6, tom(LE)); for (const s of [-1, 1]) for (let x = -5; x <= 5; x++) for (let y = -5; y <= 5; y++) { const r = Math.hypot(x, y); if (r <= 5.4 && r > 2.3) for (let z = -1; z <= 1; z++) P(s * 7.4 + x, 9 + y, z, r > 4.6 && z ? tom(LE) : (Math.abs(x) + Math.abs(y)) === 4 && !(x * y) && z === 1 ? 0xffe9a6 : latao); } }, 0, 24, 0); b.extra = t => { chave.rotation.y = t * .9; chave.parent.rotation.x -= .3; }; // a corda gira; o rosto fica para cima, à vista da câmera da casa
     }
-  }, { isolda: 62, vega: 52, barto: 58, mare: 56, nilo: 52, pix: 50 });
+  }, { isolda: 62, vega: 56, barto: 58, mare: 56, nilo: 52, pix: 64 });
 }
 export const AVENTUREIROS = ['isolda', 'vega', 'barto', 'mare', 'nilo', 'pix'];
