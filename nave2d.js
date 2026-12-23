@@ -9,7 +9,7 @@ const abre = u => new Promise((ok, no) => { let vez = 0; const i = new Image(); 
 const FICA = 16, SAI = 3.2, LONGE = 11, VOLTA = 3.6, CICLO = FICA + SAI + LONGE + VOLTA, FOGO = ['#1d3f8f', '#2f7be0', '#7cc8ff', '#eafaff'];
 
 export async function criaNave(capa, slot) {
-  const [perto, longe] = await Promise.all([abre('img/nave-px.png?v=69'), abre('img/nave-px-longe.png?v=69')]);
+  const [perto, longe] = await Promise.all([abre('img/nave-px.png?v=70'), abre('img/nave-px-longe.png?v=70')]);
   const cv = document.createElement('canvas'), x = cv.getContext('2d'), calmo = () => matchMedia('(prefers-reduced-motion:reduce)').matches; cv.className = 'tema-cv pixels'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Nave vermelha em pixel art vagando pelo espaço');
   let W = 0, H = 0, cx = 0, cy = 0, quadro = 0, antes = 0, t = 0, naTela = true, vivo = true, ceu = [];
   const roda = () => vivo && naTela && !document.hidden && W > 0, pede = () => { if (!quadro && roda()) quadro = requestAnimationFrame(anda); };

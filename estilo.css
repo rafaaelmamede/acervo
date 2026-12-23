@@ -1057,6 +1057,21 @@ nav.subnav.fx-tabs a[aria-current=page]{background:none!important;color:var(--pa
 .reading .rd-n,.rd-n{border-radius:14px}
 .feat,.card,.box{border-radius:var(--raio)}
 
+/* ---------- Dalva, a piloto leitora em cima da estante (leitor2d.js) ---------- */
+.leitor{position:relative;z-index:2;height:160px;margin-top:8px;pointer-events:none}
+.lt-dalva{position:absolute;right:clamp(4px,6vw,72px);bottom:-56px;width:144px;height:184px;padding:0;border:0;background:none;cursor:pointer;pointer-events:none}
+.lt-dalva canvas{display:block;width:144px;height:184px;image-rendering:pixelated}
+.lt-dalva::before{content:"";position:absolute;inset:0 0 56px;pointer-events:auto}
+.lt-dalva:focus-visible{outline:3px solid var(--cor-acao);outline-offset:2px;border-radius:12px}
+.lt-fala{position:absolute;right:calc(clamp(4px,6vw,72px) + 152px);bottom:18px;max-width:min(430px,calc(100% - clamp(4px,6vw,72px) - 156px));padding:12px 16px;background:#fffdf8;color:#25344f;border:2px solid #25344f;border-radius:14px;box-shadow:-4px 4px 0 #25344f22;animation:lt-surge .3s ease-out;transition:opacity .4s}
+.lt-fala::before{content:"";position:absolute;right:-9px;bottom:34px;width:14px;height:14px;background:inherit;border:solid #25344f;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.lt-fala b{display:block;font-size:13px;line-height:1.3;color:#8e3336}
+.lt-fala p{margin:3px 0 0;font-size:15px;line-height:1.4}
+.lt-fala.sai{opacity:0}
+@keyframes lt-surge{from{opacity:0;transform:translateY(6px)}}
+@media(max-width:600px){.lt-dalva{right:-12px}.lt-fala{right:122px;max-width:calc(100% - 122px);padding:10px 12px}.lt-fala p{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.lt-fala{animation:none;transition:none}}
+
 /* ---------- estante em 3D (estante3d.js) ---------- */
 .e3{position:relative}
 .e3 .bookcase{min-height:calc(2 * var(--row) + 32px);align-content:start}
