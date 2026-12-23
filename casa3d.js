@@ -590,7 +590,7 @@ export async function criaCasa(cb = {}) {
   const seta = new THREE.Mesh(new THREE.RingGeometry(3.4, 4.8, 24), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: .9, depthWrite: false })); seta.rotation.x = -PI / 2; seta.visible = false; cena.add(seta);
   const nvMago = () => casaDe(pos.x, pos.z, pos.y > 43 ? 2 : 1) >= GN ? 2 : 1, alcances = new Map();
   function alcance(q) { // de onde dá para colher: o lugar livre mais perto, no mesmo cômodo
-    if (!alcances.has(q.k)) { const [x, , z] = q.p, so = { sala: 'sala', cozinha: 'cozinha', lab: 'lab', quarto: 'quarto' }[q.lugar] || 'fora', [c, d] = maisPerto(x, z, q.nv, so); alcances.set(q.k, { c, so, r: Math.max(17, d + 9) }); } return alcances.get(q.k);
+    if (!alcances.has(q.k)) { const [x, , z] = q.p, so = { sala: 'sala', cozinha: 'cozinha', lab: 'lab', quarto: 'quarto' }[q.lugar] || 'fora', [c, d] = maisPerto(...(q.vai || [x, z]), q.nv, so); alcances.set(q.k, { c, so, r: Math.max(17, d + 9) }); } return alcances.get(q.k);
   }
   function iria(c) { const r = trajeto(pos.x, pos.z, nvMago(), c); if (!r) return; rota = r; const f = r[r.length - 1]; seta.position.set(f[0], f[2] + .4, f[1]); seta.visible = true; pede(); }
   function toca(e) { // toque no chão: ele vai até lá
@@ -772,7 +772,7 @@ export async function criaCasa(cb = {}) {
       else if (!t || !preparo) { preparo = 0; desde = tempo; vai(k === 'descansando' && avF === 'preparo' ? 'pocao' : lugarDe(k)); } // no meio do preparo, a tarefa nova espera a poção
       pede();
     },
-    oque: () => guia && livre() ? 'Procurando ingredientes' : TRABALHO.includes(atv) && ato === 'pocao' ? OQUE.pocao : atv !== 'descansando' ? null : junto && vis?.av ? (avF === 'espera' ? 'Recebendo ' : avF === 'fim' ? 'Festejando com ' : 'Em missão com ') + cb.nomeDe(vis.nome) : junto && vis ? (ato === 'cha' && !rota.length ? 'Tomando chá com ' : 'Recebendo ') + VISITAS[vis.nome] + (vis.a?.papo?.titulo ? ' · ' + vis.a.papo.titulo : '') : rota.length ? 'Passeando pela casa' : OQUE[ato],
+    oque: () => guia && livre() ? marcas.some(m => m.k === 'entrega') ? 'Levando a poção' : marcas.some(m => m.k === 'caldeirao') ? 'Indo ao caldeirão' : 'Procurando ingredientes' : TRABALHO.includes(atv) && ato === 'pocao' ? OQUE.pocao : atv !== 'descansando' ? null : junto && vis?.av ? (avF === 'espera' ? 'Recebendo ' : avF === 'fim' ? 'Festejando com ' : 'Em missão com ') + cb.nomeDe(vis.nome) : junto && vis ? (ato === 'cha' && !rota.length ? 'Tomando chá com ' : 'Recebendo ') + VISITAS[vis.nome] + (vis.a?.papo?.titulo ? ' · ' + vis.a.papo.titulo : '') : rota.length ? 'Passeando pela casa' : OQUE[ato],
     ensaia(k) { if (LUGAR[k]) { preparo = 0; vai(k); desde = tempo; pede(); } },
     dentro(b) { dentro = b; pede(); },
     /* missões */
@@ -787,7 +787,8 @@ export async function criaCasa(cb = {}) {
     direcao(x, y) { if (guia) { guia.vx = x; guia.vy = y; antes = Math.max(antes, performance.now() - 40); pede(); } },
     ate(k) { const q = guia?.L.find(q => q.k === k); if (q) iria(alcance(q).c); },
     caldo(cor) { caldoC.set(cor); if (!caldo.visible) { caldo.visible = true; caldo.material.color.set(0x7dff9a); } pede(); },
-    respinga(cor, n = 18) { const c = new THREE.Color(cor).getHex(), a = Math.random() * 99 | 0; for (let i = 0; i < n; i++) solta(-2 + (hz(i, a) - .5) * 7, 38, 52 + (hz(i, a, 1) - .5) * 7, (hz(i, a, 2) - .5) * 18, 14 + hz(i, a, 3) * 20, (hz(i, a, 4) - .5) * 18, 1.3, 1.6, i % 4 ? c : 0xfff2b0, 26); pede(); },
+    respinga(cor, n = 18, p = [-2, 38, 52]) { const c = new THREE.Color(cor).getHex(), a = Math.random() * 99 | 0; for (let i = 0; i < n; i++) solta(p[0] + (hz(i, a) - .5) * 7, p[1], p[2] + (hz(i, a, 1) - .5) * 7, (hz(i, a, 2) - .5) * 18, 14 + hz(i, a, 3) * 20, (hz(i, a, 4) - .5) * 18, 1.3, 1.6, i % 4 ? c : 0xfff2b0, 26); pede(); },
+    tela(p) { PV.set(...p).project(cam); return [(PV.x + 1) / 2 * W, (1 - PV.y) / 2 * H]; }, // ponto da casa em pixels da cena
     andar() { escolhido = nivel === 1 ? 2 : 1; pede(); return escolhido; },
     rotulo(s) { cv.setAttribute('aria-label', s); },
     mapa: () => ({ pisa, GX, GZ, GN, DX, DZ, alcances }),

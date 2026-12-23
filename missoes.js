@@ -3,6 +3,7 @@
  * Quando o Claude começa a trabalhar, a missão fica em pausa. O progresso fica só neste aparelho (localStorage).
  *
  * Para criar uma poção: acrescente um item em MISSOES. Receita, um passo por ponto e vírgula:
+ *   (o último passo, encher o frasco, entra sozinho)
  *   moe X · poe X · fogo baixo|medio|alto · mexe N direita|esquerda · ponto TEXTO (tirar na hora certa) · palavra X
  * Todo ingrediente usado precisa estar em ITENS e em `leva` (com a quantidade).
  */
@@ -107,12 +108,19 @@ const MISSOES = [
   { id: 'firewall', de: 'pix', nome: 'Firewall Líquido', cor: '#ff5a3a', pede: 'Bip. Um vírus me fez cantar por três dias. Preciso de proteção. E de silêncio.', leva: { brasa: 1, pimenta: 2, cristal: 1, agua: 1 },
     passos: 'poe agua; fogo alto; moe pimenta; poe pimenta; poe brasa; mexe 5 esquerda; moe cristal; poe cristal; palavra BLOQUEIO; poe pimenta; ponto a chama ficar azul' }
 ];
-for (const m of MISSOES) m.P = m.passos.split(';').map(s => { const [t, a, ...r] = s.trim().split(' '); return t === 'mexe' ? { t, n: +a, lado: r[0] } : t === 'ponto' ? { t, x: [a, ...r].join(' ') } : { t, x: a }; });
+for (const m of MISSOES) m.P = m.passos.split(';').map(s => { const [t, a, ...r] = s.trim().split(' '); return t === 'mexe' ? { t, n: +a, lado: r[0] } : t === 'ponto' ? { t, x: [a, ...r].join(' ') } : { t, x: a }; }).concat({ t: 'frasco' });
 const FOGOS = { baixo: 'Baixo', medio: 'Médio', alto: 'Alto' }, NIVEIS = [[0, 'Aprendiz'], [3, 'Ajudante de caldeirão'], [7, 'Alquimista'], [12, 'Mestre das poções'], [18, 'Grão-mestre']];
 const nomeDe = k => ITENS[k][0];
-const oQue = p => p.t === 'poe' ? `Coloque ${artigo(p.x)}` : p.t === 'moe' ? `Moa ${artigo(p.x)}` : p.t === 'fogo' ? `Deixe o fogo ${FOGOS[p.x].toLowerCase()}` : p.t === 'mexe' ? `Mexa ${p.n} vezes para a ${p.lado}` : p.t === 'ponto' ? `Espere ${p.x} e tire do fogo` : `Diga “${p.x}”`;
+const oQue = p => p.t === 'frasco' ? 'Encha o frasco' : p.t === 'poe' ? `Coloque ${artigo(p.x)}` : p.t === 'moe' ? `Moa ${artigo(p.x)}` : p.t === 'fogo' ? `Deixe o fogo ${FOGOS[p.x].toLowerCase()}` : p.t === 'mexe' ? `Mexa ${p.n} vezes para a ${p.lado}` : p.t === 'ponto' ? `Espere ${p.x} e tire do fogo` : `Diga “${p.x}”`;
 const MASC = ['cogumelo', 'repolho', 'fruto', 'brilho', 'cristal', 'queijo', 'pao'];
 function artigo(k) { const n = nomeDe(k), s = n[0].toLowerCase() + n.slice(1); return (k === 'tempero' ? 'as ' : MASC.includes(k) ? 'o ' : 'a ') + s; }
+/* gesto de cada coleta; o que não está aqui é só pegar */
+const JEITO = {
+  agua: ['segura', 'Segure: puxar a água'], brasa: ['segura', 'Segure: apanhar a brasa'], essencia: ['segura', 'Segure: encher de essência'], luar: ['segura', 'Segure: guardar a luz'], brilho: ['segura', 'Segure: captar o brilho'],
+  cenoura: ['puxa', 'Puxe a cenoura'], repolho: ['puxa', 'Puxe o repolho'], abobora: ['puxa', 'Puxe a abóbora'], pimenta: ['puxa', 'Puxe a pimentinha'], cogumelo: ['puxa', 'Puxe o cogumelo'], flor: ['puxa', 'Puxe a flor'], ninfeia: ['puxa', 'Puxe a flor do lago'], palha: ['puxa', 'Puxe a palha'], folha: ['puxa', 'Puxe a folha'], fruto: ['puxa', 'Puxe o fruto'],
+  cera: ['esfrega', 'Raspe a cera'], ferro: ['esfrega', 'Raspe a limalha'], queijo: ['esfrega', 'Corte o queijo'], pao: ['esfrega', 'Corte o pão'], tempero: ['esfrega', 'Sacuda as especiarias'], farinha: ['esfrega', 'Sacuda a farinha'], cristal: ['bate', 'Quebre o cristal']
+}, SINAL = { segura: '●', puxa: '↑', esfrega: '↔', bate: '×4' };
+const FAIXA = { baixo: [22, 42], medio: [48, 68], alto: [74, 94] }, CALD = [-1.5, 37, 52.5];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const embaralha = L => { L = [...L]; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
 const estrelas = n => `<span class="jg-e" role="img" aria-label="${n} de 3 estrelas">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;
@@ -133,22 +141,86 @@ export function criaJogo({ casa, entra, LS }) {
   function cena() {
     const c = casa(); if (!c || !raiz) return; const a = S.atual, on = jogando() && folga;
     raiz.querySelector('.jg-marcas').innerHTML = ''; let L = [];
-    if (on && a.fase === 'coleta') {
-      const m = M(a.id), falta = Object.keys(m.leva).filter(k => (a.tem[k] || 0) < m.leva[k]), outros = falta.length ? a.outros.filter(k => !m.leva[k]) : [];
-      L = [...outros, ...falta].map(k => { const b = document.createElement('button'); b.type = 'button'; b.className = 'jg-marca'; b.dataset.j = 'anda:' + k; b.setAttribute('aria-label', 'Ir até: ' + nomeDe(k)); b.innerHTML = `<span>${icone(k, 24)}</span>`; raiz.querySelector('.jg-marcas').append(b); return { k, el: b, p: ITENS[k][2], lugar: ITENS[k][1], nv: ITENS[k][1] === 'quarto' ? 2 : 1, falta: falta.includes(k) }; });
+    const anda = on && a.fase !== 'preparo';
+    if (anda) {
+      const m = M(a.id), marca = (k, nome, ic, q) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'jg-marca'; b.dataset.j = 'anda:' + k; b.setAttribute('aria-label', 'Ir até: ' + nome); b.innerHTML = `<span>${ic}</span>`; raiz.querySelector('.jg-marcas').append(b); return { k, el: b, nv: 1, falta: true, ...q }; };
+      if (a.fase === 'entrega') L = [marca('entrega', GENTE[m.de].nome, icone(m.cor, 24), { p: [64, 58, 62], vai: [76, 67], lugar: 'sala' })];
+      else if (tem()) L = [marca('caldeirao', 'caldeirão', icone('#7dff9a', 24), { p: [-1.5, 46, 52.5], vai: [10, 54], lugar: 'lab' })];
+      else { const falta = Object.keys(m.leva).filter(k => (a.tem[k] || 0) < m.leva[k]); L = [...a.outros.filter(k => !m.leva[k]), ...falta].map(k => marca(k, nomeDe(k), icone(k, 24), { p: ITENS[k][2], lugar: ITENS[k][1], nv: ITENS[k][1] === 'quarto' ? 2 : 1, falta: falta.includes(k) })); }
     }
-    const anda = on && a.fase === 'coleta'; raiz.querySelector('.jg-ctl').hidden = !anda; if (!anda) { paraTudo(); perto(null); }
-    c.marcas(L); c.guia(anda ? L : null); if (!anda) c.foco(on || tela === 'fim' ? 'caldeirao' : null);
+    raiz.querySelector('.jg-ctl').hidden = !anda; if (!anda) { paraTudo(); perto(null); }
+    c.marcas(L); c.guia(anda ? L : null); if (!anda) c.foco(on ? 'caldeirao' : null);
     if (on && a.fase === 'preparo') c.caldo(mistura(a, M(a.id)));
     mede();
   }
   /* guiar o mago: teclado, alavanca na tela ou toque no chão (este fica no casa3d.js) */
   const teclas = new Set(), alav = { id: null, x: 0, y: 0 }; let aqui = null;
   const TECLA = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
-  const guiando = () => jogando() && folga && S.atual.fase === 'coleta' && raiz && !document.querySelector('dialog[open]');
+  const guiando = () => jogando() && folga && S.atual.fase !== 'preparo' && raiz && !document.querySelector('dialog[open]');
   function manda() { let x = alav.x, y = alav.y; for (const t of teclas) { x += TECLA[t][0]; y += TECLA[t][1]; } const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } casa()?.direcao(x, y); }
   function paraTudo() { teclas.clear(); alav.id = null; alav.x = alav.y = 0; const b = raiz?.querySelector('.jg-alav i'); if (b) b.style.transform = ''; casa()?.direcao(0, 0); }
-  function perto(k) { aqui = k; if (k && ruim && jogando()) { diz(''); const m = raiz?.querySelector('.jg-m'); if (m) m.textContent = ''; } const b = raiz?.querySelector('.jg-col'); if (!b) return; b.hidden = !k; if (k) { b.dataset.j = 'pega:' + k; b.innerHTML = `<i>${icone(k, 24)}</i><span>Coletar ${nomeDe(k).toLowerCase()}</span>`; } }
+  function perto(k) { // o que dá para fazer onde o mago está
+    if (k !== aqui) { larga(); if (k && ruim && jogando()) avisa(''); } aqui = k; esf = 0; const b = raiz?.querySelector('.jg-col'); if (!b) return; b.hidden = !k; b.style.transform = ''; delete b.dataset.j; delete b.dataset.g; if (!k) return;
+    const m = M(S.atual.id), [g, txt] = k === 'caldeirao' ? [null, 'Usar o caldeirão'] : k === 'entrega' ? [null, 'Entregar para ' + GENTE[m.de].nome] : JEITO[k] || [null, 'Coletar ' + nomeDe(k).toLowerCase()];
+    if (g) b.dataset.g = 'col'; else b.dataset.j = k === 'caldeirao' ? 'prepara' : k === 'entrega' ? 'entrega' : 'pega:' + k;
+    b.innerHTML = `<em></em><i>${icone(k === 'caldeirao' ? '#7dff9a' : k === 'entrega' ? m.cor : k, 24)}</i><span>${txt}</span>${g ? `<u class="${g}" aria-hidden="true">${SINAL[g]}</u>` : ''}`;
+  }
+  const avisa = (t, r = false) => { diz(t, r); const m = raiz?.querySelector('.jg-m'); if (m) { m.textContent = t; m.classList.toggle('ruim', r); } }; // muda o recado sem redesenhar o painel
+
+  /* ---------- gestos: puxar, segurar, esfregar, bater, arrastar, girar ---------- */
+  let ges = null, esf = 0, volta = 0, ang = 0, calor = 0, dentro = 0, nivelF = 0, baixou = false, relogio = 0, tTecla = -1e4, fagulha = 0; // ges: gesto em curso { t, id, el, x, y, ... }
+  function larga() { if (!ges) return; ges.fant?.remove(); ges = null; raiz?.querySelector('.jg-cald')?.classList.remove('pega'); const b = raiz?.querySelector('.jg-col'); if (b) b.style.transform = ''; }
+  function esforco(n) { // progresso da coleta, de 0 a 1
+    if (!aqui || !ITENS[aqui]) return; esf = Math.max(0, Math.min(1, n)); const e = raiz.querySelector('.jg-col em'); if (e) e.style.width = esf * 100 + '%'; const t = performance.now(); if (esf && t - fagulha > 160) { fagulha = t; casa()?.respinga(ITENS[aqui][4], 3, ITENS[aqui][2]); }
+    if (esf >= 1) { const k = aqui; larga(); casa()?.respinga(ITENS[k][4], 14, ITENS[k][2]); ACOES.pega(k); }
+  }
+  const serve = () => { if (M(S.atual.id).leva[aqui]) return true; ACOES.pega(aqui); return false; }; // o que não é da receita avisa logo, sem esforço à toa
+  function gira(d) { // d em radianos, positivo para a direita
+    const p = passo('mexe'); if (!p) return; ang += d; volta += p.lado === 'direita' ? d : -d; const c = raiz.querySelector('.jg-cald i'); if (c) c.style.transform = `rotate(${ang}rad)`;
+    if (volta < -1.9) { volta = prog = 0; larga(); erra('Lado errado! A poção espirrou. Comece as voltas de novo.'); return; }
+    const t = performance.now(); if (t - fagulha > 220) { fagulha = t; casa()?.respinga(mistura(S.atual, M(S.atual.id)), 3); }
+    const n = Math.max(0, Math.floor(volta / (Math.PI * 2) + .02)); if (n > prog) { prog = n; if (prog >= p.n) { larga(); avanca('Bem mexido.'); } else mostraBarra(p.n); }
+  }
+  function soca() { const p = passo('moe'); if (!p) return; prog++; casa()?.respinga(ITENS[p.x][4], 4, [10, 40, 79]); if (prog >= 6) { larga(); avanca('Moído.'); } else mostraBarra(6); }
+  function sopra() { const p = passo('fogo'); if (!p) return; calor += 9; casa()?.respinga('#ff8a2b', 3, [-2, 28, 52]); if (calor >= 100) { calor = dentro = 0; erra('Fogo demais! Deixe baixar e bombeie com calma.'); } }
+  const mostraBarra = t => { const b = raiz.querySelector('.jg-pr'); if (b) b.outerHTML = barra(prog, t); };
+  function tique() { // 25 vezes por segundo, só com a missão aberta
+    if (!raiz || !jogando() || !folga) return; const t = performance.now(), dt = Math.min(.1, (t - relogio) / 1000), a = S.atual; relogio = t;
+    if (a.fase !== 'preparo') { if (ges?.t === 'segura') esforco(esf + dt / 1.3); else if (esf > 0 && !ges && JEITO[aqui]?.[0] !== 'bate') esforco(esf - dt * .35); return; }
+    const p = M(a.id).P[a.passo], q = s => raiz.querySelector(s); if (!p) return;
+    if (p.t === 'mexe' || p.t === 'poe') { const o = q('.jg-cald'), c = casa()?.tela(CALD), e = casa()?.tela([CALD[0] + 9, CALD[1], CALD[2]]); if (c) { const r = Math.max(62, Math.hypot(e[0] - c[0], e[1] - c[1]) * 1.25); o.style.cssText = `left:${c[0] - r}px;top:${c[1] - r}px;width:${r * 2}px;height:${r * 2}px`; } }
+    else if (p.t === 'ponto') { const b = q('.jg-ponto b'); if (b) b.style.left = onde() + '%'; }
+    else if (p.t === 'fogo' && !calmo()) { calor = Math.max(0, calor - dt * 15); const [x, y] = FAIXA[p.x], bom = calor >= x && calor <= y; dentro = bom ? dentro + dt : Math.max(0, dentro - dt); const b = q('.jg-termo b'); if (b) { b.style.left = calor + '%'; q('.jg-termo').classList.toggle('bom', bom); q('.jg-termo u').style.width = Math.min(1, dentro / 1.4) * 100 + '%'; } if (dentro >= 1.4) avanca('Fogo no ponto.'); }
+    else if (p.t === 'frasco') { if (ges?.t === 'enche') { nivelF += dt * 42; if (nivelF >= 100) { nivelF = 0; larga(); erra('Transbordou! Encha de novo, com calma.'); return; } } const b = q('.jg-frasco i'); if (b) b.style.height = nivelF + '%'; }
+  }
+  function soltaFrasco() { if (!passo('frasco')) return; if (nivelF >= 70 && nivelF <= 92) { nivelF = 0; avanca(''); } else if (nivelF > 92) { nivelF = 0; erra('Cheio demais! A rolha não entra.'); } else avisa('Falta um pouco. Encha até a marca.'); }
+  function comeca(e, el) {
+    const g = el.dataset.g, base = { id: e.pointerId, el, x: e.clientX, y: e.clientY, ux: e.clientX, uy: e.clientY }; larga();
+    if (g === 'col') { if (!guiando() || !JEITO[aqui] || !serve()) return; const t = JEITO[aqui][0]; if (t === 'bate') { esforco(esf + .25); return; } ges = { t, ...base }; }
+    else if (g === 'poe') { const f = el.querySelector('img').cloneNode(); f.className = 'jg-fant'; f.style.left = e.clientX + 'px'; f.style.top = e.clientY + 'px'; document.body.append(f); raiz.querySelector('.jg-cald').classList.add('pega'); ges = { t: g, ...base, k: el.dataset.item, fant: f }; }
+    else if (g === 'mexe') { const q = el.getBoundingClientRect(); ges = { t: g, ...base, cx: q.x + q.width / 2, cy: q.y + q.height / 2, a: null }; move(e); }
+    else if (g === 'fole') { sopra(); return; } else ges = { t: g, ...base };
+    try { el.setPointerCapture(e.pointerId); } catch (_) { }
+  }
+  function move(e) {
+    const g = ges; if (!g || e.pointerId !== g.id) return; const dx = e.clientX - g.ux, dy = e.clientY - g.uy; g.ux = e.clientX; g.uy = e.clientY;
+    if (g.t === 'puxa') { const d = Math.max(0, g.y - e.clientY); g.el.style.transform = `translate(var(--cx),${-Math.min(26, d * .3)}px)`; esforco(d / 95); }
+    else if (g.t === 'esfrega') { g.el.style.transform = `translate(calc(var(--cx) + ${Math.max(-14, Math.min(14, (e.clientX - g.x) * .2))}px),0)`; esforco(esf + Math.abs(dx) / 460); }
+    else if (g.t === 'poe') { g.fant.style.left = e.clientX + 'px'; g.fant.style.top = e.clientY + 'px'; raiz.querySelector('.jg-cald').classList.toggle('em', noCald(e)); }
+    else if (g.t === 'mexe') { const x = e.clientX - g.cx, y = e.clientY - g.cy; if (Math.hypot(x, y) < 14) { g.a = null; return; } const a = Math.atan2(y, x); if (g.a === null) { ang = a; g.a = a; gira(0); return; } const d = Math.atan2(Math.sin(a - g.a), Math.cos(a - g.a)); g.a = a; gira(d); }
+    else if (g.t === 'moe') { g.v = Math.max(0, Math.min(44, (g.v || 0) + dy)); g.el.querySelector('b').style.transform = `translateY(${g.v}px)`; if (g.v < 12) baixou = false; if (g.v > 36 && !baixou) { baixou = true; soca(); } }
+  }
+  const noCald = e => { const q = raiz.querySelector('.jg-cald').getBoundingClientRect(); return Math.hypot(e.clientX - q.x - q.width / 2, e.clientY - q.y - q.height / 2) < q.width / 2 + 14; };
+  function termo(e) { const g = ges; if (!g || e.pointerId !== g.id) return; const em = g.t === 'poe' && e.type === 'pointerup' && noCald(e); larga(); if (g.t === 'poe') { if (em) ACOES.poe(g.k); else avisa('Arraste até o caldeirão.'); } else if (g.t === 'puxa') esforco(0); else if (g.t === 'enche') soltaFrasco(); else if (g.t === 'moe') { g.el.querySelector('b').style.transform = ''; baixou = false; } }
+  function teclaPreparo(e) { // as mesmas ações pelo teclado
+    const p = M(S.atual.id).P[S.atual.passo]; if (!p || e.target.closest?.('button:not([data-g]),a,summary')) { if (!(p?.t === 'palavra' && e.key.length === 1 && e.key !== ' ')) return; }
+    const esp = e.code === 'Space' || e.code === 'Enter'; let ok = true;
+    if (p.t === 'mexe' && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) gira(e.code === 'ArrowRight' ? Math.PI / 2 : -Math.PI / 2);
+    else if (p.t === 'moe' && esp) { if (!e.repeat) soca(); } else if (p.t === 'fogo' && esp && !calmo()) { if (!e.repeat) sopra(); }
+    else if (p.t === 'frasco' && esp) { if (!e.repeat) ges = { t: 'enche', id: 'tecla' }; }
+    else if (p.t === 'palavra' && /^\p{L}$/u.test(e.key)) { const n = ponto.op.findIndex((l, i) => !ponto.ja.includes(i) && l === e.key.toUpperCase()); ACOES.letra(n); } else ok = false;
+    if (ok) { e.preventDefault(); tTecla = performance.now(); }
+  }
   function puxa(e) { const a = raiz.querySelector('.jg-alav'), q = a.getBoundingClientRect(), R = q.width / 2; let x = (e.clientX - q.left - R) / (R * .7), y = (e.clientY - q.top - R) / (R * .7); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } a.firstElementChild.style.transform = `translate(${x * R * .5}px,${y * R * .5}px)`; [alav.x, alav.y] = m < .18 ? [0, 0] : [x, y]; manda(); }
   function mistura(a, m) { const k = a.passo / m.P.length, h = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), A = h('#7dff9a'), B = h(m.cor); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
   function mede() { // o painel empurra a cena para o lado (ou para cima, no celular)
@@ -162,10 +234,10 @@ export function criaJogo({ casa, entra, LS }) {
     convite() { const m = M(oferta.id), g = GENTE[m.de]; return cab(g.nome, g.quem, 'Decidir depois') + `<p class="jg-fala">${m.pede}</p><p class="jg-pocao">${icone(m.cor, 40)}<b>${m.nome}</b></p><div class="jg-b"><button type="button" class="btn" data-j="aceita">Aceitar missão</button><button type="button" class="jg-l" data-j="recusa">Agora não</button></div>`; },
     missao() {
       const a = S.atual, m = M(a.id), g = GENTE[m.de]; if (!folga) return cab(m.nome, 'Em pausa') + `<p>O Claude começou a trabalhar e precisa do caldeirão. A missão continua daqui quando ele descansar.</p>`;
+      if (a.fase === 'entrega') return cab(m.nome, 'Pronta no frasco') + `<p class="jg-pocao">${icone(m.cor, 48)}<b>Entregue para ${g.nome}</b></p>`;
       if (a.fase === 'coleta') {
         const K = Object.keys(m.leva);
-        return cab(m.nome, 'Para ' + g.nome) + `<h4>1. Junte os ingredientes</h4><ul class="jg-i">${K.map(k => { const n = a.tem[k] || 0, ok = n >= m.leva[k]; return `<li${ok ? ' class="ok"' : ''}>${icone(k)}<span>${nomeDe(k)}<small>${ok ? 'Guardado' : LUGARES[ITENS[k][1]]}</small></span><b>${n}/${m.leva[k]}</b></li>`; }).join('')}</ul>`
-          + (tem() ? `<div class="jg-b"><button type="button" class="btn" data-j="prepara">Ir para o caldeirão</button></div>` : '');
+        return cab(m.nome, 'Para ' + g.nome) + `<h4>1. Junte os ingredientes</h4><ul class="jg-i">${K.map(k => { const n = a.tem[k] || 0, ok = n >= m.leva[k]; return `<li${ok ? ' class="ok"' : ''}>${icone(k)}<span>${nomeDe(k)}<small>${ok ? 'Guardado' : LUGARES[ITENS[k][1]]}</small></span><b>${n}/${m.leva[k]}</b></li>`; }).join('')}</ul>`;
       }
       const p = m.P[a.passo]; return cab(m.nome, `Passo ${a.passo + 1} de ${m.P.length}`) + `<h4 class="jg-agora">${oQue(p)}</h4>${controle(p, a, m)}<details${receita ? ' open' : ''}><summary>Receita completa</summary>${lista(m, a.passo)}</details>`;
     },
@@ -178,34 +250,38 @@ export function criaJogo({ casa, entra, LS }) {
     receita() { const m = M(receita); return cab(m.nome, 'Receita de ' + GENTE[m.de].nome) + `<ul class="jg-q">${Object.entries(m.leva).map(([k, n]) => `<li>${icone(k, 24)}${n > 1 ? n + '× ' : ''}${nomeDe(k)}</li>`).join('')}</ul>${lista(m)}<div class="jg-b"><button type="button" class="jg-l" data-j="grimorio">Voltar ao grimório</button></div>`; }
   };
   function controle(p, a, m) {
-    if (p.t === 'fogo') return `<div class="jg-op">${Object.entries(FOGOS).map(([k, n]) => `<button type="button" data-j="fogo:${k}"><i class="f-${k}" aria-hidden="true"></i>${n}</button>`).join('')}</div>`;
-    if (p.t === 'mexe') return `<div class="jg-op"><button type="button" data-j="mexe:esquerda"><i class="s" aria-hidden="true">↺</i>Esquerda</button><button type="button" data-j="mexe:direita"><i class="s" aria-hidden="true">↻</i>Direita</button></div>${barra(prog, p.n)}`;
-    if (p.t === 'moe') return `<button type="button" class="jg-pilao" data-j="moe">${icone(p.x, 48)}<span>Bater</span></button>${barra(prog, 5)}`;
-    if (p.t === 'poe') return `<div class="jg-op i">${a.ordem.filter(k => resta(a, m, k) > 0).map(k => `<button type="button" data-j="poe:${k}">${icone(k)}${nomeDe(k)}</button>`).join('')}</div>`;
-    if (p.t === 'palavra') return `<div class="jg-op">${ponto.op.map(w => `<button type="button" data-j="palavra:${w}">${w}</button>`).join('')}</div>`;
+    if (p.t === 'fogo') return calmo() ? `<div class="jg-op">${Object.entries(FOGOS).map(([k, n]) => `<button type="button" data-j="fogo:${k}"><i class="f-${k}" aria-hidden="true"></i>${n}</button>`).join('')}</div>`
+      : `<div class="jg-termo">${Object.entries(FAIXA).map(([k, [x, y]]) => `<i style="left:${x}%;width:${y - x}%">${FOGOS[k]}</i>`).join('')}<b></b><u></u></div><button type="button" class="jg-pilao" data-g="fole"><i class="f-medio" aria-hidden="true"></i><span>Bombear o fole</span></button>`;
+    if (p.t === 'mexe') return `<p class="jg-dica"><span aria-hidden="true">${p.lado === 'direita' ? '↻' : '↺'}</span>Gire a colher no caldeirão</p>${barra(prog, p.n)}`;
+    if (p.t === 'moe') return `<button type="button" class="jg-pilao soca" data-g="moe"><b aria-hidden="true"></b>${icone(p.x, 40)}<span>Soque para cima e para baixo</span></button>${barra(prog, 6)}`;
+    if (p.t === 'poe') return `<div class="jg-op i">${a.ordem.filter(k => resta(a, m, k) > 0).map(k => `<button type="button" data-g="poe" data-item="${k}">${icone(k)}${nomeDe(k)}</button>`).join('')}</div>`;
+    if (p.t === 'palavra') return `<p class="jg-pal" aria-hidden="true">${[...p.x].map((l, i) => `<b${i < prog ? ' class="ok"' : ''}>${l}</b>`).join('')}</p><div class="jg-op l">${ponto.op.map((l, i) => `<button type="button" data-j="letra:${i}"${ponto.ja.includes(i) ? ' disabled' : ''}>${l}</button>`).join('')}</div>`;
+    if (p.t === 'frasco') return `<div class="jg-enche"><div class="jg-frasco"><i style="height:${nivelF}%;background:${m.cor}"></i><b></b></div><button type="button" class="jg-pilao" data-g="enche"><span>Segure para encher</span></button></div>`;
     return calmo() ? `<div class="jg-b"><button type="button" class="btn" data-j="tira">Tirar do fogo</button></div>` : `<div class="jg-ponto" style="--a:${ponto.a}%;--l:${ponto.l}%"><i></i><b></b></div><div class="jg-b"><button type="button" class="btn" data-j="tira">Tirar do fogo</button></div>`;
   }
   const barra = (n, t) => `<div class="jg-pr" role="img" aria-label="${n} de ${t}">${Array.from({ length: t }, (_, i) => `<i${i < n ? ' class="ok"' : ''}></i>`).join('')}</div>`;
   const resta = (a, m, k) => m.leva[k] - m.P.slice(0, a.passo).filter(p => p.t === 'poe' && p.x === k).length;
   function arma() { // prepara o passo atual
-    prog = 0; const a = S.atual, p = a && M(a.id).P[a.passo]; ponto = null; if (!p) return;
+    prog = volta = ang = calor = dentro = nivelF = 0; baixou = false; const a = S.atual, p = a && M(a.id).P[a.passo]; ponto = null; if (!p) return;
     if (p.t === 'ponto') ponto = { a: 30 + Math.random() * 42, l: 22, t0: performance.now() };
-    if (p.t === 'palavra') { const w = [...p.x], troca = () => { const q = [...w]; let i, j, n = 0; do { i = Math.floor(Math.random() * q.length); j = Math.floor(Math.random() * q.length); } while (q[i] === q[j] && n++ < 40); [q[i], q[j]] = [q[j], q[i]]; return q.join(''); }; const L = new Set([p.x]); let n = 0; while (L.size < 3 && n++ < 60) L.add(troca()); ponto = { op: embaralha([...L]) }; }
+    if (p.t === 'palavra') { let op; do op = embaralha([...p.x]); while (op.join('') === p.x); ponto = { op, ja: [] }; }
   }
   function desenha(foca) {
-    if (!raiz) return; const p = raiz.querySelector('.jg-p'), av = raiz.querySelector('.jg-av'), rolou = p.scrollTop; clearInterval(tic); raiz.parentElement.classList.toggle('jogando', !!tela);
+    if (!raiz) return; larga(); const p = raiz.querySelector('.jg-p'), av = raiz.querySelector('.jg-av'), rolou = p.scrollTop; clearInterval(tic); raiz.parentElement.classList.toggle('jogando', !!tela);
     p.hidden = !tela; if (tela) { const ativo = p.contains(document.activeElement) && document.activeElement.dataset.j; p.innerHTML = T[tela]() + `<p class="jg-m${ruim ? ' ruim' : ''}" role="status">${esc(recado)}</p>`; p.dataset.t = tela; if (foca) { p.scrollTop = 0; p.querySelector('h3').focus({ preventScroll: true }); } else { p.scrollTop = rolou; if (ativo) (p.querySelector(`[data-j="${CSS.escape(ativo)}"]:not(:disabled)`) || p.querySelector('h3')).focus({ preventScroll: true }); } }
     p.querySelector('details')?.addEventListener('toggle', e => { receita = e.target.open || null; mede(); });
-    const b = p.querySelector('.jg-ponto b'); if (b) tic = setInterval(() => { b.style.left = onde() + '%'; }, 30);
+    const pa = jogando() && folga && S.atual.fase === 'preparo' ? M(S.atual.id).P[S.atual.passo] : null, o = raiz.querySelector('.jg-cald'); o.hidden = !(pa?.t === 'mexe' || pa?.t === 'poe'); o.className = 'jg-cald ' + (pa?.t || '') + ' ' + (pa?.lado || ''); if (pa?.t === 'mexe') o.dataset.g = 'mexe'; else delete o.dataset.g;
+    if (jogando() && folga) { relogio = performance.now(); tic = setInterval(tique, 40); tique(); }
     av.hidden = !!tela || !(oferta || S.atual) || !folga; if (!av.hidden) av.innerHTML = oferta ? `<b>!</b>${GENTE[M(oferta.id).de].nome} tem uma missão` : `<b>…</b>Continuar a missão`;
     cena();
   }
+  const faseC = () => S.atual.fase === 'entrega' ? 'coleta' : S.atual.fase; // na entrega, o aventureiro espera na sala
   const onde = () => { const k = ((performance.now() - ponto.t0) / 1500) % 2; return (k > 1 ? 2 - k : k) * 100; };
   const diz = (t, r = false) => { recado = t; ruim = r; };
   function erra(t) { S.atual.erros++; salva(); diz(t, true); desenha(); }
-  function avanca(t) { const a = S.atual, m = M(a.id); a.passo++; salva(); receita = receita && raiz.querySelector('details')?.open; if (a.passo >= m.P.length) { termina(); return; } arma(); diz(t); desenha(); }
-  function termina() { const a = S.atual, m = M(a.id), n = a.erros === 0 ? 3 : a.erros < 3 ? 2 : 1; S.feitas[m.id] = Math.max(n, S.feitas[m.id] || 0); S.fim = { id: m.id, n }; S.atual = null; salva(); casa()?.caldo(m.cor); for (const k of [0, 250, 500]) setTimeout(() => casa()?.respinga(m.cor, 22), k); casa()?.fase('fim'); tela = 'fim'; receita = null; diz(''); desenha(true); }
-  function abreMissao() { const a = S.atual; if (a.fase === 'preparo') arma(); tela = 'missao'; entra(); if (folga) casa()?.fase(a.fase); desenha(true); }
+  function avanca(t) { const a = S.atual, m = M(a.id); a.passo++; salva(); receita = receita && raiz.querySelector('details')?.open; if (a.passo >= m.P.length) { a.fase = 'entrega'; salva(); casa()?.respinga(m.cor, 20); casa()?.fase('coleta'); diz(''); desenha(true); return; } arma(); diz(t); desenha(); }
+  function termina() { const a = S.atual, m = M(a.id), n = a.erros === 0 ? 3 : a.erros < 3 ? 2 : 1; S.feitas[m.id] = Math.max(n, S.feitas[m.id] || 0); S.fim = { id: m.id, n }; S.atual = null; salva(); for (const k of [0, 250, 500]) setTimeout(() => casa()?.respinga(m.cor, 22, [64, 58, 62]), k); casa()?.fase('fim'); tela = 'fim'; receita = null; diz(''); desenha(true); }
+  function abreMissao() { const a = S.atual; if (a.fase === 'preparo') arma(); tela = 'missao'; entra(); if (folga) casa()?.fase(faseC()); desenha(true); }
 
   const ACOES = {
     abre() { diz(''); if (oferta) { tela = 'convite'; entra(); } else if (S.atual) { ACOES.continua(); return; } else tela = 'grimorio'; desenha(true); },
@@ -215,38 +291,47 @@ export function criaJogo({ casa, entra, LS }) {
     aceita() { const m = M(oferta.id), K = Object.keys(m.leva); S.atual = { id: m.id, fase: 'coleta', tem: {}, passo: 0, erros: 0, outros: distrai(m), ordem: embaralha(K) }; oferta = null; salva(); diz(matchMedia('(pointer:coarse)').matches ? 'Leve o mago até os ingredientes.' : 'Leve o mago até os ingredientes: setas ou clique no chão.'); abreMissao(); },
     recusa() { oferta = null; tela = null; casa()?.fase('fora'); desenha(); },
     larga() { S.atual = null; salva(); casa()?.fase('fora'); diz('Missão encerrada.'); desenha(true); },
-    continua() { const q = M(S.atual.id).de, i = casa()?.info(); if (folga && !i?.avF) casa()?.convoca(q, S.atual.fase); abreMissao(); },
+    continua() { const q = M(S.atual.id).de, i = casa()?.info(); if (folga && !i?.avF) casa()?.convoca(q, faseC()); abreMissao(); },
     anda(k) { casa()?.ate(k); },
-    pega(k) { if (!guiando() || k !== aqui) return; const a = S.atual, m = M(a.id); if (!m.leva[k]) { diz(`${nomeDe(k)}: não está na receita.`, true); desenha(); return; } a.tem[k] = Math.min(m.leva[k], (a.tem[k] || 0) + 1); salva(); diz(tem() ? 'Tudo pronto!' : `${nomeDe(k)}: guardado.`); desenha(); },
-    prepara() { const a = S.atual; a.fase = 'preparo'; a.passo = 0; salva(); casa()?.fase('preparo'); arma(); diz(''); desenha(true); },
+    pega(k) { if (!guiando() || k !== aqui) return; const a = S.atual, m = M(a.id); if (!m.leva[k]) { diz(`${nomeDe(k)}: não está na receita.`, true); desenha(); return; } a.tem[k] = Math.min(m.leva[k], (a.tem[k] || 0) + 1); salva(); diz(tem() ? 'Tudo pronto! Leve o mago ao caldeirão.' : `${nomeDe(k)}: guardado.`); desenha(); },
+    entrega() { if (guiando() && S.atual.fase === 'entrega' && aqui === 'entrega') termina(); },
+    prepara() { const a = S.atual; if (!guiando() || aqui !== 'caldeirao') return; a.fase = 'preparo'; a.passo = 0; salva(); casa()?.fase('preparo'); arma(); diz(''); desenha(true); },
     fogo(k) { const p = passo('fogo'); if (!p) return; if (p.x !== k) { erra('Não é esse fogo. Olhe a receita.'); return; } casa()?.respinga('#ff8a2b', 10); avanca('Fogo no ponto.'); },
-    mexe(l) { const p = passo('mexe'); if (!p) return; if (p.lado !== l) { prog = 0; erra('Lado errado! A poção espirrou. Comece as voltas de novo.'); return; } casa()?.respinga(mistura(S.atual, M(S.atual.id)), 5); if (++prog >= p.n) avanca('Bem mexido.'); else { diz(''); desenha(); } },
-    moe() { const p = passo('moe'); if (!p) return; if (++prog >= 5) avanca('Moído.'); else { diz(''); desenha(); } },
     poe(k) { const p = passo('poe'); if (!p) return; if (p.x !== k) { erra('Ainda não é a hora desse. Olhe a receita.'); return; } casa()?.respinga(ITENS[k][4], 18); avanca(''); },
-    palavra(w) { const p = passo('palavra'); if (!p) return; if (p.x !== w) { ponto.op = embaralha(ponto.op); erra('O caldeirão não entendeu. Leia com calma.'); return; } casa()?.respinga('#ffd75e', 24); avanca('O caldeirão ouviu!'); },
+    letra(n) { const p = passo('palavra'); if (!p) return; n = +n; if (n < 0 || ponto.op[n] !== p.x[prog]) { prog = 0; ponto.ja = []; erra('O caldeirão não entendeu. Comece a palavra de novo.'); return; } ponto.ja.push(n); casa()?.respinga('#ffd75e', 4); if (++prog >= p.x.length) { casa()?.respinga('#ffd75e', 24); avanca('O caldeirão ouviu!'); } else { diz(''); desenha(); } },
     tira() { const p = passo('ponto'); if (!p) return; const x = onde(); if (!calmo() && (x < ponto.a - 1 || x > ponto.a + ponto.l + 1)) { const cedo = x < ponto.a; ponto.l = Math.min(40, ponto.l + 6); erra(cedo ? 'Cedo demais! Espere a parte clara.' : 'Passou do ponto! Tente de novo.'); return; } casa()?.respinga(M(S.atual.id).cor, 20); avanca('No ponto!'); }
   };
   const passo = t => { const a = S.atual, p = a?.fase === 'preparo' && M(a.id).P[a.passo]; return p && p.t === t ? p : null; };
-  document.addEventListener('click', e => { const b = e.target.closest?.('[data-j]'); if (!b || !raiz?.parentElement.contains(b)) return; const [k, ...r] = b.dataset.j.split(':'); if (!folga && ['aceita', 'pega', 'prepara', 'chama'].includes(k)) return; ACOES[k]?.(r.join(':')); });
+  document.addEventListener('click', e => { const b = e.target.closest?.('[data-j]'); if (!b || !raiz?.parentElement.contains(b)) return; const [k, ...r] = b.dataset.j.split(':'); if (!folga && ['aceita', 'pega', 'prepara', 'entrega', 'chama'].includes(k)) return; ACOES[k]?.(r.join(':')); });
+  document.addEventListener('pointerdown', e => { const el = e.target.closest?.('[data-g]'); if (!el || e.button || !folga || !raiz?.contains(el)) return; if (el.dataset.g !== 'fole') e.preventDefault(); comeca(e, el); });
+  document.addEventListener('pointermove', move); for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, termo);
+  document.addEventListener('click', e => { // leitor de tela ou teclado, sem arrastar
+    const el = e.target.closest?.('[data-g]'); if (!el || e.detail || !folga || !raiz?.contains(el) || performance.now() - tTecla < 700) return; const g = el.dataset.g;
+    if (g === 'col') ACOES.pega(aqui); else if (g === 'poe') ACOES.poe(el.dataset.item); else if (g === 'moe') soca(); else if (g === 'fole') sopra(); else if (g === 'mexe') gira(passo('mexe')?.lado === 'direita' ? Math.PI : -Math.PI); else if (g === 'enche') { nivelF = 80; soltaFrasco(); }
+  });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && tela && raiz?.contains(document.activeElement)) ACOES.fecha(); });
   document.addEventListener('keydown', e => {
-    if (!guiando() || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
-    if (TECLA[e.code]) { e.preventDefault(); teclas.add(e.code); manda(); } else if (aqui && !e.repeat && (e.code === 'KeyE' || ((e.code === 'Enter' || e.code === 'Space') && !e.target.closest?.('button,a,summary')))) { e.preventDefault(); ACOES.pega(aqui); }
+    if (!jogando() || !folga || !raiz || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
+    if (S.atual.fase === 'preparo') { teclaPreparo(e); return; }
+    if (TECLA[e.code]) { e.preventDefault(); teclas.add(e.code); manda(); return; }
+    if (!aqui || !(e.code === 'KeyE' || ((e.code === 'Enter' || e.code === 'Space') && !e.target.closest?.('button:not([data-g]),a,summary')))) return;
+    e.preventDefault(); tTecla = performance.now(); if (e.repeat) return; const t = JEITO[aqui]?.[0];
+    if (!t) (aqui === 'caldeirao' ? ACOES.prepara : aqui === 'entrega' ? ACOES.entrega : ACOES.pega)(aqui); else if (serve()) { if (t === 'segura') ges = { t, id: 'tecla' }; else esforco(esf + .26); }
   });
-  document.addEventListener('keyup', e => { if (teclas.delete(e.code)) manda(); }); addEventListener('blur', () => { if (teclas.size || alav.id !== null) paraTudo(); });
+  document.addEventListener('keyup', e => { if (teclas.delete(e.code)) manda(); if (ges?.id === 'tecla' && ['KeyE', 'Space', 'Enter'].includes(e.code)) { const t = ges.t; tTecla = performance.now(); larga(); if (t === 'enche') soltaFrasco(); } }); addEventListener('blur', () => { larga(); if (teclas.size || alav.id !== null) paraTudo(); });
   addEventListener('resize', () => mede());
 
   return {
-    monta(sec) { if (raiz?.parentElement === sec) return; raiz = document.createElement('div'); raiz.className = 'jg'; raiz.innerHTML = '<div class="jg-marcas"></div><div class="jg-ctl" hidden><div class="jg-alav" aria-hidden="true"><i></i></div><button type="button" class="jg-col" hidden></button></div><button type="button" class="jg-av" data-j="abre" hidden></button><section class="jg-p" aria-label="Missão" hidden></section>'; sec.append(raiz); tela = null; aqui = null;
+    monta(sec) { if (raiz?.parentElement === sec) return; raiz = document.createElement('div'); raiz.className = 'jg'; raiz.innerHTML = '<div class="jg-marcas"></div><div class="jg-cald" role="button" tabindex="-1" aria-label="Caldeirão: gire a colher com as setas" hidden><i></i><span aria-hidden="true"></span></div><div class="jg-ctl" hidden><div class="jg-alav" aria-hidden="true"><i></i></div><button type="button" class="jg-col" hidden></button></div><button type="button" class="jg-av" data-j="abre" hidden></button><section class="jg-p" aria-label="Missão" hidden></section>'; sec.append(raiz); tela = null; aqui = null;
       const v = raiz.querySelector('.jg-alav'); v.addEventListener('pointerdown', e => { e.preventDefault(); alav.id = e.pointerId; try { v.setPointerCapture(e.pointerId); } catch (_) { } puxa(e); }); v.addEventListener('pointermove', e => { if (e.pointerId === alav.id) puxa(e); });
       for (const n of ['pointerup', 'pointercancel']) v.addEventListener(n, e => { if (e.pointerId === alav.id) { alav.id = null; alav.x = alav.y = 0; v.firstElementChild.style.transform = ''; manda(); } }); desenha(); },
-    perto, solta() { paraTudo(); casa()?.guia(null); raiz = null; clearInterval(tic); },
+    perto, solta() { larga(); paraTudo(); casa()?.guia(null); raiz = null; clearInterval(tic); },
     nomeDe: k => GENTE[k]?.nome, tem: k => !!GENTE[k],
-    aventura(q) { if (S.atual) { casa()?.fase(S.atual.fase); return M(S.atual.id).de; } return GENTE[q] ? q : Math.random() < .55 ? alguem() : null; },
+    aventura(q) { if (S.atual) { casa()?.fase(faseC()); return M(S.atual.id).de; } return GENTE[q] ? q : Math.random() < .55 ? alguem() : null; },
     fala(k, momento) { const g = GENTE[k]; if (!g) return null; const v = g[momento] || []; return momento === 'oi' ? v : [].concat(v[Math.floor(Math.random() * v.length)] || []); },
     chegou(k) { if (S.atual) { desenha(); return; } oferta = { id: escolhe(k) }; diz(''); if (calmo()) { tela = 'convite'; entra(); } desenha(!!tela); },
     foi() { oferta = null; if (tela === 'convite') tela = null; desenha(); },
-    folga(b) { if (b === folga) return; folga = b; if (!b && tela === 'convite') tela = null; if (!b && oferta) { oferta = null; casa()?.fase('fora'); } if (b && jogando()) { if (S.atual.fase === 'preparo') arma(); casa()?.fase(S.atual.fase); } diz(''); desenha(); },
+    folga(b) { if (b === folga) return; folga = b; if (!b && tela === 'convite') tela = null; if (!b && oferta) { oferta = null; casa()?.fase('fora'); } if (b && jogando()) { if (S.atual.fase === 'preparo') arma(); casa()?.fase(faseC()); } diz(''); desenha(); },
     MISSOES, ITENS
   };
 }
