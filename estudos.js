@@ -5,7 +5,7 @@
  * A tela mostra uma tarefa por vez: começar, estudar com relógio e dizer como foi. O resto fica em Assuntos, Materiais e Plano.
  * Revisões: 1, 7 e 30 dias depois de terminar o assunto. Lembrou nas três, o assunto fica dominado.
  */
-import {criaMateriais,indicados,temMaterial} from './materiais.js?v=75';
+import {criaMateriais,indicados,temMaterial} from './materiais.js?v=76';
 export const LISTA=[
  ['SUS e políticas de saúde',[['Reforma sanitária e história do SUS',2,60],['SUS na Constituição (arts. 196 a 200)',3,60],['Lei 8.080/1990',3,120],['Lei 8.142/1990 e controle social',3,60],['Decreto 7.508/2011 e regiões de saúde',2,60],['Pacto pela Saúde e financiamento',1,60],['Política Nacional de Atenção Básica',3,90],['Estratégia Saúde da Família e eMulti',2,60],['Redes de Atenção à Saúde',2,60],['Humanização e clínica ampliada',2,60],['Promoção da saúde e educação popular',2,60],['Segurança do paciente',3,60],['Equidade e populações vulnerabilizadas',3,90],['Educação permanente em saúde',2,45],['Bioética',2,45],['NR 32 e biossegurança',3,60],['Trabalho em equipe multiprofissional',1,30]]],
  ['Saúde coletiva e epidemiologia',[['Indicadores de saúde',3,90],['Tipos de estudo epidemiológico',2,90],['Vigilância em saúde e notificação',3,60],['Determinantes sociais da saúde',2,45],['Transição nutricional e doenças crônicas',2,60],['Planejamento e sistemas de informação',1,60]]],
@@ -161,28 +161,48 @@ export function criaEstudos(c){
     <label>Importância<select id="en-p"><option value="1">Pouca</option><option value="2" selected>Média</option><option value="3">Muita</option></select></label><button class="btn hot fx-add">Adicionar</button></form>`:''}
   </section>`};
 
- const vPlano=()=>{
-  const p=plano(),h=today(),{falta,cabe}=conta(1),hj=minDe(h,h),lv=p.week[dow(h)]||0;
-  const pesoT=E.t.reduce((a,t)=>a+t.weight,0),pesoF=E.t.filter(feito).reduce((a,t)=>a+t.weight,0),nf=E.t.filter(feito).length;
-  const dias=p.exam_date?entre(h,p.exam_date):null,ini=weekStart(h),metaS=p.week.reduce((a,b)=>a+b,0),fezS=minDe(ini,mais(ini,6));
+ /* dia em que o plano termina de passar por todos os assuntos; null se passar de dois anos */
+ const previsao=()=>{
+  const p=plano(),novos=E.t.filter(t=>!feito(t)).length,sem=p.week.reduce((a,b)=>a+b,0);if(!novos||!sem)return null;
+  const falta=E.t.reduce((a,t)=>a+(feito(t)?0:Math.max(30,t.minutes-gastou(t))),0),dias=Math.min(730,Math.ceil(falta/sem*7*2.2)+21);
+  let n=0;for(const d of montaPlano({topics:E.t,log:E.l,week:p.week,prova:null,hoje:today(),dias}).plano)for(const q of d.itens)if(q.fim&&++n===novos)return d.date;return null};
+ /* dias seguidos de estudo; dia sem horas livres não quebra, nem o dia de hoje ainda em aberto */
+ const sequencia=()=>{const w=plano().week,ds=new Set(E.l.map(l=>l.date)),pri=[...ds].sort()[0];if(!pri)return 0;let n=0;for(let d=today();d>=pri;d=mais(d,-1)){if(ds.has(d))n++;else if(d!==today()&&w[dow(d)])break}return n};
+ const vGeral=()=>{
+  if(!E.t.length)return vHoje();
+  const p=plano(),h=today(),pesoT=E.t.reduce((a,t)=>a+t.weight,0),pesoF=E.t.filter(feito).reduce((a,t)=>a+t.weight,0),nf=E.t.filter(feito).length;
+  const dias=p.exam_date?entre(h,p.exam_date):null,ini=weekStart(h),metaS=p.week.reduce((a,b)=>a+b,0),fezS=minDe(ini,mais(ini,6)),seq=sequencia();
   const semanas=[...Array(8)].map((_,i)=>{const w=mais(ini,(i-7)*7);return{l:ddmm(w),t:'Semana de '+ddmm(w),v:Math.round(minDe(w,mais(w,6))/6)/10}});
+  const FASES=['domino','revisar','estudando','novo'],NOME={novo:'Não vi',estudando:'Estudando',revisar:'Revisando',domino:'Domino'},qt=(l,k)=>l.filter(t=>t.status===k).length;
+  const fim=E.p?previsao():null,tarde=fim&&dias!==null&&dias>=0&&fim>=p.exam_date;
+  const prev=!E.p?'Diga quantas horas livres você tem para ver a previsão.':nf===E.t.length?'Você já passou por todos os assuntos. Agora é manter as revisões.':!fim?'Com as horas de hoje, o plano passa de dois anos.':tarde?`No ritmo do plano, você só passaria por todos os assuntos em ${fmtDate(fim)}, depois da prova.`:`No ritmo do plano, você passa por todos os assuntos até ${fmtDate(fim)}${dias>0?`, ${entre(fim,p.exam_date)} dias antes da prova`:''}.`;
+  const revs=E.t.filter(t=>t.status==='revisar'&&t.next_review).sort((a,b)=>a.next_review<b.next_review?-1:a.next_review>b.next_review?1:b.weight-a.weight);
   return`<div class="fx-kpis rot-kpis">
    ${dias===null?kpi('bal','Prova','—','sem data'):kpi('bal',esc(p.exam||'Prova'),dias>1?dias+' dias':dias===1?'Amanhã':dias===0?'Hoje':'Feita',fmtDate(p.exam_date))}
-   ${ringKpi(lv?hj/lv*100:hj?100:0,'Hoje',`${tempo(hj)} de ${tempo(lv)}`,'#A63D40')}
-   ${ringKpi(metaS?fezS/metaS*100:0,'Semana',`${tempo(fezS)} de ${tempo(metaS)}`,'#2F7FA8')}
    ${ringKpi(pesoT?pesoF/pesoT*100:0,'Conteúdo',`${nf} de ${E.t.length} assuntos`)}
+   ${ringKpi(metaS?fezS/metaS*100:0,'Semana',`${tempo(fezS)} de ${tempo(metaS)}`,'#2F7FA8')}
+   ${kpi('','Sequência',seq===1?'1 dia':seq+' dias',seq?'de estudo':'comece hoje')}
   </div>
-  ${cabe!==null&&cabe<falta?`<p class="est-aviso">Faltam ${tempo(falta)} de estudo e revisão, e cabem ${tempo(cabe)} até a prova. Aumente as horas ou tire assuntos de pouca importância.</p>`:''}
+  <div class="est-edital est-prev"><p>${prev}</p>${!E.p||tarde||(!fim&&nf<E.t.length)?`<button type="button" class="btn" data-estaba="plano">Ajustar horas</button>`:''}</div>
   <div class="fx-row">
-   <section class="fx-card fx-wide"><header><h3>Prova e horas livres</h3></header>${formPlano()}</section>
-   <section class="fx-card"><header><h3>Horas por semana</h3></header>${miniBars(semanas,{color:'#6B4C8A',goal:metaS/60,fmt:v=>v+'h'})}</section>
-  </div>
+   <section class="fx-card"><header><h3>Por matéria</h3></header>
+    <ul class="est-leg">${FASES.map(k=>`<li><i class="${k}"></i>${NOME[k]} <b>${qt(E.t,k)}</b></li>`).join('')}</ul>
+    <ul class="est-mats">${[...new Set(E.t.map(t=>t.subject))].map(m=>{const l=E.t.filter(t=>t.subject===m),txt=FASES.filter(k=>qt(l,k)).map(k=>NOME[k]+': '+qt(l,k)).join(', ');return`<li><button type="button" data-estir="${esc(m)}" title="${txt}" aria-label="${esc(m)}. ${txt}. Abrir assuntos"><b>${esc(m)}</b><em>${l.filter(feito).length} de ${l.length}</em><span class="est-pilha" aria-hidden="true">${FASES.map(k=>qt(l,k)?`<i class="${k}" style="flex:${qt(l,k)}"></i>`:'').join('')}</span></button></li>`}).join('')}</ul></section>
+   <div class="est-col">
+    <section class="fx-card"><header><h3>Próximas revisões</h3>${revs.length>5?`<span class="fx-d">5 de ${revs.length}</span>`:''}</header>${revs.length?`<ul class="est-revs">${revs.slice(0,5).map(t=>`<li><div class="fx-t"><b>${esc(t.name)}</b><span>${t.next_review<=h?'Para hoje':t.next_review===mais(h,1)?'Amanhã':ddmm(t.next_review)}</span></div>${t.next_review<=h?`<button type="button" class="btn" data-estfoco="${t.id}" aria-label="Revisar ${esc(t.name)}">Revisar</button>`:''}</li>`).join('')}</ul>`:'<p class="note">Aparecem quando você termina um assunto.</p>'}</section>
+    <section class="fx-card"><header><h3>Horas por semana</h3></header>${miniBars(semanas,{color:'#6B4C8A',goal:metaS/60,fmt:v=>v+'h'})}</section>
+   </div></div>`};
+
+ const vPlano=()=>{
+  const h=today(),{falta,cabe}=conta(1);
+  return`${cabe!==null&&cabe<falta?`<p class="est-aviso">Faltam ${tempo(falta)} de estudo e revisão, e cabem ${tempo(cabe)} até a prova. Aumente as horas ou tire assuntos de pouca importância.</p>`:''}
+  <section class="fx-card fx-top"><header><h3>Prova e horas livres</h3></header>${formPlano()}</section>
   <section class="fx-card"><header><h3>Últimos registros</h3></header>${E.l.length?`<ul class="fx-list">${E.l.slice(0,8).map(l=>{const t=E.t.find(t=>t.id===l.topic_id);return`<li><span class="fx-ic" style="background:${t?cor(t.subject):'#25344F'}" aria-hidden="true">${l.kind==='revisao'?'↻':'✎'}</span><div class="fx-t"><b>${esc(l.title)}</b><span>${l.date===h?'Hoje':fmtDate(l.date)}</span></div><b class="fx-v">${tempo(l.minutes)}</b>${delBtn('study_log',l.id,'×')}</li>`}).join('')}</ul>`:'<p class="note">Nenhum estudo registrado ainda.</p>'}</section>`};
 
  E.view=()=>{
   if(E.erro)return'<p class="note">Não foi possível carregar os estudos.</p>';
   if(!E.pronto)return'<p class="note">Carregando…</p>';
-  return`<div class="est-abas" role="group" aria-label="Estudos">${[['hoje','Hoje'],['assuntos','Assuntos'],['mat','Materiais'],['plano','Plano']].map(([k,n])=>`<button type="button" data-estaba="${k}" aria-pressed="${E.aba===k}">${n}${k==='hoje'&&E.ses?'<i title="Sessão aberta"></i>':''}</button>`).join('')}</div>${{hoje:vHoje,assuntos:vAssuntos,mat:MT.view,plano:vPlano}[E.aba]()}`;
+  return`<div class="est-abas" role="group" aria-label="Estudos">${[['hoje','Hoje'],['geral','Visão geral'],['assuntos','Assuntos'],['mat','Materiais'],['plano','Plano']].map(([k,n])=>`<button type="button" data-estaba="${k}" aria-pressed="${E.aba===k}">${n}${k==='hoje'&&E.ses?'<i title="Sessão aberta"></i>':''}</button>`).join('')}</div>${{hoje:vHoje,geral:vGeral,assuntos:vAssuntos,mat:MT.view,plano:vPlano}[E.aba]()}`;
  };
  /* redesenha e leva a tela e o leitor de tela para a tarefa */
  const mostra=()=>{render();const f=$('estFoco');if(!f)return;f.focus({preventScroll:true});const r=f.closest('section').getBoundingClientRect();if(r.top<70||r.top>innerHeight*.6)scrollTo({top:Math.max(0,scrollY+r.top-90)})};
@@ -204,6 +224,7 @@ export function criaEstudos(c){
    if(ato==='sai'){if(passou()>=2&&!E.certeza){E.certeza=true;b.textContent='Descartar o tempo?';setTimeout(()=>{E.certeza=false;if(b.isConnected)b.textContent='Cancelar'},4000);return true}E.certeza=false;guarda(null)}
    if(ato==='extra')E.extra=FATIA;
    mostra();return true}
+  if(b.dataset.estir){E.aberto=new Set([b.dataset.estir]);E.edita=false;E.aba='assuntos';render();const e=document.querySelector(`[data-estmat="${CSS.escape(b.dataset.estir)}"]`);e?.focus({preventScroll:true});e?.scrollIntoView({block:'center'});return true}
   if(b.dataset.estmat){const m=b.dataset.estmat;E.aberto.has(m)?E.aberto.delete(m):E.aberto.add(m);render();return true}
   if(b.id==='estLista'){
    b.disabled=true;let pos=0;const linhas=LISTA.flatMap(([subject,ts])=>ts.map(([name,weight,minutes])=>({subject,name,weight,minutes,pos:pos++})));
