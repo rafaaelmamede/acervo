@@ -78,7 +78,7 @@ async function loadFin(){
  if(!error){S.fin=data.map(r=>({...r,value:Number(r.value)}));if(view()==='financas')render();updBell()}
 }
 async function refreshSession(session){
- S.user=session?.user||null;await loadOwner();if(S.owner){loadFin();loadRotina();loadEstudos();loadRlog();loadNiver();pushSync()}else{S.fin=[];S.rotLoaded=false;PF.niver=''}render();
+ S.user=session?.user||null;await loadOwner();if(S.owner){loadFin();loadRotina();loadEstudos();loadRlog();loadEvo();loadNiver();pushSync()}else{S.fin=[];S.rotLoaded=false;EVO=null;S.rdates=null;S.evoMax=undefined;PF.niver=''}render();
 }
 
 /* ---------- views ---------- */
@@ -204,7 +204,7 @@ function postersWall(all){
  ${detail(sel,'Em destaque')}`;
 }
 function render(){
- nav();const v=view(),el=$('view');
+ evoVe();nav();const v=view(),el=$('view');
  if(ROT.includes(v)){el.innerHTML=`<section class="band fin rot" style="background:var(--band) var(--grain)"><div class="wrap">${rotView(v)}</div></section>`;return}
  if(v==='financas'){el.innerHTML=`<section class="band fin" style="background:var(--band) var(--grain)"><div class="wrap">${finView()}</div></section>`;return}
  if(v==='casa'){casaPopFecha();if(!$('casa'))el.innerHTML=casa3dAgora()?casaView():casaPxView();casa3d();casaBusca();return}
@@ -348,21 +348,53 @@ Object.assign(S,{gym:[],sessions:[],goals:[],checks:[],events:[],rotLoaded:false
  rot:ROT.includes(LS('rot'))?LS('rot'):'academia',workout:LS('workout')||'A',weekGoal:LS('weekGoal')||3,
  sets:LS('sets')||{date:'',c:{}},goalWeek:weekStart(today()),cal:{month:today().slice(0,7),sel:today()}});
 
+/* o banco devolve no máximo 1000 linhas por vez: junta todas */
+const todas=async(t,o='created_at',cols='*')=>{let data=[];for(let i=0;;i+=1000){const r=await sb.from(t).select(cols).order(o,{ascending:true}).order('id').range(i,i+999);if(r.error)return r;data=data.concat(r.data);if(r.data.length<1000)return{data,error:null}}};
 async function loadRotina(){
  if(!S.owner||!sb)return;
- const q=(t,o='created_at')=>sb.from(t).select('*').order(o,{ascending:true});
+ const q=todas;
  const [g,s,m,c,e]=await Promise.all([q('gym_exercises'),q('gym_sessions','date'),q('daily_goals'),q('goal_checks','date'),q('events','date')]);
  if(g.error||s.error||m.error||c.error||e.error){toast('Não foi possível carregar a rotina.');return}
  S.gym=g.data;S.sessions=s.data;S.goals=m.data;S.checks=c.data;S.events=e.data;S.rotLoaded=true;
  if(ROT.includes(view())||view()==='inicio')render();
  updBell();
 }
+/* evolução da rotina: um dia conta com pelo menos duas obrigações entre estudar, academia e ler.
+   Cada uma vale pelo registro (sessão de estudo, treino, leitura) ou por uma meta diária marcada com esse nome */
+let EVO=null;
+const OBRIG=[['Estudar','estudos',/\bestud/i],['Academia','academia',/academia|\btrein|muscula/i],['Ler','livros',/\b(ler|leitura)\b/i]];
+const obrigDe=nome=>OBRIG.findIndex(o=>o[2].test(nome));
+async function loadEvo(){
+ if(!S.owner||!sb)return;
+ try{const [m,r]=await Promise.all([import('./cientistas.js?v=82'),todas('reading_log','date','id,date')]);if(r.error)throw r.error;S.rdates=r.data.map(x=>x.date);EVO={m,ui:m.criaCientistas({esc})}}catch(e){console.error(e);return}
+ render();
+}
+function evoDias(){
+ const dia={},poe=(d,k)=>(dia[d]||(dia[d]=new Set())).add(k),de=Object.fromEntries(S.goals.map(g=>[g.id,obrigDe(g.name)]));
+ EST.l.forEach(l=>poe(l.date,0));S.sessions.forEach(x=>poe(x.date,1));S.rdates.forEach(d=>poe(d,2));S.checks.forEach(c=>{if(de[c.goal_id]>=0)poe(c.date,de[c.goal_id])});
+ return dia;
+}
+const evoPronta=()=>!!(S.owner&&EVO&&S.rotLoaded&&EST?.pronto&&S.rdates);
+const evoConta=(dia,x)=>EVO.m.evolucao({datas:Object.keys(dia).filter(d=>dia[d].size>1),hoje:today(),mais:addDays,base:EST.p?.evo,...x});
+/* dias seguidos; o que foi guardado ao apagar uma meta (evo.s) entra na conta */
+function evoSeq(dia){const b=EST.p?.evo,t=today(),ok=d=>dia[d]?.size>1;let n=0,d=ok(t)||b?.d===t?t:addDays(t,-1);for(;;){if(b?.d===d)return n+(b.s||0);if(!ok(d))return n;n++;d=addDays(d,-1)}}
+function evoFaixa(){
+ if(!evoPronta())return EST?.erro?'':'<div class="evo evo-esp" aria-hidden="true"></div>';
+ const dia=evoDias(),t=today(),ok=d=>dia[d]?.size>1;
+ return EVO.ui.faixa(evoConta(dia),{seq:evoSeq(dia),feitas:OBRIG.map(([n,h],k)=>[n,h,!!dia[t]?.has(k)]),dias7:[...Array(7)].map((_,i)=>{const q=addDays(t,i-6);return[ok(q),q===t]})});
+}
+/* a cada desenho da tela, vê se subiu de nível; espera outra janela fechar antes de mostrar a novidade */
+function evoVe(){
+ if(!evoPronta())return;const e=evoConta(evoDias());
+ if(S.evoMax===undefined||e.max<=S.evoMax){S.evoMax=Math.max(S.evoMax??-1,e.max);return}
+ S.evoMax=e.max;const abre=()=>document.querySelector('dialog[open]')?setTimeout(abre,700):EVO&&EVO.ui.subiu(e);setTimeout(abre,600);
+}
 /* estudos: tela e plano ficam em estudos.js, carregado só para o dono */
 let EST=null;
 async function loadEstudos(){
  if(!S.owner||!sb)return;
- try{if(!EST)EST=(await import('./estudos.js?v=81')).criaEstudos({S,sb,$,esc,render,toast,kpi,ringKpi,miniBars,delBtn,today,fmtDate,ddmm,weekStart,DOW});await EST.carrega()}catch(e){console.error(e);S.estFalhou=true}
- if(['estudos','agenda'].includes(view()))render();
+ try{if(!EST)EST=(await import('./estudos.js?v=82')).criaEstudos({S,sb,$,esc,render,toast,kpi,ringKpi,miniBars,delBtn,today,fmtDate,ddmm,weekStart,DOW});await EST.carrega()}catch(e){console.error(e);S.estFalhou=true}
+ if(ROT.includes(view()))render();else evoVe();
  updBell();
 }
 function rotNav(v){return`<nav class="subnav fx-tabs" aria-label="Rotina">${[['academia','Academia'],['metas','Metas'],['agenda','Agenda'],['estudos','Estudos']].map(([h,t])=>`<a href="#${h}"${h===v?' aria-current="page"':''}>${t}</a>`).join('')}</nav>`}
@@ -371,7 +403,7 @@ function rotView(v){
  if(S.rot!==v){S.rot=v;LS('rot',v)}
  const [t]=ROT_INFO[v];
  const body=v==='estudos'?(EST?EST.view():`<p class="note">${S.estFalhou?'Não foi possível carregar os estudos.':'Carregando…'}</p>`):!S.rotLoaded?'<p class="note">Carregando…</p>':v==='academia'?gymView():v==='metas'?goalsView():agendaView();
- return`<div class="fx-head"><div><h2>${t}</h2></div>${rotNav(v)}</div>`+body;
+ return`<div class="fx-head"><div><h2>${t}</h2></div>${rotNav(v)}</div>${evoFaixa()}`+body;
 }
 const delBtn=(tbl,id,txt='Apagar')=>`<button class="mini fx-x" data-rdel="${tbl}:${esc(id)}" aria-label="Apagar">${S.armed===id?'Confirmar':txt}</button>`;
 const ringKpi=(pct,label,sub,color='#3E7C59')=>`<div class="fx-kpi rate"><div class="fx-ring" style="--p:${Math.max(0,Math.min(100,pct))};--rc:${color}"><span>${Math.round(pct)}%</span></div><div><span class="fx-k">${label}</span><p class="fx-d">${sub}</p></div></div>`;
@@ -458,7 +490,7 @@ function goalsView(){
   </form></section>
  <div class="fx-kpis rot-kpis">
   ${ringKpi(G?doneToday/G*100:0,'Hoje',`${doneToday} de ${G} metas`)}
-  ${kpi('bal','Sequência',`${streak()} ${streak()===1?'dia':'dias'}`,'com todas as metas')}
+  ${kpi('bal','Todas as metas',`${streak()} ${streak()===1?'dia':'dias'}`,'seguidos')}
   ${ringKpi(wkPct,'Nesta semana',`${wkMarks} ${wkMarks===1?'marca':'marcas'}`,'#2F7FA8')}
   ${kpi('in','Metas ativas',G,'')}
  </div>
@@ -517,6 +549,7 @@ function agendaView(){
 
 /* ações da rotina (retorna true se tratou o clique) */
 async function rotClick(t){
+ if(t.dataset.cie){t.closest('.cie-dlg')||EVO?.ui.abre(t.dataset.cie);return true}
  if(EST&&await EST.click(t))return true;
  if(t.dataset.wk){S.workout=t.dataset.wk;LS('workout',S.workout);render();return true}
  if(t.dataset.set){const e=S.gym.find(x=>x.id===t.dataset.set);if(!e)return true;const n=Math.max(0,Math.min(e.sets+5,setCount(e.id)+Number(t.dataset.n)));S.sets.c[e.id]=n;LS('sets',S.sets);render();if(Number(t.dataset.n)>0&&n===e.sets)toast(e.name+': concluído!');return true}
@@ -539,10 +572,13 @@ async function rotClick(t){
  if(t.dataset.rdel){
   const [tbl,id]=t.dataset.rdel.split(':');
   if(S.armed!==id){S.armed=id;render();setTimeout(()=>{if(S.armed===id){S.armed=null;render()}},4000);return true}
-  S.armed=null;const {error}=await sb.from(tbl).delete().eq('id',id);if(error){toast('Não foi possível apagar.');return true}
+  S.armed=null;const g=tbl==='daily_goals'&&S.goals.find(x=>x.id===id),dv=g&&obrigDe(g.name)>=0&&evoPronta()?evoDias():null,ate=dv?.[today()]?.size>1?today():addDays(today(),-1),v=dv&&!(EST.p?.evo?.d>=ate)?{...evoConta(dv,{hoje:ate,fechado:true}),s:evoSeq(dv)}:null;
+  const {error}=await sb.from(tbl).delete().eq('id',id);if(error){toast('Não foi possível apagar.');return true}
   if(tbl==='study_topics'||tbl==='study_log'){EST.apaga(tbl,id);render();return true}
   const key={gym_exercises:'gym',gym_sessions:'sessions',daily_goals:'goals',events:'events'}[tbl];S[key]=S[key].filter(x=>x.id!==id);
   if(tbl==='daily_goals')S.checks=S.checks.filter(c=>c.goal_id!==id);
+  /* a meta apagada leva as marcas junto: guarda o que já estava conquistado */
+  if(v&&v.pico&&EST.p){const k={d:ate,p:v.pontos,m:v.pico,s:v.s},r=await sb.from('study_plan').update({evo:k}).eq('user_id',S.user.id);if(r.error)console.error(r.error);else EST.p.evo=k}
   render();return true}
  return false;
 }
@@ -1007,7 +1043,7 @@ function casaPxView(pop){const d=CASA.dentro;return`<section class="casa px" id=
 function casaPx(){ // a casa em pixels, na página, no cartão ou na janelinha
  const poe=()=>{const s=$('casa');if(!s?.classList.contains('px')||!CASA.px)return;CASA.px.estado(casaAgora()[0]);CASA.px.entra(s,CASA.dentro||!!$('casaPop'));$('casaC').hidden=true;casaMostra()};
  if(CASA.px){poe();return}if(CASA.pxVindo)return;CASA.pxVindo=true;
- import('./casa2d.js?v=81').then(m=>m.criaCasa2d({mudou:casaMostra,vira:()=>$('casaB')?.click(),noite:LS('casaDia')!=='1'})).then(p=>{CASA.px=p;poe()}).catch(e=>{console.error(e);const c=$('casaC');if(c&&$('casa').classList.contains('px')){c.hidden=false;c.textContent='Não consegui montar a casa. Confira a internet e abra a aba de novo.'}}).finally(()=>{CASA.pxVindo=false});
+ import('./casa2d.js?v=82').then(m=>m.criaCasa2d({mudou:casaMostra,vira:()=>$('casaB')?.click(),noite:LS('casaDia')!=='1'})).then(p=>{CASA.px=p;poe()}).catch(e=>{console.error(e);const c=$('casaC');if(c&&$('casa').classList.contains('px')){c.hidden=false;c.textContent='Não consegui montar a casa. Confira a internet e abra a aba de novo.'}}).finally(()=>{CASA.pxVindo=false});
 }
 function casaTroca(){CASA.jogo?.solta();CASA.m?.sai();CASA.px?.sai();CASA.d3=!CASA.d3;$('view').innerHTML=casa3dAgora()?casaView():casaPxView();casa3d();casaBusca();$(CASA.d3?'casaPx':'casa3')?.focus({preventScroll:true})}
 function casaView(){const d=CASA.dentro;return`<section class="casa" id="casa"><div class="casa-h"><h2>Casa do Claude</h2><p class="casa-st" id="casaSt" role="status"></p></div><p class="casa-c" id="casaC">${CASA.nao?'Este aparelho não consegue mostrar a casa em 3D.':'Construindo a casa…'}</p><div class="casa-ui"><button class="btn" id="casaB" aria-pressed="${d}">${d?'Ver por fora':'Ver por dentro'}</button><button class="btn" id="casaA"${d?'':' hidden'}>${CASA.nivel===2?'Ver o térreo':'Ver o 2º andar'}</button><button class="btn" id="casaV" data-j="vila"${CASA.m?.vila?"":" hidden"}>Vila</button><button class="btn" id="casaI" data-j="inventario">Inventário</button><button class="btn" id="casaM" data-j="abre">Missões</button><button class="btn" id="casaPx">Casa em pixels</button></div></section>`}
@@ -1050,15 +1086,15 @@ function casa3d(){
  if(CASA.m){casaEntra();return}if(CASA.vindo||CASA.nao)return;
  const falha=()=>{CASA.m=null;CASA.nao=true;const c=$('casaC');if(c){c.hidden=false;c.textContent='Este aparelho não consegue mostrar a casa em 3D.'}$('casa')?.classList.remove('on')};
  if(!temWebGL()){falha();return}
- CASA.vindo=true;import('./casa3d.js?v=81').then(m=>m.criaCasa({falhou:falha,criaturas:criaMod,async prontas(m){CASA.papo=CASA.papo||await import('./conversas.js?v=81');if(!CASA.gente){CASA.gente=await import('./aventureiros.js?v=81');CASA.gente.registra(m)}},conversa:(n,k)=>CASA.jogo?.fala(n,k)||CASA.papo?.sorteiaConversa(n,k),aventura:()=>casaPagina()?CASA.jogo?.aventura(CASA_Q.get('missao')):null,chegou:n=>CASA.jogo?.chegou(n),foi:n=>CASA.jogo?.foi(n),perto:k=>CASA.jogo?.perto(k),ola:q=>CASA.jogo?.ola(q),nomeDe:n=>CASA.jogo?.nomeDe(n),guarda:(n,p)=>CASA.papo?.guarda(n,p),quem(){const q=CASA_Q.get('visita')||criaQuem;criaQuem=null;return q},visita:CASA_Q.has('visita')||CASA_Q.has('missao'),nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
+ CASA.vindo=true;import('./casa3d.js?v=82').then(m=>m.criaCasa({falhou:falha,criaturas:criaMod,async prontas(m){CASA.papo=CASA.papo||await import('./conversas.js?v=82');if(!CASA.gente){CASA.gente=await import('./aventureiros.js?v=82');CASA.gente.registra(m)}},conversa:(n,k)=>CASA.jogo?.fala(n,k)||CASA.papo?.sorteiaConversa(n,k),aventura:()=>casaPagina()?CASA.jogo?.aventura(CASA_Q.get('missao')):null,chegou:n=>CASA.jogo?.chegou(n),foi:n=>CASA.jogo?.foi(n),perto:k=>CASA.jogo?.perto(k),ola:q=>CASA.jogo?.ola(q),nomeDe:n=>CASA.jogo?.nomeDe(n),guarda:(n,p)=>CASA.papo?.guarda(n,p),quem(){const q=CASA_Q.get('visita')||criaQuem;criaQuem=null;return q},visita:CASA_Q.has('visita')||CASA_Q.has('missao'),nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
 }
 if(CASA_Q.has('missao')||CASA_Q.has('teste'))window.CASA=CASA; // teste: ?missao=isolda#casa
 const casaPagina=()=>view()==='casa'&&!CASA.janela;
 function casaDentro(){if(CASA.dentro)return;$('casaB')?.click()}
 async function casaJogo(s){ // missões (missoes.js): só na página da Casa
- try{if(!CASA.jogo){const m=await import('./missoes.js?v=81');CASA.jogo=CASA.jogo||m.criaJogo({casa:()=>CASA.m,entra:casaDentro,LS,nuvem:{pode:()=>!!(sb&&S.owner),async le(){const {data,error}=await sb.from('game_saves').select('data').maybeSingle();if(error)throw error;return data?.data||null},async grava(d){const {error}=await sb.from('game_saves').upsert({user_id:S.user.id,data:d,updated_at:new Date().toISOString()});if(error)throw error}}})}
-  if(!CASA.m.x)CASA.m.equipa(await import('./efeitos3d.js?v=81'));if(s.isConnected&&casaPagina()){CASA.jogo.monta(s);casaMostra()}
-  if(!CASA.m.vila&&!CASA.vilaIndo){CASA.vilaIndo=true;await CASA.m.equipaVila(await import('./vila3d.js?v=81'));if(casaPagina())CASA.jogo.vila()}if($('casaV')&&CASA.m.vila)$('casaV').hidden=false;}catch(e){console.error(e)}
+ try{if(!CASA.jogo){const m=await import('./missoes.js?v=82');CASA.jogo=CASA.jogo||m.criaJogo({casa:()=>CASA.m,entra:casaDentro,LS,nuvem:{pode:()=>!!(sb&&S.owner),async le(){const {data,error}=await sb.from('game_saves').select('data').maybeSingle();if(error)throw error;return data?.data||null},async grava(d){const {error}=await sb.from('game_saves').upsert({user_id:S.user.id,data:d,updated_at:new Date().toISOString()});if(error)throw error}}})}
+  if(!CASA.m.x)CASA.m.equipa(await import('./efeitos3d.js?v=82'));if(s.isConnected&&casaPagina()){CASA.jogo.monta(s);casaMostra()}
+  if(!CASA.m.vila&&!CASA.vilaIndo){CASA.vilaIndo=true;await CASA.m.equipaVila(await import('./vila3d.js?v=82'));if(casaPagina())CASA.jogo.vila()}if($('casaV')&&CASA.m.vila)$('casaV').hidden=false;}catch(e){console.error(e)}
 }
 function casaEntra(){const s=$('casa');if(!s||!CASA.m||s.classList.contains('px'))return;if(!CASA.m.entra(s))return;if(casaPagina())casaJogo(s);$('casaC').hidden=true;CASA.m.dentro(CASA.dentro||!!$('casaPop'));const v=CASA_Q.get('ato');if(v){casaMostra();CASA.m.ensaia(v);return}casaMostra()}
 function casaSai(){CASA.jogo?.solta();if(!$('casaPop')){CASA.m?.sai();CASA.px?.sai()}}
@@ -1083,7 +1119,7 @@ function leitor(){
  const slot=$('leitor');if(!slot)return;
  const poe=()=>{const s=$('leitor');if(s&&LT.m)LT.m.entra(s,S.posts.filter(p=>p.kind==='livro').map(p=>({id:p.id,title:clean(p.title),meta:clean(p.meta),img:imgUrl(p.img),cor:SPINE[hashN(p.id||p.title)%SPINE.length]})))};
  if(LT.m){poe();return}if(LT.vindo)return;LT.vindo=true;
- import('./leitor2d.js?v=81').then(m=>m.criaLeitor()).then(m=>{LT.m=m;poe()}).catch(()=>{$('leitor')?.remove()}).finally(()=>{LT.vindo=false});
+ import('./leitor2d.js?v=82').then(m=>m.criaLeitor()).then(m=>{LT.m=m;poe()}).catch(()=>{$('leitor')?.remove()}).finally(()=>{LT.vindo=false});
 }
 function est3d(){
  const slot=$('e3');if(!slot||E3.nao)return;
@@ -1092,7 +1128,7 @@ function est3d(){
  E3.io?.disconnect();E3.io=new IntersectionObserver(es=>{if(!es.some(x=>x.isIntersecting))return;E3.io.disconnect();
   if(!temWebGL()){E3.nao=true;return}
   E3.vindo=true;
-  import('./estante3d.js?v=81').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
+  import('./estante3d.js?v=82').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
    .then(m=>{E3.m=m;const s=$('e3');if(s){entra3d(s);troca3d()}}).catch(()=>{E3.nao=true}).finally(()=>{E3.vindo=false});
  },{rootMargin:'500px 0px'});E3.io.observe(slot);
 }
@@ -1182,8 +1218,8 @@ async function temaCena(){
  const pintura=()=>{if(b.classList.contains('pintura'))return;b.classList.add('pintura');b.insertAdjacentHTML('beforeend','<img src="img/navio.webp" alt="Pintura de um veleiro de velas abertas atravessando o mar agitado">');placeSea()};
  if(t==='mar'){placeSea();if(TEMA.barco){TEMA.barco.volta?.();return} // sem 3D no aparelho (ou sem internet na primeira vez), volta a pintura do veleiro
   if(!temWebGL()){pintura();return}TEMA.barco={};
-  try{const m=await import('./barco3d.js?v=81');TEMA.barco=m.criaBarco(b,{falhou:pintura})}catch(e){console.error(e);pintura()}return}
- try{const c=t==='espaco'?await(await import('./nave2d.js?v=81')).criaNave($('hero'),b):await(await import('./oficina2d.js?v=81')).criaOficina($('hero'),b);if(vez===TEMA.vez)TEMA.cena=c;else c.fecha()}catch(e){console.error(e)}
+  try{const m=await import('./barco3d.js?v=82');TEMA.barco=m.criaBarco(b,{falhou:pintura})}catch(e){console.error(e);pintura()}return}
+ try{const c=t==='espaco'?await(await import('./nave2d.js?v=82')).criaNave($('hero'),b):await(await import('./oficina2d.js?v=82')).criaOficina($('hero'),b);if(vez===TEMA.vez)TEMA.cena=c;else c.fecha()}catch(e){console.error(e)}
 }
 function temaMarca(){const t=temaAgora();for(const q of document.querySelectorAll('#temas button'))q.setAttribute('aria-pressed',q.dataset.tema===t)}
 $('temas').addEventListener('click',e=>{const q=e.target.closest('button');if(!q||q.dataset.tema===temaAgora())return;const t=q.dataset.tema,D=document.documentElement;if(t==='mar')delete D.dataset.tema;else D.dataset.tema=t;
@@ -1199,7 +1235,7 @@ function skyTick(){const H=$('hero');if(!H)return;const n=temaAgora()!=='mar'||i
 skyTick();setInterval(skyTick,60000);
 
 /* ---------- criaturas que aparecem de vez em quando ---------- */
-let criaT=null,PALCO=null,criaQuem=null;const criaMod=()=>import('./criaturas3d.js?v=81');
+let criaT=null,PALCO=null,criaQuem=null;const criaMod=()=>import('./criaturas3d.js?v=82');
 /* falas: cada criatura tem o seu jeito; {m} vira uma meta de hoje ainda não marcada */
 const FALAS={
  gnomo:{f:['Psiu! Já tomou água hoje? Nem eu. Vai lá.','Na minha idade, ler 10 páginas por dia é lei.','Larga esse celular e alonga essa coluna, jovem.','Eu tenho 300 anos e ainda faço as minhas metas. E você?'],n:['Acordado a essa hora? Eu tô de olho, hein.'],m:['Resmungo oficial: “{m}” ainda não foi feita hoje.','No meu tempo, “{m}” se fazia antes do almoço!']},
@@ -1236,7 +1272,7 @@ const WK={
 let MU=null,muVindo=false;
 function musicas(){
  if(MU)return MU.tela();
- if(!muVindo){muVindo=true;import('./musica.js?v=81').then(m=>{MU=m.criaMusica({S,sb,$,esc,imgUrl,fmtDate,stars,tools,render,toast,hashN,SPINE,pfTocador,cleanLinks,view,REDUCE,empty})}).catch(e=>{console.error(e);toast('Não foi possível abrir o rádio.')}).finally(()=>{muVindo=false;if(MU&&view()==='musicas')render()})}
+ if(!muVindo){muVindo=true;import('./musica.js?v=82').then(m=>{MU=m.criaMusica({S,sb,$,esc,imgUrl,fmtDate,stars,tools,render,toast,hashN,SPINE,pfTocador,cleanLinks,view,REDUCE,empty})}).catch(e=>{console.error(e);toast('Não foi possível abrir o rádio.')}).finally(()=>{muVindo=false;if(MU&&view()==='musicas')render()})}
  return'<p class="note">Carregando…</p>';
 }
 async function loadWish(force){
@@ -1314,7 +1350,7 @@ async function readSave(f){
  const upd={pages,current_page:cur,target};if(f.dataset.mode==='start'){upd.status='lendo';upd.started=w.started||today()}
  st.textContent='Salvando…';
  const lidas=cur-w.current_page;
- if(lidas>0){const {data,error}=await sb.from('reading_log').insert({wish_id:w.id,title:w.title,pages:lidas,date:today()}).select().single();if(!error)S.rlog.unshift(data)}
+ if(lidas>0){const {data,error}=await sb.from('reading_log').insert({wish_id:w.id,title:w.title,pages:lidas,date:today()}).select().single();if(!error){S.rlog.unshift(data);S.rdates?.push(data.date)}}
  const {error}=await sb.from('wishlist').update(upd).eq('id',w.id);if(error){st.textContent='Não foi possível salvar: '+error.message;return}
  Object.assign(w,upd);$('rdlg').close();render();
  if(f.dataset.mode==='start')toast('Boa leitura!');else if(cur>=pages){toast('Livro terminado! Conte o que achou.');setTimeout(()=>$('view').querySelector(`[data-wdone="${w.id}"]`)?.click(),300)}else toast(lidas>0?`+${lidas} ${lidas===1?'página':'páginas'} hoje.`:'Leitura atualizada.');
