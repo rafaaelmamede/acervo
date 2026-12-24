@@ -1508,3 +1508,48 @@ body>footer{position:sticky;top:100vh}
 [data-tema] .btn.hot:hover{background:color-mix(in srgb,var(--vinho-700) 85%,#fff)}
 @media(max-width:820px){.temas{margin-inline:auto}.temas button{padding:6px 12px}}
 @media(prefers-reduced-motion:reduce){.tema-cv{animation:none}}
+
+/* ---------- estudos (Rotina) ---------- */
+.m-est{background:#6B4C8A}.cal-d.sel .m-est{background:#cdb3e6}.fx-chip.est{background:#6B4C8A}
+.est-vazio{display:grid;gap:12px;justify-items:start}
+.est-hoje li{grid-template-columns:40px minmax(0,1fr) auto}
+.est-hoje .fx-t b,.est-mat .fx-t b{white-space:normal}
+.est-bt{display:flex;gap:6px}
+.est-bt .btn{min-height:44px;padding:6px 16px;font-size:14px}
+.est-bt .btn:not(.hot){background:#25344f10;color:#25344F;border-color:transparent}
+.fx-quick.est-reg{grid-template-columns:minmax(0,1fr) 110px auto;margin-top:14px;padding-top:14px;border-top:1px solid #25344f12}
+.fx-quick.est-novo{grid-template-columns:minmax(0,2fr) minmax(0,1.4fr) 100px 80px auto;margin-top:18px}
+.est-aviso{background:#C77D2218;color:#6b3f0c;border:1px solid #C77D2255;border-radius:14px;padding:12px 16px;margin-bottom:14px;font:500 15px/1.45 Figtree,system-ui,sans-serif}
+.est-dia{padding:9px 0;border-bottom:1px solid #25344f12;color:#25344F}
+.est-dia:last-child{border-bottom:0}
+.est-dia>b{font:700 13px Figtree,system-ui,sans-serif;text-transform:capitalize;margin-right:8px}
+.est-dia ul{list-style:none;margin:5px 0 0;padding:0;display:grid;gap:4px}
+.est-dia li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center;font:500 14px Figtree,system-ui,sans-serif}
+.est-dia li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.est-dia li em{font-style:normal;color:#6F4D38;font-size:13px}
+.est-dia i,.est-cab i{width:10px;height:10px;border-radius:3px;display:block}
+.est-mat{border-bottom:1px solid #25344f12}
+.est-cab{width:100%;border:0;background:none;color:#25344F;display:grid;grid-template-columns:10px minmax(0,1fr) auto 120px;gap:10px;align-items:center;min-height:48px;padding:6px 4px;text-align:left}
+.est-cab>b{font:600 15px Figtree,system-ui,sans-serif}
+.est-cab em{font:500 13px Figtree,system-ui,sans-serif;color:#6F4D38}
+.est-cab .fx-track{grid-column:auto;height:8px;border-radius:999px;background:#25344f14;overflow:hidden;display:block}
+.est-cab .fx-track b{display:block;height:100%;border-radius:inherit}
+.est-mat ul{list-style:none;margin:0 0 10px;padding:0 0 0 20px}
+.est-mat li{display:grid;grid-template-columns:minmax(0,1fr) 130px 104px auto;gap:8px;align-items:center;padding:6px 0}
+.est-mat select{min-height:44px;padding:6px 10px;border-radius:10px;background:#fff;border-color:#25344f30;font-size:14px}
+.est-plano{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:12px;align-items:end}
+.est-plano input{min-height:46px;border-radius:10px;background:#fff;border-color:#25344f30}
+.est-plano fieldset{grid-column:1/-1;border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.est-plano legend{padding:0 0 6px;font-size:14px}
+.est-plano fieldset label{text-align:center}
+.est-plano fieldset input{text-align:center;padding-inline:4px}
+.est-plano .fx-add{justify-self:start}
+.fx-quick.est-reg .fx-desc,.fx-quick.est-reg .fx-add,.fx-quick.est-novo .fx-add{grid-column:auto}
+@media(max-width:1000px){.fx-quick.est-novo{grid-template-columns:1fr 1fr 1fr}.est-novo .fx-desc{grid-column:1/-1}.est-novo label:nth-of-type(2){grid-column:1/-1}}
+@media(max-width:600px){.est-hoje li{grid-template-columns:36px minmax(0,1fr)}.est-bt{grid-column:1/-1}.est-bt .btn{flex:1}
+ .fx-quick.est-reg{grid-template-columns:1fr 1fr}.fx-quick.est-reg .fx-desc{grid-column:1/-1}
+ .est-cab{grid-template-columns:10px minmax(0,1fr) auto}.est-cab .fx-track{grid-column:2/-1}
+ .est-mat ul{padding-left:0}.est-mat li{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;border-top:1px solid #25344f0d}.est-mat li .fx-t{grid-column:1/-1}.est-mat li .fx-x{grid-column:auto}
+ .est-plano{grid-template-columns:1fr}.est-plano fieldset{grid-template-columns:repeat(4,minmax(0,1fr))}}
+nav.subnav.fx-tabs{scrollbar-width:none}
+@media(max-width:600px){nav.subnav.fx-tabs a{padding:8px 12px;flex:1 0 auto;justify-content:center}}

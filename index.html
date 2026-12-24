@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..900,0..100,0..1;1,9..144,400..700,0..100,0..1&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script>/* tema escolhido (Mar é o padrão): entra antes de desenhar a página */(()=>{let t=null;try{t=new URLSearchParams(location.search).get('tema')||JSON.parse(localStorage.getItem('acervo.tema'))}catch(e){}if(t==='espaco'||t==='steampunk'){document.documentElement.dataset.tema=t;document.querySelector('meta[name=theme-color]').content=t==='espaco'?'#0b0c10':'#24170d'}})()</script>
-<link rel="stylesheet" href="estilo.css?v=71">
+<link rel="stylesheet" href="estilo.css?v=72">
 <style>#abertura{position:fixed;inset:0;z-index:2147483000;background:#141d2c;cursor:pointer;transition:opacity .6s ease}#abertura.sai{opacity:0;pointer-events:none}#abertura canvas{display:block;width:100%;height:100%}</style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -38,7 +38,7 @@
   GLY='!#$%&*+=?@^~<>/\\|01{}[]',TIT='A C E R V O',TEMA=document.documentElement.dataset.tema,FUNDO=TEMA==='espaco'?'#000000':TEMA?'#21140b':'#141d2c',TAN=TEMA==='steampunk'?'#dba850':'#D5B893',CREME='#efe6c4';
  el.style.background=FUNDO;
  const carrega=s=>{const i=new Image();i.src=s;return i};
- const IMG=TEMA?{navio:carrega(TEMA==='espaco'?'img/nave.webp?v=71':'img/inventor.webp?v=71')}:{navio:carrega('img/navio.webp'),lua:carrega('img/lua.webp'),gaivota:carrega('img/gaivota.webp')}; // nos outros temas, só o desenho no centro
+ const IMG=TEMA?{navio:carrega(TEMA==='espaco'?'img/nave.webp?v=72':'img/inventor.webp?v=72')}:{navio:carrega('img/navio.webp'),lua:carrega('img/lua.webp'),gaivota:carrega('img/gaivota.webp')}; // nos outros temas, só o desenho no centro
  let W,H,fs,cw,chh,cols,rows,wl,rnd,maxd=1,cx=0,cy=0,raf=0,ult=0,saindo=false,feito={};
  let camadas={},ocup=new Uint8Array(0),reflexo=new Map(),casco=[0,0];
  const t0=performance.now(),DUR=4.2;
@@ -235,6 +235,6 @@
 <p class="toast" id="toast" role="status" hidden></p>
 
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=71"></script>
+<script src="app.js?v=72"></script>
 </body>
 </html>

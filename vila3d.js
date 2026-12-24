@@ -3,7 +3,7 @@
  * - O terreno fica mais baixo que o da casa, ligado pelos degraus. Cada construção tem uma casca (paredes altas e telhado) que sobe quando o mago entra.
  * - registraVila(m) desenha os moradores; criaVila(K) monta tudo e cuida da rotina deles. Falas e trocas ficam no vila.js.
  */
-import { registraNovos, criaArredores, ROTINA_NOVA, TRILHAS_NOVAS } from './arredores3d.js?v=71';
+import { registraNovos, criaArredores, ROTINA_NOVA, TRILHAS_NOVAS } from './arredores3d.js?v=72';
 
 const CH = 15; // altura em que se pisa
 export const CENTRO = [75, 248];

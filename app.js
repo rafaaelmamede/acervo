@@ -75,7 +75,7 @@ async function loadFin(){
  if(!error){S.fin=data.map(r=>({...r,value:Number(r.value)}));if(view()==='financas')render();updBell()}
 }
 async function refreshSession(session){
- S.user=session?.user||null;await loadOwner();if(S.owner){loadFin();loadRotina();loadRlog();loadNiver();pushSync()}else{S.fin=[];S.rotLoaded=false;PF.niver=''}render();
+ S.user=session?.user||null;await loadOwner();if(S.owner){loadFin();loadRotina();loadEstudos();loadRlog();loadNiver();pushSync()}else{S.fin=[];S.rotLoaded=false;PF.niver=''}render();
 }
 
 /* ---------- views ---------- */
@@ -330,7 +330,7 @@ addEventListener('resize',()=>{clearTimeout(shiftMonth.t);shiftMonth.t=setTimeou
 function shiftMonth(d){let [y,m]=S.month.split('-').map(Number);m+=d;if(m<1){m=12;y--}if(m>12){m=1;y++}S.month=y+'-'+pad(m);render()}
 
 /* ---------- rotina: academia, metas diárias e agenda (só o dono) ---------- */
-const ROT=['academia','metas','agenda'];
+const ROT=['academia','metas','agenda','estudos'];
 const DOW=['seg','ter','qua','qui','sex','sáb','dom'];
 const GOAL_COLORS=['#A63D40','#2F7FA8','#3E7C59','#C77D22','#6B4C8A','#25344F'];
 const isoD=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -352,12 +352,20 @@ async function loadRotina(){
  if(ROT.includes(view())||view()==='inicio')render();
  updBell();
 }
-function rotNav(v){return`<nav class="subnav fx-tabs" aria-label="Rotina">${[['academia','Academia'],['metas','Metas diárias'],['agenda','Agenda']].map(([h,t])=>`<a href="#${h}"${h===v?' aria-current="page"':''}>${t}</a>`).join('')}</nav>`}
-const ROT_INFO={academia:['Academia','Ficha de cada treino, séries do dia e meta da semana.'],metas:['Metas diárias','O que você quer fazer todo dia. Toque no círculo para marcar.'],agenda:['Agenda','Compromissos do mês, com os treinos e as metas de cada dia.']};
+/* estudos: tela e plano ficam em estudos.js, carregado só para o dono */
+let EST=null;
+async function loadEstudos(){
+ if(!S.owner||!sb)return;
+ try{if(!EST)EST=(await import('./estudos.js?v=72')).criaEstudos({S,sb,$,esc,render,toast,kpi,ringKpi,miniBars,delBtn,today,fmtDate,ddmm,weekStart,DOW});await EST.carrega()}catch(e){console.error(e);S.estFalhou=true}
+ if(['estudos','agenda'].includes(view()))render();
+ updBell();
+}
+function rotNav(v){return`<nav class="subnav fx-tabs" aria-label="Rotina">${[['academia','Academia'],['metas','Metas'],['agenda','Agenda'],['estudos','Estudos']].map(([h,t])=>`<a href="#${h}"${h===v?' aria-current="page"':''}>${t}</a>`).join('')}</nav>`}
+const ROT_INFO={academia:['Academia','Ficha de cada treino, séries do dia e meta da semana.'],metas:['Metas diárias','O que você quer fazer todo dia. Toque no círculo para marcar.'],agenda:['Agenda','Compromissos do mês, com os treinos e as metas de cada dia.'],estudos:['Estudos','Plano para a prova.']};
 function rotView(v){
  if(S.rot!==v){S.rot=v;LS('rot',v)}
  const [t]=ROT_INFO[v];
- const body=!S.rotLoaded?'<p class="note">Carregando…</p>':v==='academia'?gymView():v==='metas'?goalsView():agendaView();
+ const body=v==='estudos'?(EST?EST.view():`<p class="note">${S.estFalhou?'Não foi possível carregar os estudos.':'Carregando…'}</p>`):!S.rotLoaded?'<p class="note">Carregando…</p>':v==='academia'?gymView():v==='metas'?goalsView():agendaView();
  return`<div class="fx-head"><div><h2>${t}</h2></div>${rotNav(v)}</div>`+body;
 }
 const delBtn=(tbl,id,txt='Apagar')=>`<button class="mini fx-x" data-rdel="${tbl}:${esc(id)}" aria-label="Apagar">${S.armed===id?'Confirmar':txt}</button>`;
@@ -467,7 +475,7 @@ function agendaView(){
  const gyms=d=>S.sessions.filter(x=>x.date===d),goalsOn=d=>S.checks.filter(c=>c.date===d).length;
  const cells=Array.from({length:42},(_,i)=>addDays(start,i));
  const weeks=cells[35].slice(0,7)===S.cal.month?6:5;
- const day=evs(sel),gd=gyms(sel),gn=goalsOn(sel);
+ const day=evs(sel),gd=gyms(sel),gn=goalsOn(sel),est=d=>EST?.noDia(d)||{min:0,prova:''},se=est(sel);
  const in7=addDays(t,7),next=S.events.filter(e=>e.date>=t&&!e.done).sort((a,b)=>(a.date+(a.time||'99')).localeCompare(b.date+(b.time||'99')));
  const ym=S.cal.month,mEv=S.events.filter(e=>e.date.startsWith(ym)).length,mGym=new Set(S.sessions.filter(x=>x.date.startsWith(ym)).map(x=>x.date)).size,mGoal=S.checks.filter(c=>c.date.startsWith(ym)).length;
  const dIc=d=>`<span class="fx-ic fx-date" aria-hidden="true"><b>${Number(d.slice(8))}</b>${MONTHS[Number(d.slice(5,7))-1].slice(0,3)}</span>`;
@@ -489,12 +497,12 @@ function agendaView(){
   <section class="fx-card fx-wide"><header><h3>Calendário</h3>
    <div class="fx-month fx-month-sm"><button id="cPrev" aria-label="Mês anterior">‹</button><b>${MONTHS[m-1]} <span>${y}</span></b><button id="cNext" aria-label="Próximo mês">›</button></div></header>
    <div class="cal fx-cal" role="grid">${DOW.map(d=>`<span class="cal-h">${d}</span>`).join('')}
-   ${cells.slice(0,weeks*7).map(d=>{const e=evs(d).length,g=gyms(d).length,k=goalsOn(d);return`<button class="cal-d${d.slice(0,7)!==S.cal.month?' out':''}${d===t?' today':''}${d===sel?' sel':''}" data-cday="${d}" aria-label="${fmtDate(d)}${e?', '+e+' compromisso(s)':''}"><span>${Number(d.slice(8))}</span><i class="marks">${e?'<em class="m-ev"></em>'.repeat(Math.min(e,3)):''}${g?'<em class="m-gym"></em>':''}${k?'<em class="m-goal"></em>':''}</i></button>`}).join('')}</div>
-   <p class="legend"><span><em class="m-ev"></em>compromisso</span><span><em class="m-gym"></em>treino</span><span><em class="m-goal"></em>meta cumprida</span></p>
+   ${cells.slice(0,weeks*7).map(d=>{const e=evs(d).length,g=gyms(d).length,k=goalsOn(d),q=est(d);return`<button class="cal-d${d.slice(0,7)!==S.cal.month?' out':''}${d===t?' today':''}${d===sel?' sel':''}" data-cday="${d}" aria-label="${fmtDate(d)}${e?', '+e+' compromisso(s)':''}${q.prova?', prova':''}"><span>${Number(d.slice(8))}</span><i class="marks">${e?'<em class="m-ev"></em>'.repeat(Math.min(e,3)):''}${g?'<em class="m-gym"></em>':''}${k?'<em class="m-goal"></em>':''}${q.min||q.prova?'<em class="m-est"></em>':''}</i></button>`}).join('')}</div>
+   <p class="legend"><span><em class="m-ev"></em>compromisso</span><span><em class="m-gym"></em>treino</span><span><em class="m-goal"></em>meta cumprida</span><span><em class="m-est"></em>estudo</span></p>
   </section>
   <section class="fx-card"><header><h3>${sel===t?'Hoje, ':''}${fmtDate(sel)}</h3></header>
    ${day.length?`<ul class="fx-list fx-evs">${day.map(e=>`<li class="${e.done?'done':''}"><label class="tick"><input type="checkbox" data-evdone="${esc(e.id)}" ${e.done?'checked':''} aria-label="Concluído"></label><div class="fx-t"><b>${e.time?esc(e.time)+' · ':''}${esc(e.title)}</b>${e.notes?`<span>${esc(e.notes)}</span>`:''}</div>${delBtn('events',e.id,'×')}</li>`).join('')}</ul>`:'<p class="note">Nenhum compromisso neste dia.</p>'}
-   ${gd.length||gn?`<div class="fx-chips">${gd.map(x=>`<span class="fx-chip gym">Treino ${esc(x.workout)} feito</span>`).join('')}${gn?`<span class="fx-chip goal">${gn} meta${gn>1?'s':''} cumprida${gn>1?'s':''}</span>`:''}</div>`:''}
+   ${gd.length||gn||se.min||se.prova?`<div class="fx-chips">${gd.map(x=>`<span class="fx-chip gym">Treino ${esc(x.workout)} feito</span>`).join('')}${gn?`<span class="fx-chip goal">${gn} meta${gn>1?'s':''} cumprida${gn>1?'s':''}</span>`:''}${se.prova?`<span class="fx-chip est">${esc(se.prova)}</span>`:''}${se.min?`<span class="fx-chip est">${EST.tempo(se.min)} de estudo</span>`:''}</div>`:''}
   </section>
  </div>
  <section class="fx-card"><header><h3>Próximos compromissos</h3></header>
@@ -504,6 +512,7 @@ function agendaView(){
 
 /* ações da rotina (retorna true se tratou o clique) */
 async function rotClick(t){
+ if(EST&&await EST.click(t))return true;
  if(t.dataset.wk){S.workout=t.dataset.wk;LS('workout',S.workout);render();return true}
  if(t.dataset.set){const e=S.gym.find(x=>x.id===t.dataset.set);if(!e)return true;const n=Math.max(0,Math.min(e.sets+5,setCount(e.id)+Number(t.dataset.n)));S.sets.c[e.id]=n;LS('sets',S.sets);render();if(Number(t.dataset.n)>0&&n===e.sets)toast(e.name+': concluído!');return true}
  if(t.id==='finishWk'){
@@ -526,12 +535,14 @@ async function rotClick(t){
   const [tbl,id]=t.dataset.rdel.split(':');
   if(S.armed!==id){S.armed=id;render();setTimeout(()=>{if(S.armed===id){S.armed=null;render()}},4000);return true}
   S.armed=null;const {error}=await sb.from(tbl).delete().eq('id',id);if(error){toast('Não foi possível apagar.');return true}
+  if(tbl==='study_topics'||tbl==='study_log'){EST.apaga(tbl,id);render();return true}
   const key={gym_exercises:'gym',gym_sessions:'sessions',daily_goals:'goals',events:'events'}[tbl];S[key]=S[key].filter(x=>x.id!==id);
   if(tbl==='daily_goals')S.checks=S.checks.filter(c=>c.goal_id!==id);
   render();return true}
  return false;
 }
 async function rotSubmit(e){
+ if(EST&&await EST.submit(e.target))return true;
  const f=e.target.id;if(!['gform','mform','eform'].includes(f))return false;e.preventDefault();
  const btn=e.target.querySelector('button:not([type=button])');btn.disabled=true;
  try{
@@ -547,6 +558,7 @@ async function rotSubmit(e){
 }
 async function rotChange(e){
  const t=e.target;
+ if(EST&&await EST.change(t))return;
  if(t.id==='weekGoal'){S.weekGoal=Number(t.value);LS('weekGoal',S.weekGoal);render();return}
  if(t.dataset.evdone){const ev=S.events.find(x=>x.id===t.dataset.evdone);const {error}=await sb.from('events').update({done:t.checked}).eq('id',ev.id);if(error){toast('Não foi possível salvar.');t.checked=!t.checked;return}ev.done=t.checked;render()}
 }
@@ -878,11 +890,12 @@ function notes(){
   const ini=weekStart(t),nW=new Set(S.sessions.filter(x=>x.date>=ini).map(x=>x.date)).size,left=S.weekGoal-nW,daysLeft=7-Math.round((parseD(t)-parseD(ini))/864e5);
   if(left>0&&daysLeft<=left+1)out.push({id:'gym-'+ini+'-'+nW,k:'gym',t:left===1?'Falta 1 treino na semana':`Faltam ${left} treinos na semana`,b:`${nW} de ${S.weekGoal} feitos · ${daysLeft} ${daysLeft===1?'dia restante':'dias restantes'}`,go:'academia'});
  }
+ EST?.avisos().forEach(n=>out.push({...n,k:'est',go:'estudos'}));
  if(S.fin.length){const ym=t.slice(0,7),{inc:i,out:o}=monthSum(ym);
   if(o>i&&o>0)out.push({id:'fin-'+ym+'-'+Math.round(o),k:'fin',t:'Saídas acima das entradas',b:`${MONTHS[Number(ym.slice(5))-1]}: ${brl(o)} de saídas para ${brl(i)} de entradas`,go:'financas'})}
  return out;
 }
-const N_STYLE={late:['#A63D40','!'],ev:['#25344F','i-cal'],ev2:['#2F7FA8','i-cal'],goal:['#3E7C59','✓'],gym:['#C77D22','i-gym'],fin:['#A63D40','i-coin']};
+const N_STYLE={late:['#A63D40','!'],ev:['#25344F','i-cal'],ev2:['#2F7FA8','i-cal'],goal:['#3E7C59','✓'],gym:['#C77D22','i-gym'],est:['#6B4C8A','✎'],fin:['#A63D40','i-coin']};
 const nIc=k=>{const [c,g]=N_STYLE[k];return`<span class="n-ic" style="background:${c}" aria-hidden="true">${g.startsWith('i-')?`<svg><use href="#${g}"/></svg>`:g}</span>`};
 function updBell(){
  const b=$('bell');if(!b)return;b.hidden=!S.owner;if(!S.owner){$('npanel').hidden=true;return}
@@ -1006,15 +1019,15 @@ function casa3d(){
  if(CASA.m){casaEntra();return}if(CASA.vindo||CASA.nao)return;
  const falha=()=>{CASA.m=null;CASA.nao=true;const c=$('casaC');if(c){c.hidden=false;c.textContent='Este aparelho não consegue mostrar a casa em 3D.'}$('casa')?.classList.remove('on')};
  if(!temWebGL()){falha();return}
- CASA.vindo=true;import('./casa3d.js?v=71').then(m=>m.criaCasa({falhou:falha,criaturas:criaMod,async prontas(m){CASA.papo=CASA.papo||await import('./conversas.js?v=71');if(!CASA.gente){CASA.gente=await import('./aventureiros.js?v=71');CASA.gente.registra(m)}},conversa:(n,k)=>CASA.jogo?.fala(n,k)||CASA.papo?.sorteiaConversa(n,k),aventura:()=>casaPagina()?CASA.jogo?.aventura(CASA_Q.get('missao')):null,chegou:n=>CASA.jogo?.chegou(n),foi:n=>CASA.jogo?.foi(n),perto:k=>CASA.jogo?.perto(k),ola:q=>CASA.jogo?.ola(q),nomeDe:n=>CASA.jogo?.nomeDe(n),guarda:(n,p)=>CASA.papo?.guarda(n,p),quem(){const q=CASA_Q.get('visita')||criaQuem;criaQuem=null;return q},visita:CASA_Q.has('visita')||CASA_Q.has('missao'),nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
+ CASA.vindo=true;import('./casa3d.js?v=72').then(m=>m.criaCasa({falhou:falha,criaturas:criaMod,async prontas(m){CASA.papo=CASA.papo||await import('./conversas.js?v=72');if(!CASA.gente){CASA.gente=await import('./aventureiros.js?v=72');CASA.gente.registra(m)}},conversa:(n,k)=>CASA.jogo?.fala(n,k)||CASA.papo?.sorteiaConversa(n,k),aventura:()=>casaPagina()?CASA.jogo?.aventura(CASA_Q.get('missao')):null,chegou:n=>CASA.jogo?.chegou(n),foi:n=>CASA.jogo?.foi(n),perto:k=>CASA.jogo?.perto(k),ola:q=>CASA.jogo?.ola(q),nomeDe:n=>CASA.jogo?.nomeDe(n),guarda:(n,p)=>CASA.papo?.guarda(n,p),quem(){const q=CASA_Q.get('visita')||criaQuem;criaQuem=null;return q},visita:CASA_Q.has('visita')||CASA_Q.has('missao'),nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
 }
 if(CASA_Q.has('missao'))window.CASA=CASA; // teste: ?missao=isolda#casa
 const casaPagina=()=>view()==='casa'&&!CASA.janela;
 function casaDentro(){if(CASA.dentro)return;$('casaB')?.click()}
 async function casaJogo(s){ // missões (missoes.js): só na página da Casa
- try{if(!CASA.jogo){const m=await import('./missoes.js?v=71');CASA.jogo=CASA.jogo||m.criaJogo({casa:()=>CASA.m,entra:casaDentro,LS,nuvem:{pode:()=>!!(sb&&S.owner),async le(){const {data,error}=await sb.from('game_saves').select('data').maybeSingle();if(error)throw error;return data?.data||null},async grava(d){const {error}=await sb.from('game_saves').upsert({user_id:S.user.id,data:d,updated_at:new Date().toISOString()});if(error)throw error}}})}
-  if(!CASA.m.x)CASA.m.equipa(await import('./efeitos3d.js?v=71'));if(s.isConnected&&casaPagina()){CASA.jogo.monta(s);casaMostra()}
-  if(!CASA.m.vila&&!CASA.vilaIndo){CASA.vilaIndo=true;await CASA.m.equipaVila(await import('./vila3d.js?v=71'));if(casaPagina())CASA.jogo.vila()}if($('casaV')&&CASA.m.vila)$('casaV').hidden=false;}catch(e){console.error(e)}
+ try{if(!CASA.jogo){const m=await import('./missoes.js?v=72');CASA.jogo=CASA.jogo||m.criaJogo({casa:()=>CASA.m,entra:casaDentro,LS,nuvem:{pode:()=>!!(sb&&S.owner),async le(){const {data,error}=await sb.from('game_saves').select('data').maybeSingle();if(error)throw error;return data?.data||null},async grava(d){const {error}=await sb.from('game_saves').upsert({user_id:S.user.id,data:d,updated_at:new Date().toISOString()});if(error)throw error}}})}
+  if(!CASA.m.x)CASA.m.equipa(await import('./efeitos3d.js?v=72'));if(s.isConnected&&casaPagina()){CASA.jogo.monta(s);casaMostra()}
+  if(!CASA.m.vila&&!CASA.vilaIndo){CASA.vilaIndo=true;await CASA.m.equipaVila(await import('./vila3d.js?v=72'));if(casaPagina())CASA.jogo.vila()}if($('casaV')&&CASA.m.vila)$('casaV').hidden=false;}catch(e){console.error(e)}
 }
 function casaEntra(){const s=$('casa');if(!s||!CASA.m)return;if(!CASA.m.entra(s))return;if(casaPagina())casaJogo(s);$('casaC').hidden=true;CASA.m.dentro(CASA.dentro||!!$('casaPop'));const v=CASA_Q.get('ato');if(v){casaMostra();CASA.m.ensaia(v);return}casaMostra()}
 function casaSai(){CASA.jogo?.solta();if(!$('casaPop'))CASA.m?.sai()}
@@ -1036,7 +1049,7 @@ function leitor(){
  const slot=$('leitor');if(!slot)return;
  const poe=()=>{const s=$('leitor');if(s&&LT.m)LT.m.entra(s,S.posts.filter(p=>p.kind==='livro').map(p=>({id:p.id,title:clean(p.title),meta:clean(p.meta),img:imgUrl(p.img),cor:SPINE[hashN(p.id||p.title)%SPINE.length]})))};
  if(LT.m){poe();return}if(LT.vindo)return;LT.vindo=true;
- import('./leitor2d.js?v=71').then(m=>m.criaLeitor()).then(m=>{LT.m=m;poe()}).catch(()=>{$('leitor')?.remove()}).finally(()=>{LT.vindo=false});
+ import('./leitor2d.js?v=72').then(m=>m.criaLeitor()).then(m=>{LT.m=m;poe()}).catch(()=>{$('leitor')?.remove()}).finally(()=>{LT.vindo=false});
 }
 function est3d(){
  const slot=$('e3');if(!slot||E3.nao)return;
@@ -1045,7 +1058,7 @@ function est3d(){
  E3.io?.disconnect();E3.io=new IntersectionObserver(es=>{if(!es.some(x=>x.isIntersecting))return;E3.io.disconnect();
   if(!temWebGL()){E3.nao=true;return}
   E3.vindo=true;
-  import('./estante3d.js?v=71').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
+  import('./estante3d.js?v=72').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
    .then(m=>{E3.m=m;const s=$('e3');if(s){entra3d(s);troca3d()}}).catch(()=>{E3.nao=true}).finally(()=>{E3.vindo=false});
  },{rootMargin:'500px 0px'});E3.io.observe(slot);
 }
@@ -1135,8 +1148,8 @@ async function temaCena(){
  const pintura=()=>{if(b.classList.contains('pintura'))return;b.classList.add('pintura');b.insertAdjacentHTML('beforeend','<img src="img/navio.webp" alt="Pintura de um veleiro de velas abertas atravessando o mar agitado">');placeSea()};
  if(t==='mar'){placeSea();if(TEMA.barco){TEMA.barco.volta?.();return} // sem 3D no aparelho (ou sem internet na primeira vez), volta a pintura do veleiro
   if(!temWebGL()){pintura();return}TEMA.barco={};
-  try{const m=await import('./barco3d.js?v=71');TEMA.barco=m.criaBarco(b,{falhou:pintura})}catch(e){console.error(e);pintura()}return}
- try{const c=t==='espaco'?await(await import('./nave2d.js?v=71')).criaNave($('hero'),b):await(await import('./oficina2d.js?v=71')).criaOficina($('hero'),b);if(vez===TEMA.vez)TEMA.cena=c;else c.fecha()}catch(e){console.error(e)}
+  try{const m=await import('./barco3d.js?v=72');TEMA.barco=m.criaBarco(b,{falhou:pintura})}catch(e){console.error(e);pintura()}return}
+ try{const c=t==='espaco'?await(await import('./nave2d.js?v=72')).criaNave($('hero'),b):await(await import('./oficina2d.js?v=72')).criaOficina($('hero'),b);if(vez===TEMA.vez)TEMA.cena=c;else c.fecha()}catch(e){console.error(e)}
 }
 function temaMarca(){const t=temaAgora();for(const q of document.querySelectorAll('#temas button'))q.setAttribute('aria-pressed',q.dataset.tema===t)}
 $('temas').addEventListener('click',e=>{const q=e.target.closest('button');if(!q||q.dataset.tema===temaAgora())return;const t=q.dataset.tema,D=document.documentElement;if(t==='mar')delete D.dataset.tema;else D.dataset.tema=t;
@@ -1152,7 +1165,7 @@ function skyTick(){const H=$('hero');if(!H)return;const n=temaAgora()!=='mar'||i
 skyTick();setInterval(skyTick,60000);
 
 /* ---------- criaturas que aparecem de vez em quando ---------- */
-let criaT=null,PALCO=null,criaQuem=null;const criaMod=()=>import('./criaturas3d.js?v=71');
+let criaT=null,PALCO=null,criaQuem=null;const criaMod=()=>import('./criaturas3d.js?v=72');
 /* falas: cada criatura tem o seu jeito; {m} vira uma meta de hoje ainda não marcada */
 const FALAS={
  gnomo:{f:['Psiu! Já tomou água hoje? Nem eu. Vai lá.','Na minha idade, ler 10 páginas por dia é lei.','Larga esse celular e alonga essa coluna, jovem.','Eu tenho 300 anos e ainda faço as minhas metas. E você?'],n:['Acordado a essa hora? Eu tô de olho, hein.'],m:['Resmungo oficial: “{m}” ainda não foi feita hoje.','No meu tempo, “{m}” se fazia antes do almoço!']},
