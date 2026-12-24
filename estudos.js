@@ -2,9 +2,10 @@
  * - LISTA: lista geral de assuntos, para começar antes de sair o edital. Cada um: [nome, peso de 1 a 3, minutos previstos].
  * - montaPlano(): conta pura, sem tela. Põe primeiro as revisões vencidas e depois os assuntos da matéria mais atrasada.
  * - criaEstudos(ctx): a tela. ctx traz do app.js o banco e os ajudantes de desenho.
+ * A tela mostra uma tarefa por vez: começar, estudar com relógio e dizer como foi. O resto fica em Assuntos, Materiais e Plano.
  * Revisões: 1, 7 e 30 dias depois de terminar o assunto. Lembrou nas três, o assunto fica dominado.
  */
-import {criaMateriais} from './materiais.js?v=74';
+import {criaMateriais,indicados,temMaterial} from './materiais.js?v=75';
 export const LISTA=[
  ['SUS e políticas de saúde',[['Reforma sanitária e história do SUS',2,60],['SUS na Constituição (arts. 196 a 200)',3,60],['Lei 8.080/1990',3,120],['Lei 8.142/1990 e controle social',3,60],['Decreto 7.508/2011 e regiões de saúde',2,60],['Pacto pela Saúde e financiamento',1,60],['Política Nacional de Atenção Básica',3,90],['Estratégia Saúde da Família e eMulti',2,60],['Redes de Atenção à Saúde',2,60],['Humanização e clínica ampliada',2,60],['Promoção da saúde e educação popular',2,60],['Segurança do paciente',3,60],['Equidade e populações vulnerabilizadas',3,90],['Educação permanente em saúde',2,45],['Bioética',2,45],['NR 32 e biossegurança',3,60],['Trabalho em equipe multiprofissional',1,30]]],
  ['Saúde coletiva e epidemiologia',[['Indicadores de saúde',3,90],['Tipos de estudo epidemiológico',2,90],['Vigilância em saúde e notificação',3,60],['Determinantes sociais da saúde',2,45],['Transição nutricional e doenças crônicas',2,60],['Planejamento e sistemas de informação',1,60]]],
@@ -67,11 +68,17 @@ const CORES=['#A63D40','#2F7FA8','#3E7C59','#C77D22','#6B4C8A','#25344F','#8A5A4
 const STATUS={novo:'Não vi',estudando:'Estudando',revisar:'Revisar',domino:'Domino'};
 export function criaEstudos(c){
  const {S,sb,$,esc,render,toast,kpi,ringKpi,miniBars,delBtn,today,fmtDate,ddmm,weekStart,DOW}=c;
- const E={t:[],l:[],p:null,pronto:false,erro:false,aberto:new Set(),ajuste:false};
+ const E={t:[],l:[],p:null,pronto:false,erro:false,aberto:new Set(),aba:'hoje',edita:false,foco:null,extra:0,fim:false,feito:null,ses:null};
+ try{E.ses=JSON.parse(localStorage.getItem('estSessao'))}catch(e){}
  const MT=criaMateriais({esc,render,materias:LISTA.map(m=>m[0])});
  const cor=s=>CORES[[...new Set(E.t.map(t=>t.subject))].indexOf(s)%CORES.length]||CORES[5];
+ /* sessão com relógio: fica no aparelho, para sobreviver a uma página recarregada */
+ const guarda=x=>{E.ses=x;try{x?localStorage.setItem('estSessao',JSON.stringify(x)):localStorage.removeItem('estSessao')}catch(e){}};
+ const passou=()=>E.ses?(E.ses.ac+(E.ses.ini?Date.now()-E.ses.ini:0))/6e4:0;
+ const relogio=()=>{const t=Math.floor(passou()*60),h=Math.floor(t/3600);return(h?h+':':'')+String(Math.floor(t/60)%60).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+ setInterval(()=>{const e=document.getElementById('estRel');if(e&&E.ses?.ini)e.textContent=relogio()},1000);
  const plano=()=>E.p||{exam:'',exam_date:null,week:[120,120,120,120,120,0,0]};
- const conta=dias=>{const p=plano();return montaPlano({topics:E.t,log:E.l,week:p.week,prova:p.exam_date,hoje:today(),dias})};
+ const conta=(dias,extra=0)=>{const p=plano(),week=[...p.week];if(extra)week[dow(today())]=minDe(today(),today())+extra;return montaPlano({topics:E.t,log:E.l,week,prova:p.exam_date,hoje:today(),dias})};
  const minDe=(a,b)=>E.l.filter(l=>l.date>=a&&l.date<=b).reduce((s,l)=>s+l.minutes,0);
  E.carrega=async()=>{
   const [t,l,p]=await Promise.all([sb.from('study_topics').select('*').order('pos').order('created_at'),sb.from('study_log').select('*').order('date',{ascending:false}).order('created_at',{ascending:false}),sb.from('study_plan').select('*').maybeSingle()]);
@@ -82,63 +89,121 @@ export function criaEstudos(c){
  const anota=async(t,kind,min)=>{const {data,error}=await sb.from('study_log').insert({topic_id:t.id,title:t.name,kind,minutes:min,date:today()}).select().single();if(error)throw error;E.l.unshift(data)};
  const fecha=()=>({status:'revisar',reviews:0,next_review:proxima(today(),0,plano().exam_date)});
 
- const formPlano=()=>{const p=plano();return`<form class="est-plano" id="estPlano">
+ const formPlano=(bt='Salvar')=>{const p=plano();return`<form class="est-plano${E.p?'':' ini'}" id="estPlano">
    <label>Prova<input id="ep-nome" maxlength="80" value="${esc(p.exam)}" placeholder="Ex.: Residência em Nutrição"></label>
-   <label>Data<input id="ep-data" type="date" value="${p.exam_date||''}"></label>
+   <label>Data, se já souber<input id="ep-data" type="date" value="${p.exam_date||''}"></label>
    <fieldset><legend>Horas livres por dia</legend>${DOW.map((d,i)=>`<label>${d}<input id="ep-h${i}" type="number" inputmode="decimal" min="0" max="16" step="0.5" value="${p.week[i]/60}" required></label>`).join('')}</fieldset>
-   <button class="btn hot fx-add">Salvar</button></form>`};
- const linha=(q,hoje)=>`<li><span class="fx-ic" style="background:${cor(q.t.subject)}" aria-hidden="true">${q.kind==='revisao'?'↻':'✎'}</span>
-   <div class="fx-t"><b title="${esc(q.t.name)}">${esc(q.t.name)}</b><span>${q.kind==='revisao'?'Revisão':esc(q.t.subject)} · ${tempo(q.min)}</span></div>
-   ${hoje?`<div class="est-bt">${q.kind==='revisao'?`<button class="btn" data-est="esqueci:${q.t.id}:${q.min}">Esqueci</button><button class="btn hot" data-est="lembrei:${q.t.id}:${q.min}">Lembrei</button>`:`<button class="btn" data-est="parte:${q.t.id}:${q.min}">Estudei</button><button class="btn hot" data-est="fim:${q.t.id}:${q.min}">Terminei</button>`}</div>`:''}</li>`;
+   <button class="btn hot fx-add">${bt}</button></form>`};
+ const gastou=t=>E.l.filter(l=>l.topic_id===t.id&&l.kind==='estudo').reduce((a,l)=>a+l.minutes,0);
+ const tarefa=t=>feito(t)?{t,kind:'revisao',min:T_REV}:{t,kind:'estudo',min:Math.min(FATIA,Math.max(30,t.minutes-gastou(t)))};
+ /* fila de hoje: a sessão aberta ou o assunto escolhido vem antes do que o plano sugere */
+ const fila=()=>{
+  const l=(conta(1,E.extra).plano[0]?.itens||[]).slice(),id=E.ses?.id||E.foco,t=id&&E.t.find(t=>t.id===id);
+  if(E.ses&&!t)guarda(null);if(!t)return l;
+  const i=l.findIndex(q=>q.t.id===id),q=i<0?tarefa(t):l.splice(i,1)[0];if(E.ses){q.kind=E.ses.kind;q.min=E.ses.min}return[q,...l];
+ };
+ const porque=q=>{const t=E.t.find(t=>t.id===q.t.id);
+  if(q.kind==='revisao')return t.next_review&&t.next_review>today()?`A revisão deste está marcada para ${ddmm(t.next_review)}.`:['Você estudou este há pouco. Rever agora ajuda a fixar.','Segunda revisão: veja se ainda lembra.','Última revisão antes de dominar o assunto.'][t.reviews]||'Você já domina este. É só um reforço.';
+  if(t.status==='estudando')return'Você já começou este. Falta terminar.';
+  if(E.foco===t.id)return'Você escolheu este assunto.';
+  if(!E.l.length)return'Comece por este: é um dos assuntos mais importantes.';
+  return t.weight===3?'Assunto importante, de uma matéria que você viu pouco.':'De uma matéria que você viu pouco.'};
+ const etapas=(t,kind)=>{const n=t.status==='domino'?4:kind==='revisao'?1+t.reviews:0;return`<ol class="est-etapas" aria-label="Etapas deste assunto">${['Estudo','1 dia','7 dias','30 dias'].map((e,i)=>`<li class="${i<n?'ok':i===n?'on':''}"${i===n?' aria-current="step"':''}>${e}</li>`).join('')}</ol>`};
+ const passos=q=>{const i=LISTA.findIndex(m=>m[0]===q.t.subject),l=indicados(q.t.name),links=l.length?`<span class="est-links">${l.map(x=>`<a href="${esc(x[4])}" target="_blank" rel="noopener noreferrer">${esc(x[2])}</a>`).join('')}</span>`:temMaterial(i)?`<button type="button" class="est-lk" data-matver="${esc(q.t.subject)}">Ver materiais da matéria</button>`:'';
+  const quest='<button type="button" class="est-lk" data-estquest>Abrir provas e questões</button>';
+  return`<ol class="est-passos">${q.kind==='revisao'?`<li><b>Tente lembrar sem olhar</b><span>Escreva ou fale os pontos principais.</span></li><li><b>Confira o que esqueceu</b>${links||'<span>Use o seu resumo.</span>'}</li><li><b>Responda algumas questões</b>${quest}</li>`
+   :`<li><b>Leia sobre o assunto</b>${links||'<span>Use o seu livro ou as suas aulas.</span>'}</li><li><b>Resuma com as suas palavras</b><span>Uma página basta.</span></li><li><b>Responda algumas questões</b>${quest}</li>`}</ol>`};
+ const cartao=q=>{
+  const s=E.ses,rev=q.kind==='revisao',topo=`<p class="est-tag"><span>${rev?'Revisar':'Estudar'}</span>${esc(q.t.subject)}</p><h3 id="estFoco" tabindex="-1">${esc(q.t.name)}</h3>`;
+  if(E.fim){const t=E.t.find(t=>t.id===q.t.id),p=passou(),m=Math.max(1,Math.round(!s||p>q.min+60?q.min:p)),acaba=gastou(t)+m>=t.minutes;
+   return`<section class="est-agora">${topo}<p class="est-perg">${rev?'Você lembrou do assunto?':'Terminou o assunto?'}</p>
+    <label class="est-min">Minutos<input id="ef-m" type="number" inputmode="numeric" min="1" max="600" value="${m}"></label>
+    <div class="est-resp">${rev?`<button class="btn" data-est="esqueci:${t.id}"><b>Esqueci</b><span>Revisar de novo amanhã</span></button><button class="btn" data-est="lembrei:${t.id}"><b>Lembrei</b><span>${t.reviews+1>=REV.length?'Assunto dominado':`Próxima em ${REV[t.reviews+1]} dias`}</span></button>`
+     :`<button class="btn${acaba?'':' pri'}" data-est="parte:${t.id}"><b>Ainda não</b><span>Ele volta no plano</span></button><button class="btn${acaba?' pri':''}" data-est="fim:${t.id}"><b>Terminei</b><span>Primeira revisão amanhã</span></button>`}</div>
+    <button type="button" class="est-lk" data-estses="volta">Voltar</button></section>`}
+  if(s)return`<section class="est-agora">${topo}<div class="est-rel"><b id="estRel" role="timer">${relogio()}</b><span>${s.ini?'':'Pausado. '}Previsto: ${tempo(q.min)}</span></div>${passos(q)}
+    <div class="est-acao"><button class="btn est-cta" data-estses="fim">Terminar sessão</button><button class="btn" data-estses="pausa">${s.ini?'Pausar':'Continuar'}</button><button type="button" class="est-lk" data-estses="sai">Cancelar</button></div></section>`;
+  return`<section class="est-agora">${topo}<p class="est-pq">${porque(q)}</p>${etapas(E.t.find(t=>t.id===q.t.id),q.kind)}
+    <div class="est-acao"><button class="btn est-cta" data-estses="vai:${q.t.id}:${q.kind}:${q.min}">Começar · ${tempo(q.min)}</button><button type="button" class="est-lk" data-estses="ja:${q.t.id}">Já ${rev?'revisei':'estudei'}</button></div></section>`};
+ const escolha=()=>`<details class="est-outro"><summary>Escolher outro assunto</summary><form id="estReg"><select id="er-t" required aria-label="Assunto"><option value="">Escolher…</option>${[...new Set(E.t.map(t=>t.subject))].map(m=>`<optgroup label="${esc(m)}">${E.t.filter(t=>t.subject===m).map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn hot fx-add">Usar este</button></form></details>`;
+ const inicio=n=>`<ol class="est-inicio" aria-label="Preparação">${['Assuntos','Tempo livre','Estudar'].map((e,i)=>`<li class="${i<n?'ok':i===n?'on':''}"${i===n?' aria-current="step"':''}>${e}</li>`).join('')}</ol>`;
 
- E.view=()=>{
-  if(E.erro)return'<p class="note">Não foi possível carregar os estudos.</p>';
-  if(!E.pronto)return'<p class="note">Carregando…</p>';
-  const p=plano(),h=today(),n=LISTA.reduce((a,m)=>a+m[1].length,0);
-  if(!E.t.length)return`<section class="fx-card fx-top est-vazio"><h3>Por onde começar</h3><p>${n} assuntos de Nutrição e SUS, com tempo previsto. Dá para mudar tudo quando o edital sair.</p><button class="btn hot fx-add" id="estLista">Usar a lista geral</button></section>
-   <section class="fx-card fx-top"><header><h3>Prova e horas livres</h3></header>${formPlano()}</section>${MT.view()}`;
-  const {plano:sem,falta,cabe}=conta(7),hj=sem[0]||{livre:0,feitos:minDe(h,h),itens:[]};
+ const vHoje=()=>{
+  const h=today(),p=plano();
+  if(!E.t.length)return`${inicio(0)}<section class="fx-card fx-top est-vazio"><h3>Primeiro, a lista de assuntos</h3><p>${LISTA.reduce((a,m)=>a+m[1].length,0)} assuntos baseados no programa do ENARE. Você pode mudar tudo depois.</p><button class="btn hot fx-add" id="estLista">Criar minha lista</button></section>`;
+  if(!E.p&&!E.l.length)return`${inicio(1)}<section class="fx-card fx-top"><header><h3>Quanto tempo você tem por dia?</h3></header>${formPlano('Salvar e começar')}</section>`;
+  const f=fila(),dias=p.exam_date?entre(h,p.exam_date):null,fez=E.l.filter(l=>l.date===h),min=minDe(h,h),livre=p.week[dow(h)]||0;
+  const pct=livre?Math.min(100,min/livre*100):min?100:0,am=conta(7).plano.slice(1),prox=am.find(d=>d.itens.length);
+  const vazio=()=>{const t=dias===0?'Hoje é a prova. Boa sorte!':min?'Estudo de hoje feito!':livre?'Nada pendente hoje.':'Hoje é dia livre.';
+   return`<section class="est-agora"><h3 id="estFoco" tabindex="-1">${t}</h3>${prox&&dias!==0?`<p class="est-pq">Próximo: ${esc(prox.itens[0].t.name)}, ${entre(h,prox.date)===1?'amanhã':DOW[dow(prox.date)].toLowerCase()+' '+ddmm(prox.date)}.</p>`:''}${dias===0?'':`<div class="est-acao"><button class="btn est-cta" data-estses="extra">${min?'Estudar mais um pouco':'Estudar mesmo assim'}</button></div>`}</section>`};
+  const cont=k=>E.t.filter(t=>t.status===k).length;
+  return`${E.feito?`<p class="est-ok" role="status">${esc(E.feito)}</p>`:''}<div class="fx-row">
+   <div class="est-col">${f.length?cartao(f[0]):vazio()}${E.ses||E.fim?'':escolha()}</div>
+   <section class="fx-card"><header><h3>Hoje</h3><span class="fx-d">${tempo(min)} de ${tempo(livre)}</span></header>
+    <span class="fx-track est-dt"><b style="width:${pct}%;background:#3E7C59"></b></span>
+    ${fez.length||f.length?`<ol class="est-fila">${[...fez].reverse().map(l=>`<li class="ok"><i aria-hidden="true">✓</i><span>${esc(l.title)}</span><em>${tempo(l.minutes)}</em></li>`).join('')}${f.map((q,i)=>`<li class="${i?'':'on'}"><i aria-hidden="true">${fez.length+i+1}</i><span>${q.kind==='revisao'?'Revisar: ':''}${esc(q.t.name)}</span><em>${i?tempo(q.min):'Agora'}</em></li>`).join('')}</ol>`:'<p class="note">Sem tarefas hoje.</p>'}
+    ${am.length?`<details class="est-prox"><summary>Próximos dias</summary>${am.map(d=>`<div class="est-dia"><b>${DOW[dow(d.date)]} ${ddmm(d.date)}</b>${d.itens.length?`<ul>${d.itens.map(q=>`<li><i style="background:${cor(q.t.subject)}"></i><span>${q.kind==='revisao'?'Revisar: ':''}${esc(q.t.name)}</span><em>${tempo(q.min)}</em></li>`).join('')}</ul>`:'<span class="fx-d">livre</span>'}</div>`).join('')}</details>`:''}
+   </section></div>
+  <section class="fx-card"><header><h3>Seu caminho</h3><span class="fx-d">${E.t.length} assuntos</span></header>
+   <ol class="est-cam">${[['novo','Não vi',''],['estudando','Estudando',''],['revisar','Revisando','1, 7 e 30 dias depois'],['domino','Domino','lembrou nas três']].map(([k,n,x])=>`<li class="${k}"><b>${cont(k)}</b><span>${n}</span>${x?`<em>${x}</em>`:''}</li>`).join('')}</ol></section>`};
+
+ const vAssuntos=()=>{
+  const mats=[...new Set(E.t.map(t=>t.subject))],atual=E.t.length?fila()[0]?.t.id:null;
+  if(!E.t.length)return vHoje();
+  return`<section class="fx-card fx-top"><header><h3>Assuntos</h3><button type="button" class="btn est-ver" data-estedita aria-pressed="${E.edita}">${E.edita?'Concluir':'Editar lista'}</button></header>${E.t.some(t=>NOVOS.includes(t.name))?'':`<div class="est-edital"><p>Faltam ${NOVOS.length} assuntos do edital e das últimas provas do ENARE. Alimentação coletiva quase não caiu.</p><button type="button" class="btn hot" id="estEdital">Ajustar ao ENARE</button></div>`}
+   ${mats.map(m=>{const ts=E.t.filter(t=>t.subject===m),ok=ts.filter(feito).length,ab=E.aberto.has(m);return`<div class="est-mat"><button type="button" class="est-cab" data-estmat="${esc(m)}" aria-expanded="${ab}"><i style="background:${cor(m)}"></i><b>${esc(m)}</b><em>${ok}/${ts.length}</em><span class="fx-track"><b style="width:${ok/ts.length*100}%;background:${cor(m)}"></b></span></button>
+    ${ab?`${LISTA.some(x=>x[0]===m)?`<button type="button" class="btn est-ver" data-matver="${esc(m)}">Ver materiais</button>`:''}<ul class="${E.edita?'ed':''}">${ts.map(t=>`<li><div class="fx-t"><b title="${esc(t.name)}">${esc(t.name)}</b><span>${E.edita?tempo(t.minutes):`${STATUS[t.status]}${t.status==='revisar'&&t.next_review?' em '+ddmm(t.next_review):t.status==='estudando'?`: ${tempo(gastou(t))} de ${tempo(t.minutes)}`:''}${t.id===atual?' · é o próximo':''}`}</span></div>
+     ${E.edita?`<select data-estst="${t.id}" aria-label="Situação de ${esc(t.name)}">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${k===t.status?' selected':''}>${v}</option>`).join('')}</select>
+     <select data-estpeso="${t.id}" aria-label="Importância de ${esc(t.name)}">${[[1,'Pouca'],[2,'Média'],[3,'Muita']].map(([k,n])=>`<option value="${k}"${k===t.weight?' selected':''}>${n}</option>`).join('')}</select>${delBtn('study_topics',t.id,'×')}`:`<button type="button" class="btn" data-estfoco="${t.id}" aria-label="${feito(t)?'Revisar':'Estudar'} ${esc(t.name)}">${feito(t)?'Revisar':'Estudar'}</button>`}</li>`).join('')}</ul>`:''}</div>`}).join('')}
+   ${E.edita?`<form class="fx-quick est-novo" id="estNovo"><label class="fx-desc">Novo assunto<input id="en-n" required maxlength="140" placeholder="Ex.: Nutrição no diabetes gestacional"></label>
+    <label>Matéria<input id="en-m" required maxlength="60" list="en-l"><datalist id="en-l">${mats.map(m=>`<option value="${esc(m)}">`).join('')}</datalist></label>
+    <label>Minutos<input id="en-t" type="number" inputmode="numeric" min="10" max="1200" value="60" required></label>
+    <label>Importância<select id="en-p"><option value="1">Pouca</option><option value="2" selected>Média</option><option value="3">Muita</option></select></label><button class="btn hot fx-add">Adicionar</button></form>`:''}
+  </section>`};
+
+ const vPlano=()=>{
+  const p=plano(),h=today(),{falta,cabe}=conta(1),hj=minDe(h,h),lv=p.week[dow(h)]||0;
   const pesoT=E.t.reduce((a,t)=>a+t.weight,0),pesoF=E.t.filter(feito).reduce((a,t)=>a+t.weight,0),nf=E.t.filter(feito).length;
   const dias=p.exam_date?entre(h,p.exam_date):null,ini=weekStart(h),metaS=p.week.reduce((a,b)=>a+b,0),fezS=minDe(ini,mais(ini,6));
   const semanas=[...Array(8)].map((_,i)=>{const w=mais(ini,(i-7)*7);return{l:ddmm(w),t:'Semana de '+ddmm(w),v:Math.round(minDe(w,mais(w,6))/6)/10}});
-  const mats=[...new Set(E.t.map(t=>t.subject))];
   return`<div class="fx-kpis rot-kpis">
    ${dias===null?kpi('bal','Prova','—','sem data'):kpi('bal',esc(p.exam||'Prova'),dias>1?dias+' dias':dias===1?'Amanhã':dias===0?'Hoje':'Feita',fmtDate(p.exam_date))}
-   ${ringKpi(hj.livre?hj.feitos/hj.livre*100:hj.feitos?100:0,'Hoje',`${tempo(hj.feitos)} de ${tempo(hj.livre)}`,'#A63D40')}
+   ${ringKpi(lv?hj/lv*100:hj?100:0,'Hoje',`${tempo(hj)} de ${tempo(lv)}`,'#A63D40')}
    ${ringKpi(metaS?fezS/metaS*100:0,'Semana',`${tempo(fezS)} de ${tempo(metaS)}`,'#2F7FA8')}
    ${ringKpi(pesoT?pesoF/pesoT*100:0,'Conteúdo',`${nf} de ${E.t.length} assuntos`)}
   </div>
-  ${cabe!==null&&cabe<falta?`<p class="est-aviso">Faltam ${tempo(falta)} de estudo e revisão, e cabem ${tempo(cabe)} até a prova. Aumente as horas ou tire assuntos de peso 1.</p>`:''}
-  <div class="fx-row">
-   <section class="fx-card fx-wide"><header><h3>Hoje</h3></header>
-    ${hj.itens.length?`<ul class="fx-list est-hoje">${hj.itens.map(q=>linha(q,true)).join('')}</ul>`:`<p class="note">${dias===0?'Dia da prova. Boa sorte!':!hj.livre?'Hoje é dia livre.':hj.feitos>=hj.livre-FOLGA?'Tudo feito por hoje.':'Nada pendente.'}</p>`}
-    <form class="fx-quick est-reg" id="estReg"><label class="fx-desc">Outro assunto<select id="er-t" required><option value="">Escolher…</option>${mats.map(m=>`<optgroup label="${esc(m)}">${E.t.filter(t=>t.subject===m).map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
-     <label>Minutos<input id="er-m" type="number" inputmode="numeric" min="1" max="600" value="50" required></label><button class="btn hot fx-add">Registrar</button></form>
-   </section>
-   <section class="fx-card"><header><h3>Próximos dias</h3></header>
-    ${sem.slice(1).map(d=>`<div class="est-dia"><b>${DOW[dow(d.date)]} ${ddmm(d.date)}</b>${d.itens.length?`<ul>${d.itens.map(q=>`<li><i style="background:${cor(q.t.subject)}"></i><span>${q.kind==='revisao'?'Revisar: ':''}${esc(q.t.name)}</span><em>${tempo(q.min)}</em></li>`).join('')}</ul>`:'<span class="fx-d">livre</span>'}</div>`).join('')||'<p class="note">A prova está aí.</p>'}
-   </section>
-  </div>
-  <section class="fx-card fx-top"><header><h3>Assuntos</h3></header>${E.t.some(t=>NOVOS.includes(t.name))?'':`<div class="est-edital"><p>Faltam ${NOVOS.length} assuntos do edital e das últimas provas do ENARE. Alimentação coletiva quase não caiu.</p><button type="button" class="btn hot" id="estEdital">Ajustar ao ENARE</button></div>`}
-   ${mats.map(m=>{const ts=E.t.filter(t=>t.subject===m),ok=ts.filter(feito).length,ab=E.aberto.has(m);return`<div class="est-mat"><button type="button" class="est-cab" data-estmat="${esc(m)}" aria-expanded="${ab}"><i style="background:${cor(m)}"></i><b>${esc(m)}</b><em>${ok}/${ts.length}</em><span class="fx-track"><b style="width:${ok/ts.length*100}%;background:${cor(m)}"></b></span></button>
-    ${ab?`${LISTA.some(x=>x[0]===m)?`<button type="button" class="btn est-ver" data-matver="${esc(m)}">Ver materiais</button>`:''}<ul>${ts.map(t=>`<li><div class="fx-t"><b title="${esc(t.name)}">${esc(t.name)}</b><span>${tempo(t.minutes)}${t.status==='revisar'&&t.next_review?' · revisar em '+ddmm(t.next_review):''}</span></div>
-     <select data-estst="${t.id}" aria-label="Situação de ${esc(t.name)}">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${k===t.status?' selected':''}>${v}</option>`).join('')}</select>
-     <select data-estpeso="${t.id}" aria-label="Peso de ${esc(t.name)}">${[1,2,3].map(k=>`<option value="${k}"${k===t.weight?' selected':''}>Peso ${k}</option>`).join('')}</select>${delBtn('study_topics',t.id,'×')}</li>`).join('')}</ul>`:''}</div>`}).join('')}
-   <form class="fx-quick est-novo" id="estNovo"><label class="fx-desc">Novo assunto<input id="en-n" required maxlength="140" placeholder="Ex.: Nutrição no diabetes gestacional"></label>
-    <label>Matéria<input id="en-m" required maxlength="60" list="en-l"><datalist id="en-l">${mats.map(m=>`<option value="${esc(m)}">`).join('')}</datalist></label>
-    <label>Minutos<input id="en-t" type="number" inputmode="numeric" min="10" max="1200" value="60" required></label>
-    <label>Peso<select id="en-p"><option>1</option><option selected>2</option><option>3</option></select></label><button class="btn hot fx-add">Adicionar</button></form>
-  </section>
-  ${MT.view()}
+  ${cabe!==null&&cabe<falta?`<p class="est-aviso">Faltam ${tempo(falta)} de estudo e revisão, e cabem ${tempo(cabe)} até a prova. Aumente as horas ou tire assuntos de pouca importância.</p>`:''}
   <div class="fx-row">
    <section class="fx-card fx-wide"><header><h3>Prova e horas livres</h3></header>${formPlano()}</section>
    <section class="fx-card"><header><h3>Horas por semana</h3></header>${miniBars(semanas,{color:'#6B4C8A',goal:metaS/60,fmt:v=>v+'h'})}</section>
   </div>
-  <section class="fx-card"><header><h3>Últimos registros</h3></header>${E.l.length?`<ul class="fx-list">${E.l.slice(0,8).map(l=>{const t=E.t.find(t=>t.id===l.topic_id);return`<li><span class="fx-ic" style="background:${t?cor(t.subject):'#25344F'}" aria-hidden="true">${l.kind==='revisao'?'↻':'✎'}</span><div class="fx-t"><b>${esc(l.title)}</b><span>${l.date===h?'Hoje':fmtDate(l.date)}</span></div><b class="fx-v">${tempo(l.minutes)}</b>${delBtn('study_log',l.id,'×')}</li>`}).join('')}</ul>`:'<p class="note">Nenhum estudo registrado ainda.</p>'}</section>`;
+  <section class="fx-card"><header><h3>Últimos registros</h3></header>${E.l.length?`<ul class="fx-list">${E.l.slice(0,8).map(l=>{const t=E.t.find(t=>t.id===l.topic_id);return`<li><span class="fx-ic" style="background:${t?cor(t.subject):'#25344F'}" aria-hidden="true">${l.kind==='revisao'?'↻':'✎'}</span><div class="fx-t"><b>${esc(l.title)}</b><span>${l.date===h?'Hoje':fmtDate(l.date)}</span></div><b class="fx-v">${tempo(l.minutes)}</b>${delBtn('study_log',l.id,'×')}</li>`}).join('')}</ul>`:'<p class="note">Nenhum estudo registrado ainda.</p>'}</section>`};
+
+ E.view=()=>{
+  if(E.erro)return'<p class="note">Não foi possível carregar os estudos.</p>';
+  if(!E.pronto)return'<p class="note">Carregando…</p>';
+  return`<div class="est-abas" role="group" aria-label="Estudos">${[['hoje','Hoje'],['assuntos','Assuntos'],['mat','Materiais'],['plano','Plano']].map(([k,n])=>`<button type="button" data-estaba="${k}" aria-pressed="${E.aba===k}">${n}${k==='hoje'&&E.ses?'<i title="Sessão aberta"></i>':''}</button>`).join('')}</div>${{hoje:vHoje,assuntos:vAssuntos,mat:MT.view,plano:vPlano}[E.aba]()}`;
  };
+ /* redesenha e leva a tela e o leitor de tela para a tarefa */
+ const mostra=()=>{render();const f=$('estFoco');if(!f)return;f.focus({preventScroll:true});const r=f.closest('section').getBoundingClientRect();if(r.top<70||r.top>innerHeight*.6)scrollTo({top:Math.max(0,scrollY+r.top-90)})};
 
  E.click=async b=>{
+  if(b.dataset.matver)E.aba='mat';
   if(MT.click(b))return true;
+  if(b.dataset.estaba){E.aba=b.dataset.estaba;E.feito=null;render();document.querySelector(`[data-estaba="${E.aba}"]`)?.focus({preventScroll:true});return true}
+  if(b.dataset.estquest!==undefined){E.aba='mat';MT.abre('questao');render();$('estMateriais')?.scrollIntoView({block:'start'});return true}
+  if(b.dataset.estedita!==undefined){E.edita=!E.edita;if(E.edita&&!E.aberto.size&&E.t[0])E.aberto.add(E.t[0].subject);render();return true}
+  if(b.dataset.estfoco){if(E.ses&&E.ses.id!==b.dataset.estfoco){toast('Termine ou cancele a sessão aberta antes.');E.aba='hoje';mostra();return true}E.foco=b.dataset.estfoco;E.aba='hoje';E.fim=false;E.feito=null;mostra();return true}
+  if(b.dataset.estses){
+   const [ato,id,kind,min]=b.dataset.estses.split(':'),s=E.ses;E.feito=null;
+   if(ato==='vai'){guarda({id,kind,min:Number(min),ac:0,ini:Date.now()});E.fim=false}
+   if(ato==='pausa'&&s)guarda(s.ini?{...s,ac:s.ac+Date.now()-s.ini,ini:null}:{...s,ini:Date.now()});
+   if(ato==='fim'&&s){guarda({...s,ac:s.ac+(s.ini?Date.now()-s.ini:0),ini:null});E.fim=true}
+   if(ato==='ja'){E.foco=id;E.fim=true}
+   if(ato==='volta')E.fim=false;
+   if(ato==='sai'){if(passou()>=2&&!E.certeza){E.certeza=true;b.textContent='Descartar o tempo?';setTimeout(()=>{E.certeza=false;if(b.isConnected)b.textContent='Cancelar'},4000);return true}E.certeza=false;guarda(null)}
+   if(ato==='extra')E.extra=FATIA;
+   mostra();return true}
   if(b.dataset.estmat){const m=b.dataset.estmat;E.aberto.has(m)?E.aberto.delete(m):E.aberto.add(m);render();return true}
   if(b.id==='estLista'){
    b.disabled=true;let pos=0;const linhas=LISTA.flatMap(([subject,ts])=>ts.map(([name,weight,minutes])=>({subject,name,weight,minutes,pos:pos++})));
@@ -153,17 +218,19 @@ export function criaEstudos(c){
    try{await Promise.all(PESOS.map(([n,de,para])=>{const t=E.t.find(t=>t.name===n&&t.weight===de);return t&&salva(t,{weight:para})}));toast('Lista ajustada ao ENARE.')}catch(e){toast('Os assuntos entraram, mas alguns pesos não mudaram.')}
    render();return true}
   if(b.dataset.est){
-   const [ato,id,m]=b.dataset.est.split(':'),t=E.t.find(x=>x.id===id),min=Number(m);if(!t)return true;
-   b.closest('.est-bt').querySelectorAll('button').forEach(x=>x.disabled=true);
+   const [ato,id]=b.dataset.est.split(':'),t=E.t.find(x=>x.id===id),min=Math.max(1,Math.min(600,parseInt($('ef-m').value)||1));if(!t)return true;
+   const cedo=t.status==='domino'||t.next_review>today();let msg='';
+   b.closest('.est-resp').querySelectorAll('button').forEach(x=>x.disabled=true);
    try{
-    if(ato==='parte'){await anota(t,'estudo',min);if(t.status==='novo')await salva(t,{status:'estudando'});toast(tempo(min)+' registrados.')}
-    if(ato==='fim'){await anota(t,'estudo',min);await salva(t,fecha());toast('Terminado. Primeira revisão em '+ddmm(t.next_review)+'.')}
+    if(ato==='parte'){await anota(t,'estudo',min);if(t.status==='novo')await salva(t,{status:'estudando'});msg='Registrado: '+tempo(min)+'. Este assunto volta no plano.'}
+    if(ato==='fim'){await anota(t,'estudo',min);await salva(t,fecha());msg='Assunto terminado. Primeira revisão em '+ddmm(t.next_review)+'.'}
     if(ato==='lembrei'){await anota(t,'revisao',min);const k=t.reviews+1;
-     if(k>=REV.length){await salva(t,{status:'domino',reviews:k,next_review:null});toast('Assunto dominado!')}
-     else{await salva(t,{reviews:k,next_review:proxima(today(),k,plano().exam_date)});toast('Próxima revisão em '+ddmm(t.next_review)+'.')}}
-    if(ato==='esqueci'){await anota(t,'revisao',min);await salva(t,{reviews:0,next_review:proxima(today(),0,plano().exam_date)});toast('Volta em '+ddmm(t.next_review)+'.')}
-   }catch(e){toast('Não foi possível salvar.')}
-   render();return true}
+     if(cedo)msg=t.status==='domino'?'Reforço registrado.':'Registrado. A revisão de '+ddmm(t.next_review)+' continua marcada.';
+     else if(k>=REV.length){await salva(t,{status:'domino',reviews:k,next_review:null});msg='Assunto dominado!'}
+     else{await salva(t,{reviews:k,next_review:proxima(today(),k,plano().exam_date)});msg='Próxima revisão em '+ddmm(t.next_review)+'.'}}
+    if(ato==='esqueci'){await anota(t,'revisao',min);await salva(t,fecha());msg='Sem problema: ele volta em '+ddmm(t.next_review)+'.'}
+   }catch(e){toast('Não foi possível salvar.');b.closest('.est-resp')?.querySelectorAll('button').forEach(x=>x.disabled=false);return true}
+   guarda(null);E.foco=null;E.fim=false;E.extra=0;E.feito=msg;mostra();return true}
   return false;
  };
  E.submit=async f=>{
@@ -171,8 +238,8 @@ export function criaEstudos(c){
   const b=f.querySelector('button.fx-add');b.disabled=true;
   try{
    if(f.id==='estPlano'){const r={exam:$('ep-nome').value.trim(),exam_date:$('ep-data').value||null,week:DOW.map((_,i)=>Math.max(0,Math.min(960,Math.round((parseFloat($('ep-h'+i).value)||0)*60))))};
-    const {data,error}=await sb.from('study_plan').upsert({user_id:S.user.id,...r}).select().single();if(error)throw error;E.p=data;toast('Plano atualizado.')}
-   if(f.id==='estReg'){const t=E.t.find(x=>x.id===$('er-t').value),min=Math.max(1,Math.min(600,parseInt($('er-m').value)||0));if(!t)throw 0;await anota(t,feito(t)?'revisao':'estudo',min);if(t.status==='novo')await salva(t,{status:'estudando'});toast(tempo(min)+' registrados.')}
+    const {data,error}=await sb.from('study_plan').upsert({user_id:S.user.id,...r}).select().single();if(error)throw error;const novo=!E.p;E.p=data;if(novo&&E.aba==='hoje'){mostra();return true}toast('Plano atualizado.')}
+   if(f.id==='estReg'){E.foco=$('er-t').value||null;E.feito=null;mostra();return true}
    if(f.id==='estNovo'){const r={name:$('en-n').value.trim(),subject:$('en-m').value.trim(),minutes:Math.max(10,Math.min(1200,parseInt($('en-t').value)||60)),weight:Number($('en-p').value),pos:Math.max(0,...E.t.map(t=>t.pos))+1};
     if(!r.name||!r.subject)throw 0;const {data,error}=await sb.from('study_topics').insert(r).select().single();if(error)throw error;E.t.push(data);E.aberto.add(data.subject);toast('Assunto adicionado.')}
    render();

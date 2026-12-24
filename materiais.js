@@ -147,6 +147,67 @@ export const MATERIAIS=[
 /* Contagem própria, aproximada, das questões de Nutrição (21 a 100) nas provas da FGV de 2024 e 2026 */
 export const CAIU=[['Digestório, fígado e microbiota',21],['Diabetes e obesidade',18],['Rim e coração',16],['Terapia nutricional e UTI',15],['Câncer',14],['Ciclos da vida',13],['Transtornos alimentares',7],['Nutrição esportiva',7],['Ética e atribuições',6],['Alimentação coletiva',0]];
 
+/* O que ler em cada assunto da lista geral, pelo título do material. Quem não está aqui não tem material próprio. */
+export const LER={
+ 'SUS na Constituição (arts. 196 a 200)':['Constituição, artigos 196 a 200'],
+ 'Lei 8.080/1990':['Lei 8.080/1990'],
+ 'Lei 8.142/1990 e controle social':['Lei 8.142/1990'],
+ 'Decreto 7.508/2011 e regiões de saúde':['Decreto 7.508/2011'],
+ 'Política Nacional de Atenção Básica':['Portaria 2.436/2017'],
+ 'Estratégia Saúde da Família e eMulti':['Portaria 635/2023','Portaria 2.436/2017'],
+ 'Redes de Atenção à Saúde':['Portaria de Consolidação 3/2017'],
+ 'Humanização e clínica ampliada':['Política Nacional de Humanização','Clínica ampliada e compartilhada','HumanizaSUS: documento base'],
+ 'Promoção da saúde e educação popular':['Política Nacional de Promoção da Saúde'],
+ 'Segurança do paciente':['Programa Nacional de Segurança do Paciente','Portaria 529/2013','RDC 36/2013'],
+ 'Equidade e populações vulnerabilizadas':['Saúde integral da população negra','Saúde dos povos indígenas','Cuidado à população em situação de rua'],
+ 'Educação permanente em saúde':['Política Nacional de Educação Permanente'],
+ 'Bioética':['Resolução CNS 466/2012'],
+ 'NR 32 e biossegurança':['NR 32'],
+ 'Trabalho em equipe multiprofissional':['Clínica ampliada e compartilhada'],
+ 'Tipos de estudo epidemiológico':['Epidemiologia, serviços e tecnologias em saúde'],
+ 'Vigilância em saúde e notificação':['Guia de Vigilância em Saúde, volume 1','Resolução CNS 588/2018'],
+ 'Política Nacional de Alimentação e Nutrição':['Política Nacional de Alimentação e Nutrição'],
+ 'Segurança alimentar e nutricional (LOSAN e SISAN)':['Lei 11.346/2006'],
+ 'Guia Alimentar para a População Brasileira':['Guia Alimentar para a População Brasileira','Uso do Guia Alimentar: adultos'],
+ 'Guia para crianças menores de 2 anos':['Guia para crianças menores de 2 anos'],
+ 'Vigilância alimentar e nutricional (SISVAN)':['Vigilância alimentar e nutricional na atenção primária','Marco da Vigilância Alimentar e Nutricional'],
+ 'Programas de suplementação e carências nutricionais':['Suplementação de micronutrientes'],
+ 'Alimentação escolar (PNAE)':['Lei 11.947/2009','Cartilha do nutricionista no PNAE'],
+ 'Educação alimentar e nutricional':['Marco de Educação Alimentar e Nutricional'],
+ 'Antropometria do adulto e do idoso':['Coleta e análise de dados antropométricos'],
+ 'Curvas de crescimento de crianças e adolescentes':['Curvas de crescimento'],
+ 'Avaliação da gestante':['Vigilância alimentar e nutricional na atenção primária'],
+ 'Triagem e avaliação subjetiva (NRS 2002, ASG, MAN, GLIM)':['Avaliação nutricional para o ENARE'],
+ 'Gestação e lactação':['Pré-natal de baixo risco','Uso do Guia Alimentar: gestante'],
+ 'Aleitamento materno e introdução alimentar':['Aleitamento e alimentação complementar','Guia para crianças menores de 2 anos'],
+ 'Criança e adolescente':['Manual de alimentação da criança e do adolescente'],
+ 'Idoso':['Envelhecimento e saúde da pessoa idosa','Uso do Guia Alimentar: pessoa idosa','Envelhecimento'],
+ 'Diabetes':['Diabetes','Cuidado da pessoa com diabetes','Diabetes na terapia nutricional'],
+ 'Obesidade e cirurgia bariátrica':['Obesidade','Cuidado da pessoa com obesidade','Sobrepeso e obesidade em adultos'],
+ 'Hipertensão, dislipidemia e insuficiência cardíaca':['Hipertensão arterial','Dislipidemias e aterosclerose'],
+ 'Doença renal aguda e crônica':['Doença renal','Doença renal crônica'],
+ 'Câncer':['Consenso de Nutrição Oncológica','Câncer'],
+ 'HIV e tuberculose':['Todos os protocolos do SUS'],
+ 'Desnutrição e síndrome de realimentação':['Desnutrição em crianças e gestantes no SUS'],
+ 'Alergias, intolerâncias e doença celíaca':['Doença celíaca'],
+ 'Doenças neurológicas e disfagia':['Doenças neurodegenerativas'],
+ 'Transtornos alimentares':['Transtornos alimentares: tratamento nutricional','Saúde mental e transtornos alimentares'],
+ 'Remédios para obesidade e diabetes':['Obesidade','Diabetes'],
+ 'Doenças da criança':['Nutrição pediátrica em situações especiais'],
+ 'Doenças autoimunes':['Todos os protocolos do SUS'],
+ 'Nutrição enteral: indicação, vias e fórmulas':['Resumão de nutrição enteral','Terapia nutricional na atenção especializada'],
+ 'Nutrição parenteral':['Portaria 272/1998','Nutrição enteral e parenteral em provas'],
+ 'Paciente crítico, sepse e trauma':['Paciente grave'],
+ 'Normas da terapia nutricional e equipe multiprofissional':['RDC 503/2021','Portaria 272/1998'],
+ 'Boas práticas (RDC 216/2004 e RDC 275/2002)':['RDC 216/2004','RDC 275/2002','Boas práticas para serviços de alimentação'],
+ 'Doenças transmitidas por alimentos':['Doenças transmitidas por alimentos'],
+ 'Rotulagem nutricional':['RDC 429/2020','Rotulagem nutricional: perguntas e respostas'],
+ 'Código de ética do nutricionista':['Novo Código de Ética: Resolução CFN 856/2026'],
+ 'Lei 8.234/1991 e atribuições profissionais':['Lei 8.234/1991','Resolução CFN 600/2018']
+};
+export const indicados=nome=>(LER[nome]||[]).map(t=>MATERIAIS.find(x=>x[2]===t)).filter(Boolean);
+export const temMaterial=i=>i>=0&&MATERIAIS.some(x=>x[1]!=='*'&&x[1].includes(i));
+
 const PASSO=8;
 export function criaMateriais({esc,render,materias}){
  const M={tipo:'prova',mat:'',todos:false};
@@ -173,6 +234,7 @@ export function criaMateriais({esc,render,materias}){
   if(b.dataset.matver){M.mat=b.dataset.matver;M.tipo='';M.todos=false;render();document.getElementById('estMateriais')?.scrollIntoView({block:'start'});return true}
   return false;
  };
+ M.abre=t=>{M.tipo=t;M.mat='';M.todos=false};
  M.change=s=>{if(s.dataset.matmat===undefined)return false;M.mat=s.value;M.todos=false;render();return true};
  return M;
 }
