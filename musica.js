@@ -8,8 +8,8 @@
  * - "Ouvindo agora" e "Quero ouvir" usam a wishlist (status lendo e fila).
  * - O aparelho é desenhado em pixels por toca2d.js, e a caixa de discos por caixa2d.js.
  */
-import {criaToca} from './toca2d.js?v=86';
-import {criaCaixa} from './caixa2d.js?v=86';
+import {criaToca} from './toca2d.js?v=87';
+import {criaCaixa} from './caixa2d.js?v=87';
 export function criaMusica({S,sb,$,esc,imgUrl,fmtDate,stars,tools,render,toast,hashN,SPINE,pfTocador,cleanLinks,view,REDUCE,empty}){
 const TIPO={musica:'Música',album:'Álbum'},tipo=p=>p.media==='album'?'album':'musica';
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('acervo.'+k)||'null');localStorage.setItem('acervo.'+k,JSON.stringify(v))}catch(e){return null}};
@@ -191,7 +191,7 @@ const semAc=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toL
 const acha=p=>semAc(M.q).split(/\s+/).filter(Boolean).every(x=>semAc(p.title+' '+p.meta).includes(x)),doTipo=()=>lista().filter(p=>!M.filtro||tipo(p)===M.filtro),naCaixa=()=>doTipo().filter(acha);
 const CX=criaCaixa({estado:()=>({atual:atual()?.id,busca:!!M.q.trim(),l:doTipo().map(p=>({id:p.id,ok:acha(p),img:imgUrl(p.img),nome:p.title,cor:SPINE[hashN(p.id||p.title)%SPINE.length],album:tipo(p)==='album'}))}),
  acoes:{foca:d=>mostraDisco(d.id),escolhe(id){const era=atual()?.id===id;if(!era)sintoniza(id);if(!M.toca&&!M.espera){if(era)ouve();else{M.espera=true;liga();espT=setTimeout(ouve,700)}}CX.pede();$('radio')?.scrollIntoView({behavior:REDUCE()?'auto':'smooth',block:'center'})}}});
-function mostraDisco(id){const t=$('cx-t'),l=naCaixa(),p=l.find(x=>x.id===id);if(!t)return;const r=$('cx-r');r.max=Math.max(0,l.length-1);r.disabled=!l.length;r.value=l.indexOf(p);r.setAttribute('aria-valuetext',p?.title||'');
+function mostraDisco(id){const t=$('cx-t'),l=naCaixa(),p=l.find(x=>x.id===id);if(!t)return;const r=$('cx-r');r.max=Math.max(0,l.length-1);r.disabled=!l.length;r.value=l.indexOf(p);r.setAttribute('aria-valuetext',(p?.title||'')+(p&&doTipo().length>20?', caixa '+(Math.floor(doTipo().indexOf(p)/20)+1):''));
  t.innerHTML=p?`<b>${esc(p.title)}</b><i>${esc(p.meta||'')}</i>${p.rating?`<span class="ps" aria-label="${p.rating} de 5">${'★'.repeat(p.rating)}${'☆'.repeat(5-p.rating)}</span>`:''}<button class="btn hot" data-mu="puxa">Tocar este disco</button>`:'<i>Nenhum disco com esse nome.</i>'}
 function tela(){
  const l=lista(),abas=`<div class="mf mu-modo" role="group" aria-label="O que tocar"><button data-mu="modo" data-f="meu" aria-pressed="${M.modo==='meu'}">Meus discos</button><button data-mu="modo" data-f="vivo" aria-pressed="${M.modo==='vivo'}">Ao vivo</button></div>`;
