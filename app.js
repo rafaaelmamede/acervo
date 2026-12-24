@@ -207,7 +207,7 @@ function render(){
  nav();const v=view(),el=$('view');
  if(ROT.includes(v)){el.innerHTML=`<section class="band fin rot" style="background:var(--band) var(--grain)"><div class="wrap">${rotView(v)}</div></section>`;return}
  if(v==='financas'){el.innerHTML=`<section class="band fin" style="background:var(--band) var(--grain)"><div class="wrap">${finView()}</div></section>`;return}
- if(v==='casa'){casaPopFecha();if(!$('casa'))el.innerHTML=casaView();casa3d();casaBusca();return}
+ if(v==='casa'){casaPopFecha();if(!$('casa'))el.innerHTML=casa3dAgora()?casaView():casaPxView();casa3d();casaBusca();return}
  if(v==='perfil'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${perfilView()}</div></section>`;return}
  if(v==='conta'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${accountView()}</div></section>`;return}
  if(v==='colecoes'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${head('Coleções','',`<span class="side">${S.posts.length} ${S.posts.length===1?'registro':'registros'}</span>`)}${indice()}</div></section>`;return}
@@ -361,7 +361,7 @@ async function loadRotina(){
 let EST=null;
 async function loadEstudos(){
  if(!S.owner||!sb)return;
- try{if(!EST)EST=(await import('./estudos.js?v=79')).criaEstudos({S,sb,$,esc,render,toast,kpi,ringKpi,miniBars,delBtn,today,fmtDate,ddmm,weekStart,DOW});await EST.carrega()}catch(e){console.error(e);S.estFalhou=true}
+ try{if(!EST)EST=(await import('./estudos.js?v=80')).criaEstudos({S,sb,$,esc,render,toast,kpi,ringKpi,miniBars,delBtn,today,fmtDate,ddmm,weekStart,DOW});await EST.carrega()}catch(e){console.error(e);S.estFalhou=true}
  if(['estudos','agenda'].includes(view()))render();
  updBell();
 }
@@ -987,21 +987,30 @@ setInterval(()=>{if(S.owner)updBell()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.owner)updBell()});
 
 
-/* ---------- Casa do Claude (casa3d.js, com three.js) ----------
+/* ---------- Casa do Claude (casa2d.js, em pixel art; casa3d.js, com three.js, é o jogo) ----------
+   A aba, o cartão e a janelinha mostram a casa em pixels. O botão "Jogo em 3D" abre a casa em 3D, com missões e inventário.
    O computador do dono avisa o que o Claude está fazendo (só o tipo de atividade, nunca o texto do pedido).
    A atividade fica na tabela claude_status, que só o dono lê: para visitantes o mago apenas passeia e descansa.
    Quando chega um pedido novo, a Casa aparece num cartão flutuante em qualquer página do Acervo.
    ?janela=1 é a janelinha que o computador abre sozinho a cada pedido; ela lê a atividade com a chave de leitura recebida no endereço. */
 const CASA_T={recebendo:'Recebendo o seu pedido',pensando:'Pensando',lendo:'Lendo os arquivos',pesquisando:'Pesquisando',escrevendo:'Escrevendo',executando:'Executando comandos',testando:'Testando no navegador',esperando:'Esperando a sua resposta',pronto:'Terminei!',descansando:'Descansando'};
 const CASA_Q=new URLSearchParams(location.search);
-const CASA={m:null,vindo:false,nao:false,dentro:false,st:null,visto:null,viva:false,fim:0,n:0,ensaio:CASA_Q.get('casa'),janela:CASA_Q.has('janela'),chave:null};
+const CASA={px:null,pxVindo:false,d3:['missao','ato','visita'].some(k=>CASA_Q.has(k)),m:null,vindo:false,nao:false,dentro:false,st:null,visto:null,viva:false,fim:0,n:0,ensaio:CASA_Q.get('casa'),janela:CASA_Q.has('janela'),chave:null};
 if(CASA.janela){
  document.documentElement.classList.add('janela');CASA.dentro=true;
  const k=location.hash.match(/^#casa~([0-9a-f]{64})$/)?.[1];if(k){LS('casaK',k);history.replaceState(null,'',location.pathname+location.search+'#casa')}
  CASA.chave=k||LS('casaK')||null;
  try{const w=Math.min(480,screen.availWidth),h=Math.min(600,screen.availHeight);resizeTo(w,h);moveTo(screen.availWidth-w-16,screen.availHeight-h-16)}catch(e){}
 }
-function casaView(){const d=CASA.dentro;return`<section class="casa" id="casa"><div class="casa-h"><h2>Casa do Claude</h2><p class="casa-st" id="casaSt" role="status"></p></div><p class="casa-c" id="casaC">${CASA.nao?'Este aparelho não consegue mostrar a casa em 3D.':'Construindo a casa…'}</p><div class="casa-ui"><button class="btn" id="casaB" aria-pressed="${d}">${d?'Ver por fora':'Ver por dentro'}</button><button class="btn" id="casaA"${d?'':' hidden'}>${CASA.nivel===2?'Ver o térreo':'Ver o 2º andar'}</button><button class="btn" id="casaV" data-j="vila"${CASA.m?.vila?"":" hidden"}>Vila</button><button class="btn" id="casaI" data-j="inventario">Inventário</button><button class="btn" id="casaM" data-j="abre">Missões</button></div></section>`}
+const casa3dAgora=()=>CASA.d3&&!CASA.janela&&!$('casaPop');
+function casaPxView(pop){const d=CASA.dentro;return`<section class="casa px" id="casa"><div class="casa-h"><h2>Casa do Claude</h2><p class="casa-st" id="casaSt" role="status"></p></div><p class="casa-c" id="casaC">Construindo a casa…</p>${pop?'':`<div class="casa-ui"><button class="btn" id="casaB" aria-pressed="${d}">${d?'Ver por fora':'Ver por dentro'}</button>${CASA.janela?'':`<button class="btn" id="pxV">Vila</button><button class="btn" id="pxN">${LS('casaDia')==='1'?'Noite':'Dia'}</button><button class="btn" id="casa3">Jogo em 3D</button>`}</div>`}</section>`}
+function casaPx(){ // a casa em pixels, na página, no cartão ou na janelinha
+ const poe=()=>{const s=$('casa');if(!s?.classList.contains('px')||!CASA.px)return;CASA.px.estado(casaAgora()[0]);CASA.px.entra(s,CASA.dentro||!!$('casaPop'));$('casaC').hidden=true;casaMostra()};
+ if(CASA.px){poe();return}if(CASA.pxVindo)return;CASA.pxVindo=true;
+ import('./casa2d.js?v=80').then(m=>m.criaCasa2d({mudou:casaMostra,vira:()=>$('casaB')?.click(),noite:LS('casaDia')!=='1'})).then(p=>{CASA.px=p;poe()}).catch(e=>{console.error(e);const c=$('casaC');if(c&&$('casa').classList.contains('px')){c.hidden=false;c.textContent='Não consegui montar a casa. Confira a internet e abra a aba de novo.'}}).finally(()=>{CASA.pxVindo=false});
+}
+function casaTroca(){CASA.jogo?.solta();CASA.m?.sai();CASA.px?.sai();CASA.d3=!CASA.d3;$('view').innerHTML=casa3dAgora()?casaView():casaPxView();casa3d();casaBusca();$(CASA.d3?'casaPx':'casa3')?.focus({preventScroll:true})}
+function casaView(){const d=CASA.dentro;return`<section class="casa" id="casa"><div class="casa-h"><h2>Casa do Claude</h2><p class="casa-st" id="casaSt" role="status"></p></div><p class="casa-c" id="casaC">${CASA.nao?'Este aparelho não consegue mostrar a casa em 3D.':'Construindo a casa…'}</p><div class="casa-ui"><button class="btn" id="casaB" aria-pressed="${d}">${d?'Ver por fora':'Ver por dentro'}</button><button class="btn" id="casaA"${d?'':' hidden'}>${CASA.nivel===2?'Ver o térreo':'Ver o 2º andar'}</button><button class="btn" id="casaV" data-j="vila"${CASA.m?.vila?"":" hidden"}>Vila</button><button class="btn" id="casaI" data-j="inventario">Inventário</button><button class="btn" id="casaM" data-j="abre">Missões</button><button class="btn" id="casaPx">Casa em pixels</button></div></section>`}
 function casaAgora(){ // atividade de agora: [qual, desde quando]
  const e=CASA.ensaio;if(e){const L=Object.keys(CASA_T);return[CASA_T[e]?e:L[Math.floor(Date.now()/7000)%L.length],0]}
  const s=CASA.st;if(!s)return['descansando',0];
@@ -1011,9 +1020,11 @@ function casaAgora(){ // atividade de agora: [qual, desde quando]
 }
 function casaMostra(){
  const [a,ini]=casaAgora();casaPop(a);
- const el=$('casaSt');if(!el)return;const m=ini?Math.floor((Date.now()-ini)/60000):0;CASA.m?.estado(a);CASA.jogo?.folga(['descansando','pronto','esperando'].includes(a));const q=CASA.m?.oque();
+ const el=$('casaSt');if(!el)return;
+ if($('casa').classList.contains('px')){const p=CASA.px,v=$('pxV');p?.estado(a);p?.rotulo('Casa do Claude e a vila em pixel art. '+CASA_T[a]+'. Arraste ou use as setas para passear.');if(p&&v){const x=p.longe()?'Casa':'Vila';if(v.textContent!==x)v.textContent=x}}
+ const px=$('casa').classList.contains('px');const m=ini?Math.floor((Date.now()-ini)/60000):0;if(!px)CASA.m?.estado(a);CASA.jogo?.folga(['descansando','pronto','esperando'].includes(a));const q=px?(a==='descansando'&&CASA.px?.oque()||''):CASA.m?.oque();
  const txt=(CASA.ensaio?'Ensaio: ':'')+(q?a==='descansando'?q:q+' · '+CASA_T[a]:CASA_T[a])+(m>0&&a!=='pronto'?`, há ${m} min`:'');
- if(el.textContent!==txt)el.textContent=txt;el.classList.toggle('viva',a!=='descansando');CASA.m?.rotulo('Casa do Claude em 3D. '+CASA_T[a]+'. Use as setas para girar.');
+ if(el.textContent!==txt)el.textContent=txt;el.classList.toggle('viva',a!=='descansando');if(!px)CASA.m?.rotulo('Casa do Claude em 3D. '+CASA_T[a]+'. Use as setas para girar.');
  if(CASA.janela&&!CASA.ensaio){ // a janelinha se fecha sozinha um pouco depois de terminar
   if(a!=='pronto'&&a!=='descansando'){CASA.viva=true;CASA.fim=0}else if(CASA.viva){CASA.fim=CASA.fim||Date.now();if(Date.now()-CASA.fim>15e3)window.close()}
  }
@@ -1030,33 +1041,36 @@ function casaPop(a){
  if(view()==='casa'||a==='descansando'){if(view()==='casa')CASA.visto=ini;casaPopFecha();return}
  if(aberto||!ini||ini===CASA.visto||document.querySelector('dialog[open]'))return;
  CASA.visto=ini;const el=document.createElement('aside');el.id='casaPop';el.className='casa-pop';el.setAttribute('aria-label','Casa do Claude');
- el.innerHTML=casaView()+'<div class="casa-pop-b"><a href="#casa" aria-label="Abrir a Casa do Claude em tela cheia" title="Abrir">↗</a><button type="button" id="casaX" aria-label="Fechar" title="Fechar">×</button></div>';
+ el.innerHTML=casaPxView(true)+'<div class="casa-pop-b"><a href="#casa" aria-label="Abrir a Casa do Claude em tela cheia" title="Abrir">↗</a><button type="button" id="casaX" aria-label="Fechar" title="Fechar">×</button></div>';
  document.body.append(el);casa3d();
 }
-function casaPopFecha(){const p=$('casaPop');if(!p)return;CASA.m?.sai();p.remove()}
+function casaPopFecha(){const p=$('casaPop');if(!p)return;CASA.m?.sai();CASA.px?.sai();p.remove()}
 function casa3d(){
- casaMostra();
+ casaMostra();if($('casa')?.classList.contains('px')){casaPx();return}
  if(CASA.m){casaEntra();return}if(CASA.vindo||CASA.nao)return;
  const falha=()=>{CASA.m=null;CASA.nao=true;const c=$('casaC');if(c){c.hidden=false;c.textContent='Este aparelho não consegue mostrar a casa em 3D.'}$('casa')?.classList.remove('on')};
  if(!temWebGL()){falha();return}
- CASA.vindo=true;import('./casa3d.js?v=79').then(m=>m.criaCasa({falhou:falha,criaturas:criaMod,async prontas(m){CASA.papo=CASA.papo||await import('./conversas.js?v=79');if(!CASA.gente){CASA.gente=await import('./aventureiros.js?v=79');CASA.gente.registra(m)}},conversa:(n,k)=>CASA.jogo?.fala(n,k)||CASA.papo?.sorteiaConversa(n,k),aventura:()=>casaPagina()?CASA.jogo?.aventura(CASA_Q.get('missao')):null,chegou:n=>CASA.jogo?.chegou(n),foi:n=>CASA.jogo?.foi(n),perto:k=>CASA.jogo?.perto(k),ola:q=>CASA.jogo?.ola(q),nomeDe:n=>CASA.jogo?.nomeDe(n),guarda:(n,p)=>CASA.papo?.guarda(n,p),quem(){const q=CASA_Q.get('visita')||criaQuem;criaQuem=null;return q},visita:CASA_Q.has('visita')||CASA_Q.has('missao'),nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
+ CASA.vindo=true;import('./casa3d.js?v=80').then(m=>m.criaCasa({falhou:falha,criaturas:criaMod,async prontas(m){CASA.papo=CASA.papo||await import('./conversas.js?v=80');if(!CASA.gente){CASA.gente=await import('./aventureiros.js?v=80');CASA.gente.registra(m)}},conversa:(n,k)=>CASA.jogo?.fala(n,k)||CASA.papo?.sorteiaConversa(n,k),aventura:()=>casaPagina()?CASA.jogo?.aventura(CASA_Q.get('missao')):null,chegou:n=>CASA.jogo?.chegou(n),foi:n=>CASA.jogo?.foi(n),perto:k=>CASA.jogo?.perto(k),ola:q=>CASA.jogo?.ola(q),nomeDe:n=>CASA.jogo?.nomeDe(n),guarda:(n,p)=>CASA.papo?.guarda(n,p),quem(){const q=CASA_Q.get('visita')||criaQuem;criaQuem=null;return q},visita:CASA_Q.has('visita')||CASA_Q.has('missao'),nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
 }
-if(CASA_Q.has('missao'))window.CASA=CASA; // teste: ?missao=isolda#casa
+if(CASA_Q.has('missao')||CASA_Q.has('teste'))window.CASA=CASA; // teste: ?missao=isolda#casa
 const casaPagina=()=>view()==='casa'&&!CASA.janela;
 function casaDentro(){if(CASA.dentro)return;$('casaB')?.click()}
 async function casaJogo(s){ // missões (missoes.js): só na página da Casa
- try{if(!CASA.jogo){const m=await import('./missoes.js?v=79');CASA.jogo=CASA.jogo||m.criaJogo({casa:()=>CASA.m,entra:casaDentro,LS,nuvem:{pode:()=>!!(sb&&S.owner),async le(){const {data,error}=await sb.from('game_saves').select('data').maybeSingle();if(error)throw error;return data?.data||null},async grava(d){const {error}=await sb.from('game_saves').upsert({user_id:S.user.id,data:d,updated_at:new Date().toISOString()});if(error)throw error}}})}
-  if(!CASA.m.x)CASA.m.equipa(await import('./efeitos3d.js?v=79'));if(s.isConnected&&casaPagina()){CASA.jogo.monta(s);casaMostra()}
-  if(!CASA.m.vila&&!CASA.vilaIndo){CASA.vilaIndo=true;await CASA.m.equipaVila(await import('./vila3d.js?v=79'));if(casaPagina())CASA.jogo.vila()}if($('casaV')&&CASA.m.vila)$('casaV').hidden=false;}catch(e){console.error(e)}
+ try{if(!CASA.jogo){const m=await import('./missoes.js?v=80');CASA.jogo=CASA.jogo||m.criaJogo({casa:()=>CASA.m,entra:casaDentro,LS,nuvem:{pode:()=>!!(sb&&S.owner),async le(){const {data,error}=await sb.from('game_saves').select('data').maybeSingle();if(error)throw error;return data?.data||null},async grava(d){const {error}=await sb.from('game_saves').upsert({user_id:S.user.id,data:d,updated_at:new Date().toISOString()});if(error)throw error}}})}
+  if(!CASA.m.x)CASA.m.equipa(await import('./efeitos3d.js?v=80'));if(s.isConnected&&casaPagina()){CASA.jogo.monta(s);casaMostra()}
+  if(!CASA.m.vila&&!CASA.vilaIndo){CASA.vilaIndo=true;await CASA.m.equipaVila(await import('./vila3d.js?v=80'));if(casaPagina())CASA.jogo.vila()}if($('casaV')&&CASA.m.vila)$('casaV').hidden=false;}catch(e){console.error(e)}
 }
-function casaEntra(){const s=$('casa');if(!s||!CASA.m)return;if(!CASA.m.entra(s))return;if(casaPagina())casaJogo(s);$('casaC').hidden=true;CASA.m.dentro(CASA.dentro||!!$('casaPop'));const v=CASA_Q.get('ato');if(v){casaMostra();CASA.m.ensaia(v);return}casaMostra()}
-function casaSai(){CASA.jogo?.solta();if(!$('casaPop'))CASA.m?.sai()}
+function casaEntra(){const s=$('casa');if(!s||!CASA.m||s.classList.contains('px'))return;if(!CASA.m.entra(s))return;if(casaPagina())casaJogo(s);$('casaC').hidden=true;CASA.m.dentro(CASA.dentro||!!$('casaPop'));const v=CASA_Q.get('ato');if(v){casaMostra();CASA.m.ensaia(v);return}casaMostra()}
+function casaSai(){CASA.jogo?.solta();if(!$('casaPop')){CASA.m?.sai();CASA.px?.sai()}}
 /* confere a atividade: a cada 2,5 s com a Casa na tela; nas outras páginas, a cada 5 s */
 setInterval(()=>{if(document.hidden&&!CASA.janela)return;if($('casa')||(++CASA.n%2===0&&(S.owner||CASA.ensaio)))casaBusca()},2500);
 document.addEventListener('click',e=>{
  if(e.target.closest?.('#casaX')){casaPopFecha();return}
  if(e.target.closest?.('#casaA')){CASA.m?.andar();return}
- const b=e.target.closest?.('#casaB');if(!b)return;CASA.dentro=!CASA.dentro;b.textContent=CASA.dentro?'Ver por fora':'Ver por dentro';b.setAttribute('aria-pressed',CASA.dentro);$('casaA').hidden=!CASA.dentro;CASA.m?.dentro(CASA.dentro)});
+ if(e.target.closest?.('#casa3,#casaPx')){casaTroca();return}
+ if(e.target.closest?.('#pxV')){CASA.px?.vila();casaMostra();return}
+ if(e.target.closest?.('#pxN')){const d=LS('casaDia')!=='1';LS('casaDia',d?'1':'0');CASA.px?.noite(!d);$('pxN').textContent=d?'Noite':'Dia';return}
+ const b=e.target.closest?.('#casaB');if(!b)return;CASA.dentro=!CASA.dentro;b.textContent=CASA.dentro?'Ver por fora':'Ver por dentro';b.setAttribute('aria-pressed',CASA.dentro);if($('casa').classList.contains('px')){CASA.px?.dentro(CASA.dentro);casaMostra();return}$('casaA').hidden=!CASA.dentro;CASA.m?.dentro(CASA.dentro)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('casaPop')?.contains(document.activeElement))casaPopFecha()});
 
 /* ---------- estante em 3D (estante3d.js, com three.js) ----------
@@ -1069,7 +1083,7 @@ function leitor(){
  const slot=$('leitor');if(!slot)return;
  const poe=()=>{const s=$('leitor');if(s&&LT.m)LT.m.entra(s,S.posts.filter(p=>p.kind==='livro').map(p=>({id:p.id,title:clean(p.title),meta:clean(p.meta),img:imgUrl(p.img),cor:SPINE[hashN(p.id||p.title)%SPINE.length]})))};
  if(LT.m){poe();return}if(LT.vindo)return;LT.vindo=true;
- import('./leitor2d.js?v=79').then(m=>m.criaLeitor()).then(m=>{LT.m=m;poe()}).catch(()=>{$('leitor')?.remove()}).finally(()=>{LT.vindo=false});
+ import('./leitor2d.js?v=80').then(m=>m.criaLeitor()).then(m=>{LT.m=m;poe()}).catch(()=>{$('leitor')?.remove()}).finally(()=>{LT.vindo=false});
 }
 function est3d(){
  const slot=$('e3');if(!slot||E3.nao)return;
@@ -1078,7 +1092,7 @@ function est3d(){
  E3.io?.disconnect();E3.io=new IntersectionObserver(es=>{if(!es.some(x=>x.isIntersecting))return;E3.io.disconnect();
   if(!temWebGL()){E3.nao=true;return}
   E3.vindo=true;
-  import('./estante3d.js?v=79').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
+  import('./estante3d.js?v=80').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
    .then(m=>{E3.m=m;const s=$('e3');if(s){entra3d(s);troca3d()}}).catch(()=>{E3.nao=true}).finally(()=>{E3.vindo=false});
  },{rootMargin:'500px 0px'});E3.io.observe(slot);
 }
@@ -1168,8 +1182,8 @@ async function temaCena(){
  const pintura=()=>{if(b.classList.contains('pintura'))return;b.classList.add('pintura');b.insertAdjacentHTML('beforeend','<img src="img/navio.webp" alt="Pintura de um veleiro de velas abertas atravessando o mar agitado">');placeSea()};
  if(t==='mar'){placeSea();if(TEMA.barco){TEMA.barco.volta?.();return} // sem 3D no aparelho (ou sem internet na primeira vez), volta a pintura do veleiro
   if(!temWebGL()){pintura();return}TEMA.barco={};
-  try{const m=await import('./barco3d.js?v=79');TEMA.barco=m.criaBarco(b,{falhou:pintura})}catch(e){console.error(e);pintura()}return}
- try{const c=t==='espaco'?await(await import('./nave2d.js?v=79')).criaNave($('hero'),b):await(await import('./oficina2d.js?v=79')).criaOficina($('hero'),b);if(vez===TEMA.vez)TEMA.cena=c;else c.fecha()}catch(e){console.error(e)}
+  try{const m=await import('./barco3d.js?v=80');TEMA.barco=m.criaBarco(b,{falhou:pintura})}catch(e){console.error(e);pintura()}return}
+ try{const c=t==='espaco'?await(await import('./nave2d.js?v=80')).criaNave($('hero'),b):await(await import('./oficina2d.js?v=80')).criaOficina($('hero'),b);if(vez===TEMA.vez)TEMA.cena=c;else c.fecha()}catch(e){console.error(e)}
 }
 function temaMarca(){const t=temaAgora();for(const q of document.querySelectorAll('#temas button'))q.setAttribute('aria-pressed',q.dataset.tema===t)}
 $('temas').addEventListener('click',e=>{const q=e.target.closest('button');if(!q||q.dataset.tema===temaAgora())return;const t=q.dataset.tema,D=document.documentElement;if(t==='mar')delete D.dataset.tema;else D.dataset.tema=t;
@@ -1185,7 +1199,7 @@ function skyTick(){const H=$('hero');if(!H)return;const n=temaAgora()!=='mar'||i
 skyTick();setInterval(skyTick,60000);
 
 /* ---------- criaturas que aparecem de vez em quando ---------- */
-let criaT=null,PALCO=null,criaQuem=null;const criaMod=()=>import('./criaturas3d.js?v=79');
+let criaT=null,PALCO=null,criaQuem=null;const criaMod=()=>import('./criaturas3d.js?v=80');
 /* falas: cada criatura tem o seu jeito; {m} vira uma meta de hoje ainda não marcada */
 const FALAS={
  gnomo:{f:['Psiu! Já tomou água hoje? Nem eu. Vai lá.','Na minha idade, ler 10 páginas por dia é lei.','Larga esse celular e alonga essa coluna, jovem.','Eu tenho 300 anos e ainda faço as minhas metas. E você?'],n:['Acordado a essa hora? Eu tô de olho, hein.'],m:['Resmungo oficial: “{m}” ainda não foi feita hoje.','No meu tempo, “{m}” se fazia antes do almoço!']},
@@ -1222,7 +1236,7 @@ const WK={
 let MU=null,muVindo=false;
 function musicas(){
  if(MU)return MU.tela();
- if(!muVindo){muVindo=true;import('./musica.js?v=79').then(m=>{MU=m.criaMusica({S,sb,$,esc,imgUrl,fmtDate,stars,tools,render,toast,hashN,SPINE,pfTocador,cleanLinks,view,REDUCE,empty})}).catch(e=>{console.error(e);toast('Não foi possível abrir o rádio.')}).finally(()=>{muVindo=false;if(MU&&view()==='musicas')render()})}
+ if(!muVindo){muVindo=true;import('./musica.js?v=80').then(m=>{MU=m.criaMusica({S,sb,$,esc,imgUrl,fmtDate,stars,tools,render,toast,hashN,SPINE,pfTocador,cleanLinks,view,REDUCE,empty})}).catch(e=>{console.error(e);toast('Não foi possível abrir o rádio.')}).finally(()=>{muVindo=false;if(MU&&view()==='musicas')render()})}
  return'<p class="note">Carregando…</p>';
 }
 async function loadWish(force){

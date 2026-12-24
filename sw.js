@@ -7,31 +7,32 @@
  * - Banco, login e demais APIs do Supabase: passam direto pela rede.
  * Ao mudar a lista de arquivos, ou ao trocar o ?v= de app.js/estilo.css, troque VERSAO.
  */
-const VERSAO = 'acervo-v79';
+const VERSAO = 'acervo-v80';
 const ARQUIVOS = [
   './',
-  './estilo.css?v=79',
-  './app.js?v=79',
-  './estudos.js?v=79',
-  './materiais.js?v=79',
-  './musica.js?v=79',
-  './estante3d.js?v=79',
-  './efeitos3d.js?v=79',
-  './sons.js?v=79',
-  './casa3d.js?v=79',
-  './barco3d.js?v=79',
-  './oficina2d.js?v=79',
-  './nave2d.js?v=79',
-  './leitor2d.js?v=79',
-  './img/leitor.png?v=79',
-  './criaturas3d.js?v=79',
-  './conversas.js?v=79',
-  './historias.js?v=79',
-  './aventureiros.js?v=79',
-  './missoes.js?v=79',
-  './vila.js?v=79',
-  './vila3d.js?v=79',
-  './arredores3d.js?v=79',
+  './estilo.css?v=80',
+  './app.js?v=80',
+  './estudos.js?v=80',
+  './materiais.js?v=80',
+  './musica.js?v=80',
+  './estante3d.js?v=80',
+  './efeitos3d.js?v=80',
+  './sons.js?v=80',
+  './casa2d.js?v=80',
+  './casa3d.js?v=80',
+  './barco3d.js?v=80',
+  './oficina2d.js?v=80',
+  './nave2d.js?v=80',
+  './leitor2d.js?v=80',
+  './img/leitor.png?v=80',
+  './criaturas3d.js?v=80',
+  './conversas.js?v=80',
+  './historias.js?v=80',
+  './aventureiros.js?v=80',
+  './missoes.js?v=80',
+  './vila.js?v=80',
+  './vila3d.js?v=80',
+  './arredores3d.js?v=80',
   './vendor/supabase.js',
   './manifest.json',
   './icons/icon-192.png',
@@ -42,7 +43,8 @@ const ARQUIVOS = [
   './icons/favicon.png',
   './img/navio.webp', './img/gaivota.webp', './img/baleia.webp', './img/farol.webp',
   './img/foto-ipe.webp', './img/livro-tolkien.webp', './img/filme-seven.webp',
-  './img/cachalote.png?v=79', './img/sol.webp', './img/lua.webp', './img/oficina/fundo.png?v=79', './img/oficina/frente.png?v=79', './img/oficina/luz.png?v=79', './img/oficina/volante.png?v=79', './img/oficina/carga.png?v=79', './img/oficina/eng-a.png?v=79', './img/oficina/eng-b.png?v=79', './img/oficina/eng-c.png?v=79', './img/oficina/eng-d.png?v=79', './img/oficina/eng-e.png?v=79', './img/oficina/eng-f.png?v=79', './img/oficina/velho.png?v=79', './img/oficina/rapaz.png?v=79', './img/oficina/barbudo.png?v=79', './img/oficina/robo.png?v=79', './img/nave-px.png?v=79', './img/nave-px-longe.png?v=79'
+  './img/cachalote.png?v=80', './img/sol.webp', './img/lua.webp', './img/oficina/fundo.png?v=80', './img/oficina/frente.png?v=80', './img/oficina/luz.png?v=80', './img/oficina/volante.png?v=80', './img/oficina/carga.png?v=80', './img/oficina/eng-a.png?v=80', './img/oficina/eng-b.png?v=80', './img/oficina/eng-c.png?v=80', './img/oficina/eng-d.png?v=80', './img/oficina/eng-e.png?v=80', './img/oficina/eng-f.png?v=80', './img/oficina/velho.png?v=80', './img/oficina/rapaz.png?v=80', './img/oficina/barbudo.png?v=80', './img/oficina/robo.png?v=80', './img/nave-px.png?v=80', './img/nave-px-longe.png?v=80',
+  './img/casa/astro_d.png?v=80', './img/casa/astro_n.png?v=80', './img/casa/casa_d.png?v=80', './img/casa/casa_n.png?v=80', './img/casa/dados.json?v=80', './img/casa/dentro_d.png?v=80', './img/casa/dentro_n.png?v=80', './img/casa/fogao.png?v=80', './img/casa/fogo.png?v=80', './img/casa/forja.png?v=80', './img/casa/frente_d.png?v=80', './img/casa/frente_n.png?v=80', './img/casa/fundo_d.png?v=80', './img/casa/fundo_n.png?v=80', './img/casa/galinha_d.png?v=80', './img/casa/galinha_n.png?v=80', './img/casa/gato_d.png?v=80', './img/casa/gato_n.png?v=80', './img/casa/gente_d.png?v=80', './img/casa/gente_n.png?v=80', './img/casa/ilha_d.png?v=80', './img/casa/ilha_n.png?v=80', './img/casa/mago_d.png?v=80', './img/casa/mago_n.png?v=80', './img/casa/mata_d.png?v=80', './img/casa/mata_n.png?v=80', './img/casa/monte0_d.png?v=80', './img/casa/monte0_n.png?v=80', './img/casa/monte1_d.png?v=80', './img/casa/monte1_n.png?v=80', './img/casa/nuvem0_d.png?v=80', './img/casa/nuvem0_n.png?v=80', './img/casa/nuvem1_d.png?v=80', './img/casa/nuvem1_n.png?v=80', './img/casa/nuvem2_d.png?v=80', './img/casa/nuvem2_n.png?v=80', './img/casa/ovelha_d.png?v=80', './img/casa/ovelha_n.png?v=80', './img/casa/pas_d.png?v=80', './img/casa/pas_n.png?v=80', './img/casa/pato_d.png?v=80', './img/casa/pato_n.png?v=80', './img/casa/vaca_d.png?v=80', './img/casa/vaca_n.png?v=80'
 ];
 const CDN = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 const ESPERA_REDE_MS = 4000;

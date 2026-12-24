@@ -1784,3 +1784,33 @@ body:has(.mini-r:not([hidden])) .toast{bottom:calc(96px + env(safe-area-inset-bo
 /* na Casa, só a capa e o botão, no alto, para não cobrir os comandos do jogo */
 .mini-r.alto{left:auto;right:12px;bottom:auto;top:calc(64px + env(safe-area-inset-top,0px));width:auto;padding:5px}
 .mini-r.alto .mu-n{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* ---------- Casa do Claude em pixel art (casa2d.js) ---------- */
+.casa.px{background:#12142e;color:#f6ead0;font-family:"Jersey 15",ui-monospace,monospace}
+.casa.px::before{display:none}
+.px-cv{position:absolute;left:0;top:0;image-rendering:pixelated;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.px-cv.pega{cursor:grabbing}.px-cv.mao{cursor:pointer}
+.px-cv:focus-visible{outline:4px solid #f0c04e;outline-offset:-4px}
+.casa.px .casa-h{text-shadow:3px 3px 0 #12101f}
+.casa.px h2{font-family:inherit;font-weight:400;font-size:clamp(38px,4.6vw,64px);line-height:1;letter-spacing:0}
+.casa.px .casa-st{font:400 22px/1.1 "Jersey 15",ui-monospace,monospace;color:#ffd98a;margin-top:8px}
+.casa.px .casa-st.viva{color:#ffb08f}
+.casa.px .casa-st::before{box-shadow:3px 3px 0 #12101f}
+.casa.px .casa-c{font-size:24px}
+.casa.px .casa-ui{gap:14px;bottom:18px}
+.casa.px .casa-ui .btn{font:400 23px/1 "Jersey 15",ui-monospace,monospace;min-height:48px;padding:0 20px;margin:4px;border:0;border-radius:0;color:#3a2030;background:#f0dcae;transform:none;box-shadow:0 -4px #1a1020,0 4px #1a1020,-4px 0 #1a1020,4px 0 #1a1020,inset 0 -5px #c08a50,inset 0 4px #fff3cf}
+.casa.px .casa-ui .btn:hover{background:#ffe9b8}
+.casa.px .casa-ui .btn:active{transform:translateY(3px);box-shadow:0 -4px #1a1020,0 4px #1a1020,-4px 0 #1a1020,4px 0 #1a1020,inset 0 4px #c08a50}
+.casa.px .casa-ui .btn:focus-visible{outline:4px solid #7fe0d0;outline-offset:6px}
+.px-fala{position:absolute;z-index:2;left:0;top:0;max-width:min(270px,78vw);width:max-content;margin:0;padding:10px 14px 12px;font-size:21px;line-height:1.1;color:#2a1a30;background:#fff6dc;pointer-events:none;box-shadow:0 -4px #1a1020,0 4px #1a1020,-4px 0 #1a1020,4px 0 #1a1020,inset 0 -4px #dcc08a}
+.px-fala b{display:block;color:#a03a48;font-weight:400;font-size:18px}
+.px-fala::after{content:"";position:absolute;top:100%;left:var(--r,50%);width:8px;height:8px;margin:4px 0 0 -4px;background:#fff6dc;box-shadow:-4px 0 #1a1020,4px 0 #1a1020,0 4px #1a1020,0 -4px #fff6dc}
+.px-fala[hidden]{display:none}
+.casa-pop .casa.px h2,.janela .casa.px h2{font-size:28px}
+.casa-pop .casa.px .casa-st{font-size:19px;margin-top:4px}
+@media(max-width:760px){
+.casa.px .casa-ui{gap:3px;bottom:14px;padding-inline:4px;flex-wrap:nowrap}
+.casa.px .casa-ui .btn{padding:0 7px;font-size:18.5px}
+.casa.px .casa-h{top:16px}
+.casa.px.on::after{content:"";position:absolute;inset:0 0 auto;height:130px;background:linear-gradient(#0d1226e0,#0d1226a6 60%,#0d122600);pointer-events:none}
+}
