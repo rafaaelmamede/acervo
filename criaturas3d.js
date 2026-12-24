@@ -1,6 +1,5 @@
-/* Criaturas do Acervo em 3D (three.js, licença MIT: github.com/mrdoob/three.js).
+/* Criaturas do Acervo em 3D, só para o jogo da Casa (three.js, licença MIT: github.com/mrdoob/three.js). No resto do site elas são em pixels: criaturas2d.js.
  * - monta(nome): o boneco em cubinhos, no mesmo jeito do mago da Casa. mexe(): anda, acena, pula, senta e pisca.
- * - criaPalco(): a faixa no pé da tela por onde elas passeiam. Um só desenho para todas; para quando não há ninguém.
  * - A Casa (casa3d.js) usa monta() e mexe() para as visitas.
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
@@ -114,42 +113,3 @@ export function mexe(g, t, anda, modo, olha = 0) {
   U.cabeca.rotation.set(S(t * 1.7) * .03, olha + (anda ? 0 : S(t * .8) * .14), S(t * 1.2) * .04); const p = (t + U.h) % 3.4 < .13 ? .12 : 1; U.olhos.forEach(o => { o.scale.y = p; }); U.extra?.(t, anda);
 }
 export function descarta(g) { g.removeFromParent(); g.traverse(o => o.geometry?.dispose()); }
-
-/* ---------- passeio pelo site: uma faixa transparente no pé da tela ---------- */
-export function criaPalco({ fala, acabou }) {
-  const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }), cv = R.domElement; cv.className = 'cria-cv'; cv.setAttribute('aria-hidden', 'true');
-  const cena = new THREE.Scene(), cam = new THREE.OrthographicCamera(0, 1, 1, 0, 1, 2000), mat = new THREE.MeshLambertMaterial({ vertexColors: true }), sol = new THREE.DirectionalLight(0xfff0d8, 2.2); sol.position.set(-.5, 1, 1.1); cena.add(new THREE.HemisphereLight(0xffffff, 0x9a8f9a, 1.9), sol);
-  const FX = 260, calmo = () => matchMedia('(prefers-reduced-motion:reduce)').matches, gente = [], sombraG = new THREE.CircleGeometry(1, 24), sombraM = new THREE.MeshBasicMaterial({ color: 0x141d2c, transparent: true, opacity: .22, depthWrite: false }); let W = 0, quadro = 0, antes = 0, t = 0;
-  function arruma() { W = document.documentElement.clientWidth - (parseFloat(getComputedStyle(document.body).paddingLeft) || 0); R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.setSize(W, FX, false); cam.right = W; cam.top = FX; cam.updateProjectionMatrix(); cam.position.set(0, 8, 600); }
-  function entra(nome, lado, encontro) {
-    const g = monta(nome, mat), k = (W < 600 ? 2 : 2.5) * (nome === 'tomate' ? .95 : 1), so = new THREE.Mesh(sombraG, sombraM), el = document.createElement('div'), h = ALTURA[nome] * k; g.scale.setScalar(k); g.rotation.x = .1; so.scale.set(13 * k, 3.4 * k, 1); cena.add(so, g);
-    el.className = 'cria cria-3d'; el.setAttribute('aria-hidden', 'true'); el.style.cssText = `--w:${Math.round(34 * k)}px;height:${Math.round(h)}px`; el.innerHTML = '<p class="fala" hidden></p>'; document.body.append(el);
-    const m = 40 * k, c = { nome, g, so, el, x: lado > 0 ? -m : W + m, giro: lado * 1.05, v: (W < 600 ? 62 : 88) * (nome === 'goblin' ? 1.25 : nome === 'sapo' ? .8 : 1), acoes: [], fuga: false }, pt = f => lado > 0 ? W * f : W * (1 - f), a = .14 + Math.random() * .2, b = .58 + Math.random() * .24;
-    c.acoes = encontro ? [{ x: W / 2 - lado * 30 * k }, { modo: 'pula', s: 1.4, vira: lado * .9 }, { modo: lado > 0 ? 'acena' : null, s: lado > 0 ? 6.5 : 6.5, fala: lado > 0 }, { modo: lado > 0 ? null : 'acena', s: 6.5, fala: lado < 0 }, { x: lado > 0 ? W + m : -m }]
-      : [{ x: pt(a) }, { modo: 'acena', s: 2 }, { s: 6, fala: true, junto: 1 }, { x: pt(b) }, { modo: Math.random() < .5 ? 'pula' : 'senta', s: 3.6 }, { x: pt(a + .14) }, { s: 6.5, modo: 'acena', fala: true }, { x: lado > 0 ? W + m : -m }];
-    el.addEventListener('click', () => { if (c.fuga) return; c.fuga = true; cala(c); c.acoes = [{ modo: 'pula', s: .9 }, { x: c.x > W / 2 ? W + m : -m }]; c.v *= 2.4; pede(); }); gente.push(c); return c;
-  }
-  const cala = c => { const f = c.el.firstChild; f.hidden = true; f.textContent = ''; }, diz = c => { const f = c.el.firstChild; f.className = 'fala ' + (c.x > W * .66 ? 'ad' : c.x < W * .34 ? 'ae' : ''); f.style.setProperty('--fd', '.1s'); f.innerHTML = fala(c.nome); f.hidden = false; };
-  function sai(c) { descarta(c.g); c.so.removeFromParent(); c.el.remove(); gente.splice(gente.indexOf(c), 1); if (!gente.length) { cancelAnimationFrame(quadro); quadro = 0; cv.remove(); acabou?.(); } }
-  const poe = c => { c.g.position.set(c.x, 12, 0); c.so.position.set(c.x, 13, -200); c.g.rotation.y = c.giro; c.el.style.left = Math.round(c.x) + 'px'; }, pede = () => { if (!quadro && gente.length && !document.hidden) quadro = requestAnimationFrame(anda); };
-  function anda(agora) {
-    quadro = 0; if (!gente.length) return; if (agora - antes < 24) { pede(); return; } const dt = lim((agora - antes) / 1000, 0, .08); antes = agora; t += dt;
-    for (const c of [...gente]) {
-      const a = c.acoes[0]; if (!a) { sai(c); continue; } let andando = 0, alvo = 0;
-      if (a.x != null) { const d = a.x - c.x, p = c.v * dt; andando = 1; alvo = Math.sign(d) * 1.05; if (Math.abs(d) <= p) { c.x = a.x; c.acoes.shift(); } else c.x += Math.sign(d) * p; }
-      else { if (a.t == null) { a.t = 0; if (a.fala) diz(c); } a.t += dt; alvo = a.vira || (a.fala || a.modo ? 0 : c.giro > 0 ? .5 : -.5); if (a.t > a.s) { if (a.fala) cala(c); c.acoes.shift(); } }
-      c.giro += (alvo - c.giro) * Math.min(1, dt * 9); mexe(c.g, t * (c.fuga ? 1.7 : 1), andando, a.modo); poe(c);
-    }
-    if (gente.length) R.render(cena, cam); pede();
-  }
-  addEventListener('resize', () => { if (gente.length) { arruma(); pede(); } }); document.addEventListener('visibilitychange', () => { antes = performance.now(); pede(); });
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); limpa(); }); function limpa() { for (const c of [...gente]) sai(c); }
-  return {
-    limpa, ocupado: () => gente.length > 0,
-    solta(nome, dupla) {
-      if (gente.length) return; arruma(); document.body.append(cv); antes = performance.now(); nome = NOMES.includes(nome) ? nome : NOMES[Math.floor(Math.random() * NOMES.length)]; const lado = Math.random() < .5 ? 1 : -1;
-      if (calmo()) { const c = entra(nome, 1); c.x = W * .72; c.giro = 0; mexe(c.g, 1, 0, null); poe(c); diz(c); R.render(cena, cam); setTimeout(limpa, 8000); return; } // sem movimento: só aparece e fala
-      if (dupla) { const L = NOMES.filter(n => n !== nome); entra(nome, 1, true); entra(L[Math.floor(Math.random() * L.length)], -1, true); } else entra(nome, lado); pede();
-    }
-  };
-}
