@@ -1663,6 +1663,18 @@ nav.subnav.fx-tabs{scrollbar-width:none}
 .est-revs .btn{min-height:44px;padding:6px 16px;font-size:14px;color:#25344F;border-color:#25344f40}
 @media(max-width:600px){.est-abas{gap:0}.est-abas button{flex:1 0 auto;font-size:14px;padding:8px 3px}}
 
+/* ---------- barra de baixo no celular: publicar no centro, perfil no topo ---------- */
+.me{display:none}
+@media(max-width:760px){
+ nav.tabbar{margin:0;flex-wrap:nowrap}
+ .tabbar:has(.fab){display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 64px repeat(2,minmax(0,1fr))}
+ .tabbar .fab{justify-self:center}
+ .me{display:grid;place-items:center;position:absolute;left:12px;top:50%;transform:translateY(-50%);width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:1px solid #d5b89355;color:#ecdcc0}
+ .me svg{width:22px;height:22px}
+ .me[aria-current]{background:#d5b89333;color:#fff}
+ header .bell{width:44px;height:44px}
+}
+
 /* ---------- músicas: rádio de madeira, opinião ao lado e discoteca ---------- */
 .ix-casa{grid-column:span 6}.ix-musica{grid-column:span 6}
 .ix-musica a{background:#54290F linear-gradient(180deg,#7a4322,#4a240f);color:var(--papel-100);border:0}
