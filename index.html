@@ -17,143 +17,52 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..900,0..100,0..1;1,9..144,400..700,0..100,0..1&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script>/* tema escolhido (Mar é o padrão): entra antes de desenhar a página */(()=>{let t=null;try{t=new URLSearchParams(location.search).get('tema')||JSON.parse(localStorage.getItem('acervo.tema'))}catch(e){}if(t==='espaco'||t==='steampunk'){document.documentElement.dataset.tema=t;document.querySelector('meta[name=theme-color]').content=t==='espaco'?'#0b0c10':'#24170d'}})()</script>
-<link rel="stylesheet" href="estilo.css?v=72">
-<style>#abertura{position:fixed;inset:0;z-index:2147483000;background:#141d2c;cursor:pointer;transition:opacity .6s ease}#abertura.sai{opacity:0;pointer-events:none}#abertura canvas{display:block;width:100%;height:100%}</style>
+<link rel="stylesheet" href="estilo.css?v=73">
+<style>#abertura{position:fixed;inset:0;z-index:2147483000;overflow:hidden;cursor:pointer;transition:opacity .35s ease}#abertura.sai{opacity:0;pointer-events:none}#abertura canvas{display:block;image-rendering:pixelated}</style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div id="abertura" aria-hidden="true"><canvas></canvas></div>
 <script>
-/* Abertura em ASCII: o veleiro da capa, a lua e a gaivota (tirados das próprias pinturas),
-   o mar com o reflexo do navio e as estrelas se formam caractere por caractere.
-   Uma vez por sessão (cada vez que o app é aberto). ?abertura=1 força, ?abertura=0 desliga. */
+/* Abertura: céu preto cheio de estrelas; a nave Cachalote (img/cachalote.png, em pixel art) chega, abre a escotilha
+   e o site aparece por dentro dela, até tomar a tela. Uma vez por sessão; um toque pula.
+   ?abertura=1 força, ?abertura=0 desliga. Com "menos movimento", não aparece. */
 (()=>{
  const el=document.getElementById('abertura'),q=new URLSearchParams(location.search).get('abertura');
  let vista=null;try{vista=sessionStorage.getItem('abertura')}catch(e){}
  if(q!=='1'&&(q==='0'||vista||matchMedia('(prefers-reduced-motion: reduce)').matches)){el.remove();return}
  try{sessionStorage.setItem('abertura','1')}catch(e){}
- const cv=el.firstElementChild,ctx=cv.getContext('2d',{alpha:false}),D=Math.min(devicePixelRatio||1,2);
- // rampa longa: do mais claro (quase vazio) ao mais cheio
- const RAMP=" .'`^\",:;Il!i><~+_-?][}{1)(|tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$",
-  GLY='!#$%&*+=?@^~<>/\\|01{}[]',TIT='A C E R V O',TEMA=document.documentElement.dataset.tema,FUNDO=TEMA==='espaco'?'#000000':TEMA?'#21140b':'#141d2c',TAN=TEMA==='steampunk'?'#dba850':'#D5B893',CREME='#efe6c4';
- el.style.background=FUNDO;
- const carrega=s=>{const i=new Image();i.src=s;return i};
- const IMG=TEMA?{navio:carrega(TEMA==='espaco'?'img/nave.webp?v=72':'img/inventor.webp?v=72')}:{navio:carrega('img/navio.webp'),lua:carrega('img/lua.webp'),gaivota:carrega('img/gaivota.webp')}; // nos outros temas, só o desenho no centro
- let W,H,fs,cw,chh,cols,rows,wl,rnd,maxd=1,cx=0,cy=0,raf=0,ult=0,saindo=false,feito={};
- let camadas={},ocup=new Uint8Array(0),reflexo=new Map(),casco=[0,0];
- const t0=performance.now(),DUR=4.2;
- const fonte=b=>(b?'bold ':'')+fs+'px "Courier New",ui-monospace,Menlo,Consolas,monospace';
- function layout(){
-  W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;ctx.setTransform(D,0,0,D,0,0);
-  fs=Math.max(6.5,Math.min(10,W/150));ctx.font=fonte();ctx.textBaseline='top';
-  cw=ctx.measureText('M').width;chh=fs*1.05;cols=Math.ceil(W/cw);rows=Math.ceil(H/chh);wl=TEMA?rows:Math.round(rows*.6);
-  rnd=new Float32Array(cols*rows);for(let i=0;i<rnd.length;i++)rnd[i]=Math.random();
-  cx=cols/2;cy=TEMA?rows/2:wl;maxd=Math.hypot(cols*cw/2,rows*chh*.6);
-  camadas={};feito={};ocup=new Uint8Array(cols*rows);reflexo=new Map();montar();
+ const cv=el.firstElementChild,x=cv.getContext('2d'),nave=new Image(),LN=395,AN=194,EX=217.5,EY=115,RAIO=30.5,OVAL=1.089,INC=.2153, // tamanho do desenho; centro, raio e altura relativa da escotilha; inclinação da nave
+  CHEGA=1.6,ABRE=1.9,ENTRA=2.55,FIM=3.7,FOGO=['#1d3f8f','#2f7be0','#7cc8ff','#eafaff'],
+  lim=v=>Math.max(0,Math.min(1,v)),macio=v=>v*v*(3-2*v);
+ let W,H,ceu=[],t=0,antes=0,ini=performance.now(),pronta=false,raf=0,fora=false;
+ const ret=(a,b,l,h,c)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),l,h)};
+ function arruma(){
+  const d=devicePixelRatio||1,p=Math.max(1,Math.round(Math.min(innerWidth*(innerWidth<700?1:.72),innerHeight*1.2)*d/LN))/d; // cada pixel da arte ocupa um número inteiro de pixels do aparelho
+  W=Math.ceil(innerWidth/p);H=Math.ceil(innerHeight/p);cv.width=W;cv.height=H;cv.style.width=W*p+'px';cv.style.height=H*p+'px';
+  ceu=Array.from({length:Math.round(W*H/170)},(_,i)=>{const c=Math.random(),g=Math.random();return{x:Math.random()*W,y:Math.random()*H,f:Math.random()*6.3,v:[2,5,11][i%3],n:g>.985?3:g>.95?1:0,c:c>.95?'#e0705c':c>.88?'#6fc9c9':c>.8?'#f6c04f':['#5b6068','#9a9fa6','#f4f4ec'][i%3]}});
  }
- /* Transforma uma imagem num bloco de caracteres: brilho -> rampa, bordas fortes -> traços (| / \ _),
-    cor de cada ponto clareada para aparecer no fundo escuro. */
- function ascii(img,sc,sr,left,top,o={}){
-  const c=document.createElement('canvas');c.width=sc;c.height=sr;const x=c.getContext('2d',{willReadFrequently:true});
-  x.imageSmoothingQuality='high';x.drawImage(img,0,0,sc,sr);let d;try{d=x.getImageData(0,0,sc,sr).data}catch(e){return[]}
-  const n=sc*sr,L=new Float32Array(n),A=new Uint8Array(n),vals=[];
-  for(let i=0;i<n;i++){const k=i*4;A[i]=d[k+3];L[i]=(.299*d[k]+.587*d[k+1]+.114*d[k+2])/255;if(A[i]>110)vals.push(L[i])}
-  vals.sort((a,b)=>a-b);const lo=vals[Math.floor(vals.length*.02)]||0,hi=vals[Math.floor(vals.length*.98)]||1,sp=Math.max(.05,hi-lo);
-  const lum=i=>Math.min(1,Math.max(0,(L[i]-lo)/sp)),cel=[],cl=(v,g)=>Math.round(Math.min(255,(o.base??45)+v*(o.ganho??.86)+g));
-  for(let y=0;y<sr;y++)for(let i=0;i<sc;i++){const p=y*sc+i;if(A[p]<(o.alfa??110))continue;
-   const row=top+y,col=left+i;if(o.ate!=null&&row>=o.ate)continue;if(col<0||col>=cols||row<0||row>=rows)continue;
-   let v=Math.pow(lum(p),o.gama??.85),ch=RAMP[Math.max(1,Math.min(RAMP.length-1,Math.round(v*(RAMP.length-1))))];
-   if(o.bordas&&i>0&&y>0&&i<sc-1&&y<sr-1){
-    const g=(a,b)=>lum(p+a+b*sc);
-    const gx=-g(-1,-1)-2*g(-1,0)-g(-1,1)+g(1,-1)+2*g(1,0)+g(1,1),gy=-g(-1,-1)-2*g(0,-1)-g(1,-1)+g(-1,1)+2*g(0,1)+g(1,1),m=Math.hypot(gx,gy);
-    if(m>o.bordas){const a=((Math.atan2(gy,gx)*180/Math.PI)+180)%180;ch=a<22.5||a>=157.5?'|':a<67.5?'/':a<112.5?(v>.5?'=':'_'):'\\'}
-   }
-   const k=p*4,bri=v*40;
-   cel.push([col,row,ch,`rgb(${cl(d[k],bri)},${cl(d[k+1],bri)},${cl(d[k+2],bri)})`,v]);
+ const disco=(cx,cy,r,f)=>{for(let i=-Math.floor(r);i<=r;i++){const m=Math.floor(Math.sqrt(r*r-i*i)*OVAL);f(Math.round(cx)+i,Math.round(cy-i*INC)-m,m*2+1)}};
+ function pinta(agora){
+  const cx=W/2,cy=H/2,k=lim((t-ENTRA)/(FIM-ENTRA)),z=Math.pow(Math.hypot(W,H)/2/RAIO*1.15,k*k*(2-k)),rel=(agora-ini)/1000;
+  x.imageSmoothingEnabled=false;x.fillStyle='#000';x.fillRect(0,0,W,H);
+  for(const e of ceu){ // estrelas: passam devagar e, na entrada, correm para fora
+   const px=(e.x+rel*e.v)%W,b=Math.sin(rel*2+e.f),f=1+(z-1)*e.v*.05,a=cx+(px-cx)*f,o=cy+(e.y-cy)*f;x.globalAlpha=lim(rel*2.5-e.f*.12)*(b<-.7?.45:1);
+   if(k>.05){const r=Math.min(14,z*1.5),g=Math.hypot(a-cx,o-cy)||1;for(let i=0;i<r;i++)ret(a+(a-cx)/g*i,o+(o-cy)/g*i,1,1,e.c);continue}
+   ret(a,o,1,1,e.c);if(e.n&&b>0){ret(a-e.n,o,e.n*2+1,1,'#8fa5a8');ret(a,o-e.n,1,e.n*2+1,'#8fa5a8');ret(a,o,1,1,'#fff')}
   }
-  return cel;
+  x.globalAlpha=1;if(!pronta)return;
+  const c=lim(t/CHEGA),falta=Math.pow(1-c,3),nx=cx+falta*(W/2+EX+20),ny=cy+Math.sin(t*2.6)*3*(1-k)+falta*(W/2+EX)*INC,forca=.25+falta*1.6;
+  for(const [bx,m,gr] of [[366,46,19],[380,81,16]]){const L=Math.round((26+forca*60+Math.sin(t*40+m)*4));for(let i=0;i<L;i++){const u=i/L,h=gr*Math.pow(1-u,.7);FOGO.forEach((cor,j)=>{const g=Math.round(h*(1-j*.24)-u*j*2);if(g>0&&!(j<2&&u>.55&&(i+Math.floor(t*24))%3===0))ret(nx+(bx-EX+i)*z,ny+(m-EY-g-i*INC)*z,Math.ceil(z),Math.ceil(g*2*z),cor)})}}
+  x.drawImage(nave,Math.round(nx-EX*z),Math.round(ny-EY*z),Math.round(LN*z),Math.round(AN*z));
+  const ab=macio(lim((t-ABRE)/(ENTRA-ABRE))),r=RAIO*ab*z;
+  if(r>0){if(ab<1||k<.5)disco(nx,ny,Math.min(r+2*z,RAIO*z),(a,b,l)=>ret(a,b,1,l,'#ffe99a'));disco(nx,ny,r,(a,b,l)=>x.clearRect(a,b,1,l))} // o furo mostra o site atrás
  }
- function montar(){
-  const nv=IMG.navio,lu=IMG.lua,ga=IMG.gaivota,ok=i=>i.complete&&i.naturalWidth;
-  if(TEMA){camadas.lua=camadas.lua||{cel:[]};camadas.gaivota=camadas.gaivota||{cel:[],x:0,y:0};if(camadas.navio||!ok(nv))return;
-   let sr=Math.floor(rows*.7),sc=Math.round(sr*nv.naturalWidth/nv.naturalHeight*chh/cw);if(sc>cols*.94){sc=Math.round(cols*.94);sr=Math.round(sc*nv.naturalHeight/nv.naturalWidth*cw/chh)}
-   const top=Math.round((rows-sr)*.42),left=Math.round((cols-sc)/2);camadas.navio={cel:ascii(nv,sc,sr,left,top,{bordas:1.15}),top,left,sc};for(const c of camadas.navio.cel)ocup[c[1]*cols+c[0]]=1;return}
-  if(!camadas.navio&&ok(nv)){
-   let sr=Math.floor((wl-3)/.74),sc=Math.round(sr*nv.naturalWidth/nv.naturalHeight*chh/cw);
-   if(sc>cols*.9){sc=Math.round(cols*.9);sr=Math.round(sc*nv.naturalHeight/nv.naturalWidth*cw/chh)}
-   const top=wl-Math.round(sr*.74),left=Math.round((cols-sc)/2);
-   camadas.navio={cel:ascii(nv,sc,sr,left,top,{bordas:1.15,ate:wl+4}),top,left,sc};
-   casco=[left+sc*.12,left+sc*.9];
-   for(const c of camadas.navio.cel){if(c[1]<wl+1)ocup[c[1]*cols+c[0]]=1;
-    if(c[1]<wl){const ry=wl+Math.round((wl-c[1])*.55);if(ry<rows)reflexo.set(ry*cols+c[0],c)}}
-  }
-  if(!camadas.lua&&ok(lu)){
-   let sc=Math.max(14,Math.round(cols*.16)),sr=Math.round(sc*lu.naturalHeight/lu.naturalWidth*cw/chh);
-   if(sr>rows*.2){sr=Math.round(rows*.2);sc=Math.round(sr*lu.naturalWidth/lu.naturalHeight*chh/cw)}
-   const left=cols-sc-Math.round(cols*.06),top=Math.max(1,Math.round(rows*.05));
-   camadas.lua={cel:ascii(lu,sc,sr,left,top,{base:70,ganho:.8,gama:.75,bordas:1.6})};
-   for(const c of camadas.lua.cel)ocup[c[1]*cols+c[0]]=1;
-  }
-  if(!camadas.gaivota&&ok(ga)&&camadas.navio){
-   const s=camadas.navio,sc=Math.max(8,Math.round(s.sc*.24)),sr=Math.round(sc*ga.naturalHeight/ga.naturalWidth*cw/chh);
-   camadas.gaivota={cel:ascii(ga,sc,sr,0,0,{base:60,ganho:.85,bordas:1.4}),x:s.left-Math.round(sc*.35),y:Math.max(3,s.top+Math.round(sr*.1))};
-  }
- }
- // momento em que cada célula aparece: a luz se espalha a partir do navio
- const quando=(x,y)=>.1+Math.hypot((x-cx)*cw,(y-cy)*chh)/maxd*1.25+rnd[((y*cols+x)%rnd.length+rnd.length)%rnd.length]*.35;
- function cel(ch,x,y,e,cor,a=1,dx=0,dy=0){
-  const t=quando(x,y);if(e<t-.25)return;
-  if(e<t){ctx.globalAlpha=.4*a;ctx.fillStyle=TAN;ch=GLY[(Math.random()*GLY.length)|0]}
-  else{ctx.globalAlpha=a;ctx.fillStyle=cor}
-  ctx.fillText(ch,x*cw+dx,y*chh+dy);
- }
- function quadro(now){
-  raf=requestAnimationFrame(quadro);
-  if(now-ult<33)return;ult=now;            // 30 quadros por segundo, ar de tela antiga
-  const e=(now-t0)/1000;
-  if(!camadas.navio||!camadas.lua||!camadas.gaivota)montar();
-  ctx.globalAlpha=1;ctx.fillStyle=FUNDO;ctx.fillRect(0,0,W,H);
-  // céu: um leve clarão perto do horizonte
-  const gr=ctx.createLinearGradient(0,wl*chh*.4,0,wl*chh);gr.addColorStop(0,'rgba(40,58,86,0)');gr.addColorStop(1,'rgba(64,84,112,.45)');
-  if(!TEMA){ctx.fillStyle=gr;ctx.fillRect(0,0,W,wl*chh)}
-  // estrelas: pontos, algumas cruzes brilhantes
-  if(TEMA!=='steampunk')for(let y=0;y<wl-1;y++)for(let x=0;x<cols;x++){const i=y*cols+x,r=rnd[i];if(r>.016||ocup[i])continue;
-   const a=.25+.75*Math.abs(Math.sin(e*(1.5+r*60)+r*900));cel(r<.0015?'+':r<.005?'*':r<.01?'.':'`',x,y,e,r<.005?CREME:TAN,a*(1-y/wl*.5))}
-  // lua
-  if(camadas.lua)for(const [x,y,ch,cor] of camadas.lua.cel)cel(ch,x,y,e,cor,1,0,Math.sin(e*.8)*chh*.3);
-  // mar: ondas que crescem para perto de quem olha, brilho da lua, reflexo do navio e espuma no casco
-  const lx=camadas.lua?cols*.86:cols*.5;
-  for(let y=wl;y<rows;y++){
-   const p=(y-wl)/Math.max(1,rows-wl),esc=1/(.35+p*1.6),cor=`rgb(${Math.round(176-p*100)},${Math.round(192-p*104)},${Math.round(210-p*86)})`,ofs=Math.round(Math.sin(y*.7+e*3)*1.3);
-   for(let x=0;x<cols;x++){const i=y*cols+x;if(ocup[i])continue;
-    const rf=reflexo.get(y*cols+x-ofs);
-    if(rf&&rnd[i]>.12){cel(rf[2],x,y,e,rf[3],.32*(1-p*.6));continue}
-    const v=Math.sin(x*.24*esc-e*2.1+y*1.25)*.55+Math.sin(x*.08*esc+e*1.15-y*.5)*.3+Math.sin(x*.5*esc+e*3.3+y*2.1)*.15;
-    const glint=Math.abs(x-lx)<cols*(.02+p*.06)&&rnd[i]>.5&&Math.sin(e*5+x*.7+y)>.2;
-    const espuma=y<wl+3&&x>casco[0]&&x<casco[1]&&rnd[i]>.35;
-    let ch=v>.8?'^':v>.55?'~':v>.25?'-':v>0?'_':v>-.35?'.':v>-.6?',':'';
-    if(espuma){ch=rnd[i]>.75?'o':rnd[i]>.55?'*':'~'}
-    if(glint)ch=rnd[i]>.8?'*':'-';
-    if(!ch)continue;
-    cel(ch,x,y,e,ch==='^'||glint||espuma?CREME:cor,(espuma?.9:1)-p*.25)}}
-  // navio, balançando de leve
-  const by=Math.sin(e*1.6)*chh*.35;
-  if(camadas.navio)for(const [x,y,ch,cor] of camadas.navio.cel)cel(ch,x,y,e,cor,y>=wl?Math.max(.15,1-(y-wl+1)/5):1,0,by);
-  // gaivota da pintura, planando
-  if(camadas.gaivota&&e>.6){const g=camadas.gaivota,dx=(Math.sin(e*.9)*3+e*1.2)*cw,dy=Math.sin(e*1.4)*chh*1.2;
-   ctx.globalAlpha=Math.min(1,(e-.6)*2);for(const [x,y,ch,cor] of g.cel){ctx.fillStyle=cor;ctx.fillText(ch,(g.x+x)*cw+dx,(g.y+y)*chh+dy)}}
-  // nome, maior que o resto
-  const tf=Math.max(14,fs*2),tcw=tf*.6,ty=H-tf*2.6,tx=(W-TIT.length*tcw)/2;
-  ctx.font='bold '+tf+'px "Courier New",ui-monospace,Menlo,Consolas,monospace';
-  ctx.globalAlpha=1;ctx.fillStyle=FUNDO;ctx.fillRect(tx-tcw*2,ty-tf*.5,tcw*(TIT.length+4),tf*2);
-  for(let i=0;i<TIT.length;i++){const t=1.3+i*.07;if(e<t-.15||TIT[i]===' ')continue;
-   ctx.fillStyle=TAN;ctx.globalAlpha=e<t?.5:1;ctx.fillText(e<t?GLY[(Math.random()*GLY.length)|0]:TIT[i],tx+i*tcw,ty)}
-  ctx.font=fonte();ctx.globalAlpha=1;
-  if(e>DUR)sair();
- }
- function sair(){if(saindo)return;saindo=true;el.classList.add('sai');setTimeout(()=>{cancelAnimationFrame(raf);el.remove();removeEventListener('resize',layout);removeEventListener('keydown',sair)},650)}
- el.addEventListener('pointerdown',sair);addEventListener('keydown',sair);addEventListener('resize',layout);
- layout();raf=requestAnimationFrame(quadro);
+ function sai(){if(fora)return;fora=true;el.classList.add('sai');removeEventListener('resize',arruma);removeEventListener('keydown',sai);setTimeout(()=>{cancelAnimationFrame(raf);el.remove()},350)}
+ function anda(agora){raf=requestAnimationFrame(anda);if(pronta&&!fora)t+=Math.min(.05,(agora-antes)/1000);antes=agora;pinta(agora);if(t>=FIM&&!fora){fora=true;cancelAnimationFrame(raf);removeEventListener('resize',arruma);removeEventListener('keydown',sai);el.remove()}}
+ nave.onload=()=>{setTimeout(()=>{pronta=true},Math.max(0,700-(performance.now()-ini)))};nave.onerror=sai;nave.src='img/cachalote.png?v=73';
+ setTimeout(()=>{if(!pronta)sai()},4000);setTimeout(sai,9000); // internet lenta ou aba parada: nunca prende o site
+ el.addEventListener('click',sai);addEventListener('keydown',sai);addEventListener('resize',arruma);arruma();pinta(ini);raf=requestAnimationFrame(anda);
 })();
 </script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -235,6 +144,6 @@
 <p class="toast" id="toast" role="status" hidden></p>
 
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=72"></script>
+<script src="app.js?v=73"></script>
 </body>
 </html>
