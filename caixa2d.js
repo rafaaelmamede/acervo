@@ -3,7 +3,7 @@
  * - Cada disco fica em pé, com a lombada para a frente. O disco da vez sobe e vira a capa para quem olha.
  *   estado(): {l:[{id,img,nome,cor,album,ok}], busca, atual:id}; ok: combina com a busca   acoes: foca(disco), escolhe(id)
  */
-const V = '?v=85', W = 300, X0 = 12, Y0 = 189, LF = 204, KF = .14, KL = -30 / 66, N = 96, SOBE = 86, POR = 80;
+const V = '?v=86', W = 300, X0 = 12, Y0 = 189, LF = 204, KF = .14, KL = -30 / 66, N = 96, SOBE = 86, POR = 80;
 const tela = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }), lim = (v, a, b) => Math.max(a, Math.min(b, v)), suave = t => t * t * (3 - 2 * t);
 
 export function criaCaixa({ estado, acoes }) {

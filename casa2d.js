@@ -4,9 +4,9 @@ export async function criaCasa2d({mudou,vira:pedeVira,noite:noite0=true}){
 const cv=document.createElement('canvas'),el=document.createElement('p');cv.className='px-cv';cv.tabIndex=0;cv.setAttribute('role','img');el.className='px-fala';el.hidden=true;el.setAttribute('role','status');
 let sec=null,roda=0,larg=640,alt=400;const c=cv.getContext('2d'),W=2160,HH=420,CX=545,CY=0,CHAO=326,A1=230,A2=134,F=Math.floor,R=Math.round,sin=Math.sin,rnd=Math.random;
 const PARADO=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const DAD=await fetch('img/casa/dados.json?v=85').then(r=>{if(!r.ok)throw r.status;return r.json()}),I={};
+const DAD=await fetch('img/casa/dados.json?v=86').then(r=>{if(!r.ok)throw r.status;return r.json()}),I={};
 const par=['fundo','casa','frente','dentro','ilha','mago','gente','pato','galinha','vaca','ovelha','gato','pas','nuvem0','nuvem1','nuvem2','monte0','monte1','mata','astro'];
-await Promise.all([...par.flatMap(n=>[n+'_n',n+'_d']),'fogo','forja','fogao'].map(n=>new Promise((ok,no)=>{const i=I[n]=new Image;i.onload=ok;i.onerror=()=>no(n);i.src='img/casa/'+n+'.png?v=85'})));
+await Promise.all([...par.flatMap(n=>[n+'_n',n+'_d']),'fogo','forja','fogao'].map(n=>new Promise((ok,no)=>{const i=I[n]=new Image;i.onload=ok;i.onerror=()=>no(n);i.src='img/casa/'+n+'.png?v=86'})));
 let noite=noite0,dentro=false,s=2,dpr=1,VW=640,VH=400,cam=0,alvo=null,solto=0,t=0,troca=null,vel=0;
 const im=n=>I[n+(noite?'_n':'_d')],lim=(v,a,b)=>Math.max(a,Math.min(b,v));
 const chao=x=>{const p=DAD.pg;for(let i=1;i<p.length;i++)if(x<=p[i][0]){const[a,b]=p[i-1],[d,e]=p[i];return R(b+(e-b)*(x-a)/(d-a))}return p.at(-1)[1]};

@@ -8,8 +8,8 @@
  * - "Ouvindo agora" e "Quero ouvir" usam a wishlist (status lendo e fila).
  * - O aparelho é desenhado em pixels por toca2d.js, e a caixa de discos por caixa2d.js.
  */
-import {criaToca} from './toca2d.js?v=85';
-import {criaCaixa} from './caixa2d.js?v=85';
+import {criaToca} from './toca2d.js?v=86';
+import {criaCaixa} from './caixa2d.js?v=86';
 export function criaMusica({S,sb,$,esc,imgUrl,fmtDate,stars,tools,render,toast,hashN,SPINE,pfTocador,cleanLinks,view,REDUCE,empty}){
 const TIPO={musica:'Música',album:'Álbum'},tipo=p=>p.media==='album'?'album':'musica';
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('acervo.'+k)||'null');localStorage.setItem('acervo.'+k,JSON.stringify(v))}catch(e){return null}};
@@ -183,7 +183,7 @@ function agora(){
 function discoteca(l){
  const tem=['musica','album'].filter(t=>l.some(p=>tipo(p)===t)),f=tem.length>1&&tem.includes(M.filtro)?M.filtro:'';
  M.filtro=f;queueMicrotask(()=>CX.monta($('cx-cv')));
- return`<section class="mu-disc" aria-label="Discoteca"><div class="wish-h"><b class="mu-t">Discoteca</b>${tem.length>1?`<div class="mf" role="group" aria-label="Filtrar por tipo">${[['','Tudo'],['musica','Músicas'],['album','Álbuns']].map(([k,t])=>`<button data-mu="filtro" data-f="${k}" aria-pressed="${f===k}">${t} <em>${k?l.filter(p=>tipo(p)===k).length:l.length}</em></button>`).join('')}</div>`:''}</div>
+ return`<section class="mu-disc" aria-label="Discoteca">${tem.length>1?`<div class="mf" role="group" aria-label="Filtrar por tipo">${[['','Tudo'],['musica','Músicas'],['album','Álbuns']].map(([k,t])=>`<button data-mu="filtro" data-f="${k}" aria-pressed="${f===k}">${t} <em>${k?l.filter(p=>tipo(p)===k).length:l.length}</em></button>`).join('')}</div>`:''}
   <div class="cx"><div class="cx-c"><input type="range" class="td-so" id="cx-r" min="0" max="${Math.max(0,naCaixa().length-1)}" step="1" value="0" aria-label="Folhear os discos"><canvas id="cx-cv" width="300" height="236" aria-hidden="true"></canvas></div>
    <div class="cx-i"><input type="search" id="cx-q" placeholder="Buscar disco" aria-label="Buscar disco" autocomplete="off" enterkeyhint="search" maxlength="60" value="${esc(M.q)}"><div id="cx-t" aria-live="polite"></div></div></div></section>`}
 /* a caixa: o que aparece nela depende do filtro e da busca */
