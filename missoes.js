@@ -10,8 +10,8 @@
  * Todo ingrediente usado precisa estar em ITENS e em `leva` (com a quantidade).
  */
 
-import { som, liga as ligaSom, laço } from './sons.js?v=82';
-import { MORADORES, ITENS_VILA, COLHE, VOLTA, DO_DIA } from './vila.js?v=82';
+import { som, liga as ligaSom, laço } from './sons.js?v=83';
+import { MORADORES, ITENS_VILA, COLHE, VOLTA, DO_DIA } from './vila.js?v=83';
 
 /* ---------- lugares e ingredientes (p: ponto na casa, em cubinhos; nv: andar) ---------- */
 const LUGARES = { sala: 'Sala', cozinha: 'Cozinha', lab: 'Laboratório', quarto: 'Quarto', horta: 'Horta', lago: 'Lago', quintal: 'Quintal' };

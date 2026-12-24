@@ -138,7 +138,7 @@ export const evolucao=({datas,hoje,mais,base,fechado})=>{
  if(base&&base.d){p=base.p;m=base.m;pri=mais(base.d,1)}
  if(pri)for(let d=pri;d<=hoje;d=mais(d,1)){if(ds.has(d)){p++;m=Math.max(m,p)}else if((fechado||d!==hoje)&&p){const i=nivelDe(p);p=LIMIAR[i-i%4]}}
  const i=nivelDe(p);return{pontos:p,i,max:nivelDe(m),pico:m,falta:i+1<N?LIMIAR[i+1]-p:0}};
-const V='?v=82',de=i=>{const c=CIENT[i>>2];return{id:c[0],nome:c[1],vida:c[2],cor:c[3],n:i%4,frase:c[4][i%4][0],ano:c[4][i%4][1],fez:c[4][i%4][2],curio:c[4][i%4][3]}};
+const V='?v=83',de=i=>{const c=CIENT[i>>2];return{id:c[0],nome:c[1],vida:c[2],cor:c[3],n:i%4,frase:c[4][i%4][0],ano:c[4][i%4][1],fez:c[4][i%4][2],curio:c[4][i%4][3]}};
 const dias=n=>n===1?'1 dia':n+' dias';
 /* o cientista com os poderes: 12 quadros + piscada na horizontal, 4 níveis na vertical (o poder cresce a cada nível) */
 export const poder=(i,cl='')=>{const c=de(i);return`<span class="cie-po ${cl}" style="--n:${c.n};background-image:url(img/cientistas/poder/${c.id}.png${V})" aria-hidden="true"></span>`};
@@ -146,12 +146,15 @@ export const boneco=(i,cl='')=>{const c=de(i);return`<span class="cie-px ${cl}" 
 
 export function criaCientistas({esc}){
  let d=null,ev=null,volta=null;
- const pontos=(i,at)=>`<span class="cie-niv" role="img" aria-label="Nível ${at+1} de 4">${[0,1,2,3].map(k=>`<i class="${k<=at?'on':''}"></i>`).join('')}</span>`;
+ const pontos=(i,at)=>`<span class="cie-niv" role="img" aria-label="Descoberta ${at+1} de 4">${[0,1,2,3].map(k=>`<i class="${k<=at?'on':''}"></i>`).join('')}</span>`;
+ const porc=e=>{const a=e.i<0?0:LIMIAR[e.i];return e.i+1<N?Math.round((e.pontos-a)/(LIMIAR[e.i+1]-a)*100):100};
+ /* nível no topo do menu lateral */
+ const cracha=e=>{ev=e;const c=e.i<0?null:de(e.i),pc=porc(e);return`<button type="button" class="lat-n" data-cie="${c?e.i:'lista'}" style="--cie:${c?c.cor:'#8D97A0'}" title="${c?'Ver curiosidades':'Ver os cientistas'}">${boneco(c?e.i:0,c?'':'sombra')}<span class="lat-nt"><b>Nível ${e.i+1}</b><span>${c?esc(c.nome):'Quem é?'}</span></span><span class="lat-b" role="img" aria-label="${pc}% até o próximo nível"><i style="width:${pc}%"></i></span></button>`};
  /* faixa no topo da Rotina. r={seq, feitas:[[nome,link,feito]x3], dias7:[[feito,hoje]x7]} */
- const faixa=(e,r)=>{ev=e;const ini=e.i<0,c=de(ini?0:e.i),px=e.i+1<N?de(e.i+1):null,a=ini?0:LIMIAR[e.i],pc=px?Math.round((e.pontos-a)/(LIMIAR[e.i+1]-a)*100):100,n=r.feitas.filter(f=>f[2]).length;
+ const faixa=(e,r)=>{ev=e;const ini=e.i<0,c=de(ini?0:e.i),px=e.i+1<N?de(e.i+1):null,pc=porc(e),n=r.feitas.filter(f=>f[2]).length;
   return`<section class="evo" style="--cie:${c.cor}" aria-label="Evolução da rotina">
    ${ini?`<span class="cie-cena">${boneco(0,'sombra')}</span>`:`<button type="button" class="cie-cena" data-cie="${e.i}" aria-label="Ver curiosidades de ${esc(c.nome)}">${poder(e.i)}</button>`}
-   <div class="evo-t"><b>${ini?'Quem é?':esc(c.nome)}</b>${ini?'':pontos(e.i,c.n)}<p>${ini?'Cumpra duas obrigações hoje para descobrir.':`Agora você ${esc(c.frase)}.`}</p>
+   <div class="evo-t"><b>${ini?'Quem é?':esc(c.nome)}</b>${ini?'':`<span class="evo-nv">Nível ${e.i+1}${pontos(e.i,c.n)}</span>`}<p>${ini?'Cumpra duas obrigações hoje para descobrir.':`Agora você ${esc(c.frase)}.`}</p>
     ${ini?'':`<span class="cie-barra" role="img" aria-label="${pc}% até o próximo nível"><i style="width:${Math.max(4,pc)}%"></i></span><span class="fx-d">${px?`${e.falta===1?'Falta':'Faltam'} ${dias(e.falta)} para ${px.n?'a próxima descoberta':'virar '+esc(px.nome)}`:'Você chegou ao último cientista'}</span>`}
     <button type="button" class="evo-l" data-cie="lista">Ver todos</button></div>
    <div class="evo-s"><div class="evo-n"><span class="fx-k">Sequência</span><b>${dias(r.seq)}</b><span class="est-7" role="img" aria-label="Últimos 7 dias: ${r.dias7.filter(d=>d[0]).length} cumpridos">${r.dias7.map(([f,h])=>`<i class="${f?'on':''}${h?' hj':''}"></i>`).join('')}</span></div>
@@ -170,5 +173,5 @@ export function criaCientistas({esc}){
    <ol>${CIENT.map((c,k)=>{const ab=k*4<=m,n=ab?Math.min(3,m-k*4):0,i=k*4+n,at=ev.i>=0&&ev.i>>2===k;return`<li class="${ab?'':'fech'}${at?' atual':''}" style="--cie:${c[3]}">${ab?`<button type="button" data-cie="${at?ev.i:i}">`:'<div>'}${boneco(at?ev.i:i,'p'+(ab?'':' sombra'))}<b>${esc(c[1])}</b>${ab?pontos(i,n):`<small>dia ${LIMIAR[k*4]}</small>`}${ab?'</button>':'</div>'}</li>`}).join('')}</ol></article>`;
   d.scrollTop=0;d.querySelector('#cieT').focus({preventScroll:true})};
  const abre=(q,de_)=>{volta=de_||null;if(q==='lista')return lista();const i=+q;if(i>=0&&i<=ev.max)nivel(i)};
- return{faixa,abre,subiu:e=>{ev=e;nivel(e.max,true)}};
+ return{faixa,cracha,abre,subiu:e=>{ev=e;nivel(e.max,true)}};
 }
