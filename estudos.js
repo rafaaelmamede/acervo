@@ -4,18 +4,22 @@
  * - criaEstudos(ctx): a tela. ctx traz do app.js o banco e os ajudantes de desenho.
  * Revisões: 1, 7 e 30 dias depois de terminar o assunto. Lembrou nas três, o assunto fica dominado.
  */
+import {criaMateriais} from './materiais.js?v=74';
 export const LISTA=[
- ['SUS e políticas de saúde',[['Reforma sanitária e história do SUS',2,60],['SUS na Constituição (arts. 196 a 200)',3,60],['Lei 8.080/1990',3,120],['Lei 8.142/1990 e controle social',3,60],['Decreto 7.508/2011 e regiões de saúde',2,60],['Pacto pela Saúde e financiamento',1,60],['Política Nacional de Atenção Básica',3,90],['Estratégia Saúde da Família e eMulti',2,60],['Redes de Atenção à Saúde',2,60],['Humanização e clínica ampliada',2,60],['Promoção da saúde e educação popular',2,60],['Segurança do paciente',2,60]]],
- ['Saúde coletiva e epidemiologia',[['Indicadores de saúde',3,90],['Tipos de estudo epidemiológico',2,90],['Vigilância em saúde e notificação',2,60],['Determinantes sociais da saúde',2,45],['Transição nutricional e doenças crônicas',2,60],['Planejamento e sistemas de informação',1,60]]],
+ ['SUS e políticas de saúde',[['Reforma sanitária e história do SUS',2,60],['SUS na Constituição (arts. 196 a 200)',3,60],['Lei 8.080/1990',3,120],['Lei 8.142/1990 e controle social',3,60],['Decreto 7.508/2011 e regiões de saúde',2,60],['Pacto pela Saúde e financiamento',1,60],['Política Nacional de Atenção Básica',3,90],['Estratégia Saúde da Família e eMulti',2,60],['Redes de Atenção à Saúde',2,60],['Humanização e clínica ampliada',2,60],['Promoção da saúde e educação popular',2,60],['Segurança do paciente',3,60],['Equidade e populações vulnerabilizadas',3,90],['Educação permanente em saúde',2,45],['Bioética',2,45],['NR 32 e biossegurança',3,60],['Trabalho em equipe multiprofissional',1,30]]],
+ ['Saúde coletiva e epidemiologia',[['Indicadores de saúde',3,90],['Tipos de estudo epidemiológico',2,90],['Vigilância em saúde e notificação',3,60],['Determinantes sociais da saúde',2,45],['Transição nutricional e doenças crônicas',2,60],['Planejamento e sistemas de informação',1,60]]],
  ['Alimentação e nutrição em saúde pública',[['Política Nacional de Alimentação e Nutrição',3,90],['Segurança alimentar e nutricional (LOSAN e SISAN)',2,90],['Guia Alimentar para a População Brasileira',3,90],['Guia para crianças menores de 2 anos',3,60],['Vigilância alimentar e nutricional (SISVAN)',3,60],['Programas de suplementação e carências nutricionais',2,90],['Alimentação escolar (PNAE)',2,60],['Educação alimentar e nutricional',2,60]]],
  ['Avaliação nutricional',[['Antropometria do adulto e do idoso',3,120],['Curvas de crescimento de crianças e adolescentes',3,90],['Avaliação da gestante',2,60],['Composição corporal',2,60],['Exames bioquímicos',3,120],['Inquéritos alimentares',2,60],['Triagem e avaliação subjetiva (NRS 2002, ASG, MAN, GLIM)',3,90],['Necessidades de energia e nutrientes',3,120]]],
- ['Nutrição básica e metabolismo',[['Digestão e absorção',2,90],['Carboidratos e fibras',2,90],['Proteínas e balanço nitrogenado',2,90],['Lipídios',2,90],['Vitaminas',2,120],['Minerais',2,120],['Água, eletrólitos e equilíbrio ácido-base',2,60]]],
+ ['Nutrição básica e metabolismo',[['Digestão e absorção',2,90],['Carboidratos e fibras',2,90],['Proteínas e balanço nitrogenado',2,90],['Lipídios',2,90],['Vitaminas',2,120],['Minerais',2,120],['Água, eletrólitos e equilíbrio ácido-base',2,60],['Microbiota, probióticos e prebióticos',3,60],['Estresse oxidativo, inflamação e nutrigenômica',2,60],['Nutrição esportiva',2,90]]],
  ['Ciclos da vida',[['Gestação e lactação',3,120],['Aleitamento materno e introdução alimentar',3,90],['Criança e adolescente',2,90],['Idoso',2,60]]],
- ['Nutrição clínica',[['Diabetes',3,150],['Obesidade e cirurgia bariátrica',3,120],['Hipertensão, dislipidemia e insuficiência cardíaca',3,150],['Doença renal aguda e crônica',3,180],['Doenças do fígado e do pâncreas',3,120],['Doenças do estômago e do intestino',2,150],['Câncer',2,120],['HIV e tuberculose',2,60],['Doenças pulmonares',1,60],['Desnutrição e síndrome de realimentação',3,90],['Alergias, intolerâncias e doença celíaca',2,60],['Interação entre fármacos e nutrientes',2,60],['Doenças neurológicas e disfagia',2,60]]],
+ ['Nutrição clínica',[['Diabetes',3,150],['Obesidade e cirurgia bariátrica',3,120],['Hipertensão, dislipidemia e insuficiência cardíaca',3,150],['Doença renal aguda e crônica',3,180],['Doenças do fígado e do pâncreas',3,120],['Doenças do estômago e do intestino',3,150],['Câncer',3,120],['HIV e tuberculose',2,60],['Doenças pulmonares',1,60],['Desnutrição e síndrome de realimentação',3,90],['Alergias, intolerâncias e doença celíaca',2,60],['Interação entre fármacos e nutrientes',2,60],['Doenças neurológicas e disfagia',2,60],['Transtornos alimentares',3,90],['Anemias',3,60],['Remédios para obesidade e diabetes',2,60],['Doenças da criança',2,90],['Doenças autoimunes',1,45]]],
  ['Terapia nutricional',[['Dietas hospitalares',2,60],['Nutrição enteral: indicação, vias e fórmulas',3,150],['Nutrição parenteral',3,120],['Complicações e monitoramento',3,90],['Paciente crítico, sepse e trauma',3,120],['Cirurgia e queimados',2,90],['Normas da terapia nutricional e equipe multiprofissional',2,60]]],
- ['Alimentação coletiva e higiene',[['Boas práticas (RDC 216/2004 e RDC 275/2002)',3,90],['Doenças transmitidas por alimentos',3,90],['Microbiologia e conservação de alimentos',2,90],['Planejamento de cardápios',2,90],['Gestão de unidades de alimentação',2,90],['APPCC',2,60]]],
- ['Técnica dietética, rótulos e ética',[['Fatores de correção e de cocção',2,60],['Preparo e propriedades dos alimentos',1,90],['Rotulagem nutricional',2,60],['Código de ética do nutricionista',3,60],['Lei 8.234/1991 e atribuições profissionais',2,60]]]
+ ['Alimentação coletiva e higiene',[['Boas práticas (RDC 216/2004 e RDC 275/2002)',1,90],['Doenças transmitidas por alimentos',1,90],['Microbiologia e conservação de alimentos',1,90],['Planejamento de cardápios',1,90],['Gestão de unidades de alimentação',1,90],['APPCC',1,60]]],
+ ['Técnica dietética, rótulos e ética',[['Fatores de correção e de cocção',1,60],['Preparo e propriedades dos alimentos',1,90],['Rotulagem nutricional',1,60],['Código de ética do nutricionista',3,60],['Lei 8.234/1991 e atribuições profissionais',2,60]]]
 ];
+/* Assuntos do programa oficial (Anexo III do edital 04/2026) e das provas de 2024 e 2026 que a primeira lista não tinha, e pesos que mudaram: [nome, de, para]. */
+export const NOVOS=['Equidade e populações vulnerabilizadas','Educação permanente em saúde','Bioética','NR 32 e biossegurança','Trabalho em equipe multiprofissional','Microbiota, probióticos e prebióticos','Estresse oxidativo, inflamação e nutrigenômica','Nutrição esportiva','Transtornos alimentares','Anemias','Remédios para obesidade e diabetes','Doenças da criança','Doenças autoimunes'];
+export const PESOS=[['Segurança do paciente',2,3],['Vigilância em saúde e notificação',2,3],['Doenças do estômago e do intestino',2,3],['Câncer',2,3],['Boas práticas (RDC 216/2004 e RDC 275/2002)',3,1],['Doenças transmitidas por alimentos',3,1],['Microbiologia e conservação de alimentos',2,1],['Planejamento de cardápios',2,1],['Gestão de unidades de alimentação',2,1],['APPCC',2,1],['Fatores de correção e de cocção',2,1],['Rotulagem nutricional',2,1]];
 export const REV=[1,7,30],T_REV=20;
 const FATIA=60,FOLGA=15;
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -64,6 +68,7 @@ const STATUS={novo:'Não vi',estudando:'Estudando',revisar:'Revisar',domino:'Dom
 export function criaEstudos(c){
  const {S,sb,$,esc,render,toast,kpi,ringKpi,miniBars,delBtn,today,fmtDate,ddmm,weekStart,DOW}=c;
  const E={t:[],l:[],p:null,pronto:false,erro:false,aberto:new Set(),ajuste:false};
+ const MT=criaMateriais({esc,render,materias:LISTA.map(m=>m[0])});
  const cor=s=>CORES[[...new Set(E.t.map(t=>t.subject))].indexOf(s)%CORES.length]||CORES[5];
  const plano=()=>E.p||{exam:'',exam_date:null,week:[120,120,120,120,120,0,0]};
  const conta=dias=>{const p=plano();return montaPlano({topics:E.t,log:E.l,week:p.week,prova:p.exam_date,hoje:today(),dias})};
@@ -91,7 +96,7 @@ export function criaEstudos(c){
   if(!E.pronto)return'<p class="note">Carregando…</p>';
   const p=plano(),h=today(),n=LISTA.reduce((a,m)=>a+m[1].length,0);
   if(!E.t.length)return`<section class="fx-card fx-top est-vazio"><h3>Por onde começar</h3><p>${n} assuntos de Nutrição e SUS, com tempo previsto. Dá para mudar tudo quando o edital sair.</p><button class="btn hot fx-add" id="estLista">Usar a lista geral</button></section>
-   <section class="fx-card fx-top"><header><h3>Prova e horas livres</h3></header>${formPlano()}</section>`;
+   <section class="fx-card fx-top"><header><h3>Prova e horas livres</h3></header>${formPlano()}</section>${MT.view()}`;
   const {plano:sem,falta,cabe}=conta(7),hj=sem[0]||{livre:0,feitos:minDe(h,h),itens:[]};
   const pesoT=E.t.reduce((a,t)=>a+t.weight,0),pesoF=E.t.filter(feito).reduce((a,t)=>a+t.weight,0),nf=E.t.filter(feito).length;
   const dias=p.exam_date?entre(h,p.exam_date):null,ini=weekStart(h),metaS=p.week.reduce((a,b)=>a+b,0),fezS=minDe(ini,mais(ini,6));
@@ -114,9 +119,9 @@ export function criaEstudos(c){
     ${sem.slice(1).map(d=>`<div class="est-dia"><b>${DOW[dow(d.date)]} ${ddmm(d.date)}</b>${d.itens.length?`<ul>${d.itens.map(q=>`<li><i style="background:${cor(q.t.subject)}"></i><span>${q.kind==='revisao'?'Revisar: ':''}${esc(q.t.name)}</span><em>${tempo(q.min)}</em></li>`).join('')}</ul>`:'<span class="fx-d">livre</span>'}</div>`).join('')||'<p class="note">A prova está aí.</p>'}
    </section>
   </div>
-  <section class="fx-card fx-top"><header><h3>Assuntos</h3></header>
+  <section class="fx-card fx-top"><header><h3>Assuntos</h3></header>${E.t.some(t=>NOVOS.includes(t.name))?'':`<div class="est-edital"><p>Faltam ${NOVOS.length} assuntos do edital e das últimas provas do ENARE. Alimentação coletiva quase não caiu.</p><button type="button" class="btn hot" id="estEdital">Ajustar ao ENARE</button></div>`}
    ${mats.map(m=>{const ts=E.t.filter(t=>t.subject===m),ok=ts.filter(feito).length,ab=E.aberto.has(m);return`<div class="est-mat"><button type="button" class="est-cab" data-estmat="${esc(m)}" aria-expanded="${ab}"><i style="background:${cor(m)}"></i><b>${esc(m)}</b><em>${ok}/${ts.length}</em><span class="fx-track"><b style="width:${ok/ts.length*100}%;background:${cor(m)}"></b></span></button>
-    ${ab?`<ul>${ts.map(t=>`<li><div class="fx-t"><b title="${esc(t.name)}">${esc(t.name)}</b><span>${tempo(t.minutes)}${t.status==='revisar'&&t.next_review?' · revisar em '+ddmm(t.next_review):''}</span></div>
+    ${ab?`${LISTA.some(x=>x[0]===m)?`<button type="button" class="btn est-ver" data-matver="${esc(m)}">Ver materiais</button>`:''}<ul>${ts.map(t=>`<li><div class="fx-t"><b title="${esc(t.name)}">${esc(t.name)}</b><span>${tempo(t.minutes)}${t.status==='revisar'&&t.next_review?' · revisar em '+ddmm(t.next_review):''}</span></div>
      <select data-estst="${t.id}" aria-label="Situação de ${esc(t.name)}">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${k===t.status?' selected':''}>${v}</option>`).join('')}</select>
      <select data-estpeso="${t.id}" aria-label="Peso de ${esc(t.name)}">${[1,2,3].map(k=>`<option value="${k}"${k===t.weight?' selected':''}>Peso ${k}</option>`).join('')}</select>${delBtn('study_topics',t.id,'×')}</li>`).join('')}</ul>`:''}</div>`}).join('')}
    <form class="fx-quick est-novo" id="estNovo"><label class="fx-desc">Novo assunto<input id="en-n" required maxlength="140" placeholder="Ex.: Nutrição no diabetes gestacional"></label>
@@ -124,6 +129,7 @@ export function criaEstudos(c){
     <label>Minutos<input id="en-t" type="number" inputmode="numeric" min="10" max="1200" value="60" required></label>
     <label>Peso<select id="en-p"><option>1</option><option selected>2</option><option>3</option></select></label><button class="btn hot fx-add">Adicionar</button></form>
   </section>
+  ${MT.view()}
   <div class="fx-row">
    <section class="fx-card fx-wide"><header><h3>Prova e horas livres</h3></header>${formPlano()}</section>
    <section class="fx-card"><header><h3>Horas por semana</h3></header>${miniBars(semanas,{color:'#6B4C8A',goal:metaS/60,fmt:v=>v+'h'})}</section>
@@ -132,11 +138,20 @@ export function criaEstudos(c){
  };
 
  E.click=async b=>{
+  if(MT.click(b))return true;
   if(b.dataset.estmat){const m=b.dataset.estmat;E.aberto.has(m)?E.aberto.delete(m):E.aberto.add(m);render();return true}
   if(b.id==='estLista'){
    b.disabled=true;let pos=0;const linhas=LISTA.flatMap(([subject,ts])=>ts.map(([name,weight,minutes])=>({subject,name,weight,minutes,pos:pos++})));
    const {data,error}=await sb.from('study_topics').insert(linhas).select();if(error){b.disabled=false;toast('Não foi possível criar a lista.');return true}
    E.t=data.sort((a,b)=>a.pos-b.pos);render();toast('Lista criada.');return true}
+  if(b.id==='estEdital'){
+   b.disabled=true;let pos=Math.max(0,...E.t.map(t=>t.pos));
+   const linhas=LISTA.flatMap(([subject,ts])=>ts.filter(x=>NOVOS.includes(x[0])).map(([name,weight,minutes])=>({subject,name,weight,minutes,pos:++pos})));
+   const {data,error}=await sb.from('study_topics').insert(linhas).select();if(error){b.disabled=false;toast('Não foi possível ajustar.');return true}
+   E.t.push(...data.sort((a,b)=>a.pos-b.pos));
+   /* só muda o peso que ainda está como veio na primeira lista */
+   try{await Promise.all(PESOS.map(([n,de,para])=>{const t=E.t.find(t=>t.name===n&&t.weight===de);return t&&salva(t,{weight:para})}));toast('Lista ajustada ao ENARE.')}catch(e){toast('Os assuntos entraram, mas alguns pesos não mudaram.')}
+   render();return true}
   if(b.dataset.est){
    const [ato,id,m]=b.dataset.est.split(':'),t=E.t.find(x=>x.id===id),min=Number(m);if(!t)return true;
    b.closest('.est-bt').querySelectorAll('button').forEach(x=>x.disabled=true);
@@ -165,6 +180,7 @@ export function criaEstudos(c){
   return true;
  };
  E.change=async s=>{
+  if(MT.change(s))return true;
   const id=s.dataset.estst||s.dataset.estpeso;if(!id)return false;const t=E.t.find(x=>x.id===id);
   const r=s.dataset.estpeso?{weight:Number(s.value)}:s.value==='revisar'?fecha():{status:s.value,reviews:s.value==='domino'?REV.length:0,next_review:null};
   try{await salva(t,r)}catch(e){toast('Não foi possível salvar.')}render();return true;

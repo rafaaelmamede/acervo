@@ -1553,3 +1553,24 @@ body>footer{position:sticky;top:100vh}
  .est-plano{grid-template-columns:1fr}.est-plano fieldset{grid-template-columns:repeat(4,minmax(0,1fr))}}
 nav.subnav.fx-tabs{scrollbar-width:none}
 @media(max-width:600px){nav.subnav.fx-tabs a{padding:8px 12px;flex:1 0 auto;justify-content:center}}
+/* materiais do ENARE */
+.est-edital{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#25344f0a;border-radius:14px;padding:12px 16px;margin-bottom:10px}
+.est-edital p{margin:0;flex:1 1 260px;font:500 15px/1.45 Figtree,system-ui,sans-serif;color:#25344F}
+.est-ver{min-height:44px;padding:6px 16px;margin:2px 0 6px 20px;font-size:14px;background:#25344f10;color:#25344F;border-color:transparent}
+#estMateriais{scroll-margin-top:90px}
+.mat-filtro{display:grid;gap:10px;margin-bottom:12px}
+.mat-tipos{display:flex;flex-wrap:wrap;gap:6px}
+.mat-tipos button{min-height:44px;padding:6px 14px;border:0;border-radius:999px;background:#25344f10;color:#25344F;font:600 14px Figtree,system-ui,sans-serif}
+.mat-tipos button[aria-pressed=true]{background:#25344F;color:#fff}
+.mat-filtro select{min-height:46px;border-radius:10px;background:#fff;border-color:#25344f30;max-width:360px}
+.mat-lista{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+.mat-lista a{display:grid;align-content:center;gap:2px;min-height:60px;height:100%;padding:10px 4px;border-bottom:1px solid #25344f12;color:#25344F;text-decoration:none}
+.mat-lista a:hover b,.mat-lista a:focus-visible b{text-decoration:underline}
+.mat-lista b{font:600 15px/1.3 Figtree,system-ui,sans-serif}
+.mat-lista span{font:500 13px/1.35 Figtree,system-ui,sans-serif;color:#6F4D38}
+.mat-mais{margin-top:14px;min-height:44px}
+.mat-nota{margin:0 0 12px;font:500 13px/1.4 Figtree,system-ui,sans-serif;color:#6F4D38}
+.mat-caiu{list-style:none;margin:0;padding:0;display:grid;gap:11px}
+.mat-caiu li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font:500 14px Figtree,system-ui,sans-serif;color:#25344F}
+.mat-caiu em{font-style:normal;font-weight:700}
+@media(max-width:600px){.mat-lista{grid-template-columns:1fr}.mat-filtro select{max-width:none}.est-ver{margin-left:0}.est-edital .btn{width:100%}}
