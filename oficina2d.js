@@ -5,7 +5,7 @@
  */
 const S = Math.sin, C = Math.cos, PI = Math.PI, TAU = PI * 2, chao = Math.floor, lim = (v, a, b) => Math.max(a, Math.min(b, v)), mod = (a, b) => ((a % b) + b) % b;
 const hz = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
-const abre = (n, _, __, u = 'img/oficina/' + n + '.png?v=84') => new Promise((ok, no) => { let vez = 0; const i = new Image(); i.onload = () => ok([n, i]); i.onerror = () => ++vez > 4 ? no(new Error('imagem não carregou: ' + i.src)) : setTimeout(() => { i.src = u + '&r=' + vez; }, 400 * vez * vez); i.src = u; }); // tenta de novo se a internet falhar
+const abre = (n, _, __, u = 'img/oficina/' + n + '.png?v=85') => new Promise((ok, no) => { let vez = 0; const i = new Image(); i.onload = () => ok([n, i]); i.onerror = () => ++vez > 4 ? no(new Error('imagem não carregou: ' + i.src)) : setTimeout(() => { i.src = u + '&r=' + vez; }, 400 * vez * vez); i.src = u; }); // tenta de novo se a internet falhar
 const LW = 1200, LH = 800, CHAO = 532, MEZ = 380, ALTO = 236, FOGO = ['#7a1c04', '#b93a06', '#e86a10', '#fb9a24', '#ffc850', '#ffe998'];
 const QUADROS = { volante: 8, 'eng-a': 6, 'eng-b': 6, 'eng-c': 6, 'eng-d': 6, 'eng-e': 6, 'eng-f': 6 }, GENTE = ['velho', 'rapaz', 'barbudo', 'robo'], CW = 88, CH = 92, OX = 44, OY = 86;
 

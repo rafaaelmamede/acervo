@@ -1,28 +1,39 @@
-/* Músicas: o rádio, a opinião ao lado e a discoteca. Carregado só quando a página abre.
- * - Cada publicação do tipo "musica" é uma estação do mostrador; a mais nova fica à esquerda.
+/* Músicas: o toca-discos, a opinião ao lado e a discoteca. Carregado só quando a página abre.
+ * - Cada publicação do tipo "musica" é um disco, com a capa no selo. O prato gira e o braço anda junto com o trecho.
+ * - Arrastar o braço até o disco toca daquele ponto; de volta ao descanso, para. O botão Ouvir faz o mesmo pelo teclado.
  * - O som é o trecho de cerca de 30 segundos do iTunes, buscado pelo código guardado em links (itf = faixa, ita = álbum).
  * - Com o link do Spotify, YouTube ou Deezer em links.ouvir, "Ouvir inteira" abre o tocador oficial.
  * - Modo "Ao vivo": estações de verdade, do diretório aberto Radio Browser (sem chave). O som continua ao mudar de página, com um
  *   controle pequeno embaixo. As favoritas ficam no aparelho (localStorage).
  * - "Ouvindo agora" e "Quero ouvir" usam a wishlist (status lendo e fila).
+ * - O aparelho é desenhado em pixels por toca2d.js, e a caixa de discos por caixa2d.js.
  */
+import {criaToca} from './toca2d.js?v=85';
+import {criaCaixa} from './caixa2d.js?v=85';
 export function criaMusica({S,sb,$,esc,imgUrl,fmtDate,stars,tools,render,toast,hashN,SPINE,pfTocador,cleanLinks,view,REDUCE,empty}){
 const TIPO={musica:'Música',album:'Álbum'},tipo=p=>p.media==='album'?'album':'musica';
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('acervo.'+k)||'null');localStorage.setItem('acervo.'+k,JSON.stringify(v))}catch(e){return null}};
-const M={modo:LS('radioModo')==='vivo'?'vivo':'meu',toca:false,espera:false,inteira:false,filtro:''},trechos=new Map(),buscados=new Set();
+const M={modo:LS('radioModo')==='vivo'?'vivo':'meu',toca:false,espera:false,inteira:false,filtro:'',q:''},trechos=new Map(),buscados=new Set();
 const lista=()=>S.posts.filter(p=>p.kind==='musica');
 const atual=()=>{const l=lista();return l.find(p=>p.id===S.pick.musica)||l[0]};
-const pos=(i,n)=>n<2?.5:.05+.9*i/(n-1);
-const freq=(i,n)=>(88+pos(i,n)*20).toFixed(1).replace('.',',');
 const lk=p=>cleanLinks(p.links),chave=p=>{const L=lk(p);return tipo(p)==='album'?(L.ita?'a'+L.ita:''):(L.itf?'f'+L.itf:'')};
 const capa=(p,cls='')=>{const im=imgUrl(p.img);return`<span class="mu-capa ${cls}" style="--c:${SPINE[hashN(p.id||p.title)%SPINE.length]}">${im?`<img src="${im}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<b>${esc(p.title)}</b>`}</span>`};
 
 /* ---------- som ---------- */
 const som=new Audio();som.preload='none';
+let vol=Math.min(1,Math.max(0,LS('volume')??1)),entrada=0;som.volume=vol;
+const volOk=(()=>{const a=new Audio();a.volume=.5;return a.volume===.5})(); /* no iPhone, só os botões do aparelho mudam o volume */
+/* em 45 rotações o trecho corre 35% mais rápido e mais agudo, como no aparelho de verdade */
+let rot45=false,comeco=0;
+function corre(){som.preservesPitch=som.webkitPreservesPitch=false;som.defaultPlaybackRate=som.playbackRate=rot45?1.35:1}
+/* o som entra aos poucos, enquanto o braço desce */
+function entra(){clearInterval(entrada);let k=0;som.volume=0;entrada=setInterval(()=>{k+=.1;som.volume=Math.min(1,k)*vol;if(k>=1)clearInterval(entrada)},60)}
 let chiadoCtx=null;
-function chiado(){
- try{chiadoCtx=chiadoCtx||new AudioContext();const c=chiadoCtx,n=c.sampleRate*.28|0,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
-  const s=c.createBufferSource(),g=c.createGain();s.buffer=b;g.gain.value=.05;s.connect(g).connect(c.destination);s.start()}catch(e){}
+function agulha(){ /* a agulha encosta: um toque grave e uns estalinhos */
+ try{chiadoCtx=chiadoCtx||new AudioContext();const c=chiadoCtx,n=c.sampleRate*.9|0,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++){const t=i/c.sampleRate;d[i]=Math.sin(t*380)*Math.exp(-t*38)*.7+(Math.random()*2-1)*.03*(1-i/n)}
+  for(let k=0;k<14;k++){const o=Math.random()*(n-90)|0,f=.15+Math.random()*.35;for(let i=0;i<80;i++)d[o+i]+=(Math.random()*2-1)*f*Math.exp(-i/14)}
+  const s=c.createBufferSource(),g=c.createGain();s.buffer=b;g.gain.value=.16*vol;s.connect(g).connect(c.destination);s.start()}catch(e){}
 }
 /* busca os trechos de todas as estações de uma vez, para o toque em "Ouvir" responder na hora */
 async function busca(l){
@@ -37,21 +48,21 @@ async function busca(l){
    }catch(e){lote.forEach(id=>buscados.delete(t+id))}}};
  await Promise.all([pega('f'),pega('a')]);
 }
-async function ouve(){
- const p=atual();if(!p)return;paraVivo();
+async function ouve(ini=0){
+ const p=atual();if(!p)return;paraVivo();clearTimeout(espT);
  if(M.inteira){M.inteira=false;pinta(true)}
  const k=chave(p);
  if(k&&!trechos.has(k)){M.espera=true;liga();await busca([p]);for(let i=0;i<30&&!trechos.has(k)&&buscados.has(k);i++)await new Promise(r=>setTimeout(r,300));M.espera=false;if(atual()?.id!==p.id||view()!=='musicas')return liga()}
  const t=k&&trechos.get(k);
- if(!t){para();toast(k&&!trechos.has(k)?'Sem conexão para buscar o trecho.':'Esta estação não tem trecho para tocar.');return}
- som.src=t.url;M.toca=true;liga();
+ if(!t){para();toast(k&&!trechos.has(k)?'Sem conexão para buscar o trecho.':'Este disco não tem trecho para tocar.');return}
+ comeco=ini;corre();som.src=t.url;M.espera=false;M.toca=true;liga();agulha();entra();
+ if(ini>0)som.addEventListener('loadedmetadata',()=>{som.currentTime=ini*som.duration},{once:true});
  try{await som.play()}catch(e){if(e.name==='AbortError')return;para();toast(e.name==='NotAllowedError'?'Toque em Ouvir de novo.':'Não foi possível tocar agora.')}
 }
-function para(){M.toca=M.espera=false;som.pause();liga()}
+function para(){clearTimeout(espT);M.toca=M.espera=false;som.pause();liga()}
 som.addEventListener('ended',()=>{const l=lista(),i=l.indexOf(atual());
  for(let n=1;n<l.length;n++){const p=l[(i+n)%l.length];if(trechos.get(chave(p))){sintoniza(p.id);return}}
  para()});
-som.addEventListener('timeupdate',()=>M.modo==='meu'&&$('radio')?.style.setProperty('--ja',som.duration?som.currentTime/som.duration:0));
 som.addEventListener('error',()=>{if(M.toca){para();toast('Não foi possível tocar agora.')}});
 
 /* ---------- ao vivo ---------- */
@@ -79,7 +90,7 @@ async function carregaVivo(){
  V.l=l;V.sel=l.find(x=>x.id===V.sel?.id)||l[0]||null;V.pronto=true;
  if(view()==='musicas'&&M.modo==='vivo'){pintaVivo();pintaLista()}
 }
-const ar=new Audio();ar.preload='none';let arT=0;
+const ar=new Audio();ar.preload='none';ar.volume=vol;let arT=0;
 function ouveVivo(){
  const e=V.sel;if(!e)return;if(M.toca||M.espera)para();
  V.espera=true;V.on=false;clearTimeout(arT);ar.src=e.url;ligaVivo();
@@ -100,7 +111,7 @@ function vaiVivo(id,toca){
  const e=V.l.find(x=>x.id===id);if(!e)return;const tocava=V.on||V.espera;
  if(V.sel?.id===id){if(toca&&!tocava)ouveVivo();return}
  V.sel=e;pintaVivo();clearTimeout(espT);
- if(tocava||toca){clearTimeout(arT);ar.pause();V.on=false;V.espera=true;ligaVivo();if(toca)ouveVivo();else{chiado();espT=setTimeout(()=>{if(V.espera)ouveVivo()},450)}}
+ if(tocava||toca){clearTimeout(arT);ar.pause();V.on=false;V.espera=true;ligaVivo();if(toca)ouveVivo();else{agulha();espT=setTimeout(()=>{if(V.espera)ouveVivo()},450)}}
 }
 const andaVivo=n=>{const l=V.l,i=l.findIndex(x=>x.id===V.sel?.id);if(l.length>1)vaiVivo(l[(i+n+l.length)%l.length].id)};
 const capaVivo=e=>`<span class="mu-capa vivo" aria-hidden="true" style="--c:${SPINE[hashN(e.id)%SPINE.length]}"><b>${esc(e.nome)}</b>${e.ico?`<img src="${esc(e.ico)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}</span>`;
@@ -110,15 +121,12 @@ const visorVivo=e=>e?`<span class="ra-ar">${V.on?'No ar':V.espera?'Conectando':'
 function ligaVivo(){
  mini();if(M.modo!=='vivo')return;const r=$('radio');if(!r)return;
  r.classList.toggle('on',V.on);r.classList.toggle('espera',V.espera);const t=V.on||V.espera;
- $('ra-rot').textContent=t?'Parar':'Ouvir';$('ra-play').setAttribute('aria-label',t?'Parar':'Ouvir a rádio');$('ra-visor').innerHTML=visorVivo(V.sel);
+ gira();$('ra-play').setAttribute('aria-label',t?'Parar':'Ouvir a rádio');$('ra-visor').innerHTML=visorVivo(V.sel);
  document.querySelectorAll('.vi-item').forEach(b=>b.classList.toggle('toca',V.on&&b.dataset.id===V.sel?.id));
 }
 function pintaVivo(){
- const r=$('radio');if(!r||M.modo!=='vivo')return;const n=V.l.length,i=Math.max(0,V.l.findIndex(x=>x.id===V.sel?.id));
- r.style.setProperty('--p',pos(i,n));r.style.setProperty('--giro',i*40+'deg');r.querySelectorAll('.ra-escala u').forEach(u=>u.remove());
- r.querySelector('.ra-escala em').insertAdjacentHTML('beforebegin',V.l.map((x,k)=>`<u style="left:${pos(k,n)*100}%"></u>`).join(''));
- const d=$('ra-dial');d.max=Math.max(0,n-1);d.value=i;d.disabled=n<2;d.setAttribute('aria-valuetext',V.sel?.nome||'');$('ra-sint').disabled=n<2;$('ra-play').disabled=!n;
- $('ra-tela').innerHTML=V.sel?capaVivo(V.sel):'';
+ const r=$('radio');if(!r||M.modo!=='vivo')return;const n=V.l.length;
+ $('ra-ant').disabled=$('ra-prox').disabled=n<2;$('ra-play').disabled=!n;gira();
  document.querySelectorAll('.vi-item').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===V.sel?.id));ligaVivo();
 }
 const listaVivo=()=>V.carrega?'<li class="note">Procurando rádios…</li>':V.l.length?V.l.map(e=>{const f=V.fav.some(x=>x.id===e.id);
@@ -138,17 +146,24 @@ function mini(){
 const IPARA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg>';
 
 /* ---------- tela ---------- */
-const visor=(p,i,n)=>`<span class="ra-fm">${freq(i,n)}</span><span class="ra-nome"><b>${esc(p.title)}</b><i>${esc(M.toca&&tipo(p)==='album'&&trechos.get(chave(p))?.faixa||p.meta||'')}</i></span>`;
-const IPLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.500v13l11-6.500z"/><path class="i-pausa" d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg>';
+const visor=p=>`<span class="ra-nome"><b>${esc(p.title)}</b><i>${esc(M.toca&&tipo(p)==='album'&&trechos.get(chave(p))?.faixa||p.meta||'')}</i></span>`;
+/* o aparelho */
+const doDisco=p=>{if(!p)return null;const vivo=M.modo==='vivo';return{id:p.id,vivo,img:vivo?p.ico:imgUrl(p.img),nome:vivo?p.nome:p.title,cor:SPINE[hashN(p.id||p.title)%SPINE.length]}};
+const TD=criaToca({estado:()=>{const vivo=M.modo==='vivo';return{vivo,vol,rot45:rot45&&!vivo,toca:vivo?V.on:M.toca,liga:vivo?V.on||V.espera:M.toca||M.espera,fr:som.duration?som.currentTime/som.duration:comeco,disco:doDisco(vivo?V.sel:atual())}},
+ acoes:{volume:poeVol,rotacao(){if(M.modo==='vivo')return;rot45=!rot45;corre();$('ra-rpm')?.setAttribute('aria-pressed',rot45)},
+  liga(){if(M.modo==='vivo'){if(V.on||V.espera)paraVivo();else ouveVivo()}else if(M.toca||M.espera)para();else ouve()},
+  para(){if(M.modo==='vivo')paraVivo();else para()},
+  poe(f){if(M.modo==='vivo'){if(!V.on&&!V.espera)ouveVivo()}else if(M.toca&&som.duration){som.currentTime=f*som.duration;agulha()}else ouve(f)}}});
+function poeVol(v){if(!volOk)return;vol=Math.round(v*100)/100;clearInterval(entrada);som.volume=ar.volume=vol;LS('volume',vol);const i=$('ra-vol');if(i)i.value=vol*100}
+const gira=()=>TD.pede();
 function radio(l,p){
- const vivo=M.modo==='vivo',n=l.length,i=Math.max(0,l.indexOf(p)),on=vivo?V.on:M.toca,esp=vivo?V.espera:M.espera,anda=on||vivo&&esp,marcas=Array.from({length:21},(_,k)=>`<i style="left:${k*5}%"${k%4===0?` data-n="${88+k}"`:''}></i>`).join('');
- return`<div class="ra${vivo?' vivo':''}${on?' on':''}${esp?' espera':''}" id="radio" style="--p:${pos(i,n)};--giro:${i*40}deg">
-  <div class="ra-vidro"><div class="ra-escala" aria-hidden="true">${marcas}${l.map((x,k)=>`<u style="left:${pos(k,n)*100}%"></u>`).join('')}<em></em></div>
-   <input type="range" id="ra-dial" min="0" max="${Math.max(0,n-1)}" step="1" value="${i}"${n<2?' disabled':''} aria-label="Sintonizar" aria-valuetext="${esc(p?p.title||p.nome:'')}">
-   <div class="ra-visor" id="ra-visor" aria-live="polite">${vivo?visorVivo(p):visor(p,i,n)}</div></div>
-  <div class="ra-base"><button class="ra-bot" id="ra-play" data-mu="ouvir" aria-label="${anda?'Parar':vivo?'Ouvir a rádio':'Ouvir o trecho'}"${n?'':' disabled'}><span class="ra-disco">${IPLAY}</span><span class="ra-rot" id="ra-rot">${anda?'Parar':'Ouvir'}</span></button>
-   <div class="ra-tela" id="ra-tela" aria-hidden="true">${!p?'':vivo?capaVivo(p):capa(p)}</div>
-   <button class="ra-bot" id="ra-sint" data-mu="proxima" aria-label="Próxima estação"${n<2?' disabled':''}><span class="ra-disco giro"></span><span class="ra-rot">Sintonia</span></button></div>
+ const vivo=M.modo==='vivo',n=l.length,on=vivo?V.on:M.toca,esp=vivo?V.espera:M.espera,anda=on||esp;queueMicrotask(()=>TD.monta($('td-cv')));
+ return`<div class="ra${vivo?' vivo':''}${on?' on':''}${esp?' espera':''}" id="radio">
+  ${volOk?`<input type="range" class="td-so" id="ra-vol" min="0" max="100" step="5" value="${Math.round(vol*100)}" aria-label="Volume">`:''}${vivo?'':`<button class="td-so" id="ra-rpm" data-mu="rpm" aria-pressed="${rot45}">45 rotações</button>`}
+  <canvas class="td" id="td-cv" width="288" height="192" aria-hidden="true"></canvas>
+  <div class="ra-base"><button class="ra-bot" id="ra-play" data-mu="ouvir" aria-label="${anda?'Parar':vivo?'Ouvir a rádio':'Ouvir o trecho'}"${n?'':' disabled'}></button>
+   <div class="ra-visor" id="ra-visor" aria-live="polite">${vivo?visorVivo(p):visor(p)}</div>
+   <button class="ra-bot" id="ra-ant" data-mu="anterior" aria-label="${vivo?'Rádio':'Disco'} anterior"${n<2?' disabled':''}></button><button class="ra-bot" id="ra-prox" data-mu="proxima" aria-label="${vivo?'Próxima rádio':'Próximo disco'}"${n<2?' disabled':''}></button></div>
  </div>`}
 function fora(p){
  const L=lk(p),q=encodeURIComponent(`${p.title} ${String(p.meta||'').replace(/,?\s*\d{4}\s*$/,'')}`.trim()),a=[];
@@ -166,32 +181,39 @@ function agora(){
  const L=S.wish.filter(w=>w.kind==='musica'&&w.status==='lendo');if(!L.length)return'';
  return`<section class="mu-agora" aria-label="Ouvindo agora"><b class="mu-t">Ouvindo agora</b><ul>${L.map(w=>`<li>${capa(w,'p')}<span class="mu-n"><b>${esc(w.title)}</b>${w.meta?`<i>${esc(w.meta)}</i>`:''}</span>${S.owner?`<span class="mu-a"><button class="btn" data-wdone="${esc(w.id)}">Dar opinião</button><button class="mini" data-mu="fila" data-id="${esc(w.id)}" aria-label="Voltar ${esc(w.title)} para a lista">×</button></span>`:''}</li>`).join('')}</ul></section>`}
 function discoteca(l){
- const tem=['musica','album'].filter(t=>l.some(p=>tipo(p)===t)),f=tem.length>1&&tem.includes(M.filtro)?M.filtro:'',sel=atual();
+ const tem=['musica','album'].filter(t=>l.some(p=>tipo(p)===t)),f=tem.length>1&&tem.includes(M.filtro)?M.filtro:'';
+ M.filtro=f;queueMicrotask(()=>CX.monta($('cx-cv')));
  return`<section class="mu-disc" aria-label="Discoteca"><div class="wish-h"><b class="mu-t">Discoteca</b>${tem.length>1?`<div class="mf" role="group" aria-label="Filtrar por tipo">${[['','Tudo'],['musica','Músicas'],['album','Álbuns']].map(([k,t])=>`<button data-mu="filtro" data-f="${k}" aria-pressed="${f===k}">${t} <em>${k?l.filter(p=>tipo(p)===k).length:l.length}</em></button>`).join('')}</div>`:''}</div>
-  <div class="mu-grade">${l.filter(p=>!f||tipo(p)===f).map(p=>`<button class="mu-item" data-mu="vai" data-id="${esc(p.id)}" aria-pressed="${p===sel}">${capa(p)}<b>${esc(p.title)}</b><i>${esc(p.meta||'')}</i>${p.rating?`<span class="ps" aria-label="${p.rating} de 5">${'★'.repeat(p.rating)}${'☆'.repeat(5-p.rating)}</span>`:''}</button>`).join('')}</div></section>`}
+  <div class="cx"><div class="cx-c"><input type="range" class="td-so" id="cx-r" min="0" max="${Math.max(0,naCaixa().length-1)}" step="1" value="0" aria-label="Folhear os discos"><canvas id="cx-cv" width="300" height="236" aria-hidden="true"></canvas></div>
+   <div class="cx-i"><input type="search" id="cx-q" placeholder="Buscar disco" aria-label="Buscar disco" autocomplete="off" enterkeyhint="search" maxlength="60" value="${esc(M.q)}"><div id="cx-t" aria-live="polite"></div></div></div></section>`}
+/* a caixa: o que aparece nela depende do filtro e da busca */
+const semAc=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const acha=p=>semAc(M.q).split(/\s+/).filter(Boolean).every(x=>semAc(p.title+' '+p.meta).includes(x)),doTipo=()=>lista().filter(p=>!M.filtro||tipo(p)===M.filtro),naCaixa=()=>doTipo().filter(acha);
+const CX=criaCaixa({estado:()=>({atual:atual()?.id,busca:!!M.q.trim(),l:doTipo().map(p=>({id:p.id,ok:acha(p),img:imgUrl(p.img),nome:p.title,cor:SPINE[hashN(p.id||p.title)%SPINE.length],album:tipo(p)==='album'}))}),
+ acoes:{foca:d=>mostraDisco(d.id),escolhe(id){const era=atual()?.id===id;if(!era)sintoniza(id);if(!M.toca&&!M.espera){if(era)ouve();else{M.espera=true;liga();espT=setTimeout(ouve,700)}}CX.pede();$('radio')?.scrollIntoView({behavior:REDUCE()?'auto':'smooth',block:'center'})}}});
+function mostraDisco(id){const t=$('cx-t'),l=naCaixa(),p=l.find(x=>x.id===id);if(!t)return;const r=$('cx-r');r.max=Math.max(0,l.length-1);r.disabled=!l.length;r.value=l.indexOf(p);r.setAttribute('aria-valuetext',p?.title||'');
+ t.innerHTML=p?`<b>${esc(p.title)}</b><i>${esc(p.meta||'')}</i>${p.rating?`<span class="ps" aria-label="${p.rating} de 5">${'★'.repeat(p.rating)}${'☆'.repeat(5-p.rating)}</span>`:''}<button class="btn hot" data-mu="puxa">Tocar este disco</button>`:'<i>Nenhum disco com esse nome.</i>'}
 function tela(){
- const l=lista(),abas=`<div class="mf mu-modo" role="group" aria-label="Modo do rádio"><button data-mu="modo" data-f="meu" aria-pressed="${M.modo==='meu'}">Minha estação</button><button data-mu="modo" data-f="vivo" aria-pressed="${M.modo==='vivo'}">Ao vivo</button></div>`;
+ const l=lista(),abas=`<div class="mf mu-modo" role="group" aria-label="O que tocar"><button data-mu="modo" data-f="meu" aria-pressed="${M.modo==='meu'}">Meus discos</button><button data-mu="modo" data-f="vivo" aria-pressed="${M.modo==='vivo'}">Ao vivo</button></div>`;
  queueMicrotask(mini);
  if(M.modo==='vivo'){if(!V.pronto&&!V.carrega)queueMicrotask(carregaVivo);return`${abas}<div class="mu-palco vivo">${radio(V.l,V.sel)}${painelVivo()}</div>`}
  busca(l);
  if(!l.length)return abas+(S.loaded?empty('Nada em músicas ainda','O que ouvi e o que achei.','musica'):'')+agora();
  const p=atual();return`${abas}<div class="mu-palco">${radio(l,p)}${opiniao(p)}</div>${agora()}${discoteca(l)}`}
 
-/* troca só o que mudou, para o mostrador não perder o dedo nem o foco */
-function liga(){const r=$('radio');if(!r||M.modo!=='meu')return;r.classList.toggle('on',M.toca);r.classList.toggle('espera',M.espera);if(!M.toca)r.style.setProperty('--ja',0);
- $('ra-rot').textContent=M.espera?'Buscando':M.toca?'Parar':'Ouvir';$('ra-play').setAttribute('aria-label',M.toca?'Parar':'Ouvir o trecho');const l=lista(),p=atual();if(p)$('ra-visor').innerHTML=visor(p,l.indexOf(p),l.length)}
+/* troca só o que mudou, para o braço não perder o dedo nem os botões o foco */
+function liga(){const r=$('radio');if(!r||M.modo!=='meu')return;r.classList.toggle('on',M.toca);r.classList.toggle('espera',M.espera);
+ gira();$('ra-play').setAttribute('aria-label',M.toca||M.espera?'Parar':'Ouvir o trecho');const p=atual();if(p)$('ra-visor').innerHTML=visor(p)}
 function pinta(soOp){
- const l=lista(),p=atual(),i=l.indexOf(p),r=$('radio');if(!r||!p||M.modo!=='meu')return;
+ const p=atual(),r=$('radio');if(!r||!p||M.modo!=='meu')return;
  $('mu-op').outerHTML=opiniao(p);if(soOp)return;
- r.style.setProperty('--p',pos(i,l.length));r.style.setProperty('--giro',i*40+'deg');
- $('ra-visor').innerHTML=visor(p,i,l.length);$('ra-tela').innerHTML=capa(p);
- const d=$('ra-dial');if(+d.value!==i)d.value=i;d.setAttribute('aria-valuetext',p.title);
- document.querySelectorAll('.mu-item').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===p.id));
+ $('ra-visor').innerHTML=visor(p);gira();
+ CX.pede();
 }
 let espT=0;
 function sintoniza(id){
  if(atual()?.id===id)return;const tocava=M.toca||M.espera;S.pick.musica=id;M.inteira=false;pinta();
- clearTimeout(espT);if(tocava){som.pause();chiado();espT=setTimeout(ouve,260)}
+ clearTimeout(espT);if(tocava){som.pause();M.toca=false;M.espera=true;liga();espT=setTimeout(ouve,700)}
 }
 const anda=n=>{const l=lista(),i=l.indexOf(atual());if(l.length>1)sintoniza(l[(i+n+l.length)%l.length].id)};
 async function muda(id,status){
@@ -199,15 +221,17 @@ async function muda(id,status){
  const w=S.wish.find(x=>x.id===id);if(w)w.status=status;render()}
 
 /* ---------- toques ---------- */
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='cx-r'||e.target.id==='cx-q')){e.preventDefault();CX.puxa()}});
 const passo=n=>M.modo==='vivo'?andaVivo(n):anda(n);
-let girou=false;
 document.addEventListener('click',e=>{
  const t=e.target.closest('[data-mu]');if(!t)return;const a=t.dataset.mu;
  if(a==='ouvir'&&M.modo==='vivo'){if(V.on||V.espera)paraVivo();else ouveVivo()}
  else if(a==='ouvir'){if(M.toca||M.espera)para();else ouve()}
- else if(a==='proxima'){if(girou){girou=false;return}passo(1)}
+ else if(a==='proxima')passo(1);
+ else if(a==='anterior')passo(-1);
+ else if(a==='rpm'){rot45=!rot45;corre();t.setAttribute('aria-pressed',rot45);gira()}
  else if(a==='inteira'){para();M.inteira=true;pinta(true)}
- else if(a==='vai'){sintoniza(t.dataset.id);$('radio')?.scrollIntoView({behavior:REDUCE()?'auto':'smooth',block:'center'})}
+ else if(a==='puxa')CX.puxa();
  else if(a==='filtro'){M.filtro=t.dataset.f;render()}
  else if(a==='modo'){if(M.modo===t.dataset.f)return;if(M.toca||M.espera)para();M.modo=t.dataset.f;LS('radioModo',M.modo);render()}
  else if(a==='abre'){M.modo='vivo';LS('radioModo','vivo');if(view()==='musicas'){e.preventDefault();render()}}
@@ -221,16 +245,10 @@ document.addEventListener('click',e=>{
  else if(a==='fila')muda(t.dataset.id,'fila');
 });
 let buT=0;
-document.addEventListener('input',e=>{if(e.target.id==='vi-q'){V.q=e.target.value;clearTimeout(buT);if(V.q.trim().length!==1)buT=setTimeout(carregaVivo,450);return}
- if(e.target.id!=='ra-dial')return;if(M.modo==='vivo'){const x=V.l[+e.target.value];if(x)vaiVivo(x.id);return}const p=lista()[+e.target.value];if(p)sintoniza(p.id)});
-/* o botão da direita também gira: a cada 28 graus, uma estação */
-document.addEventListener('pointerdown',e=>{
- const b=e.target.closest?.('#ra-sint');if(!b||b.disabled)return;girou=false;
- const r=b.firstElementChild.getBoundingClientRect(),ang=v=>Math.atan2(v.clientY-r.top-r.height/2,v.clientX-r.left-r.width/2)*180/Math.PI;let a=ang(e),ac=0;
- const mv=v=>{let d=ang(v)-a;a=ang(v);if(d>180)d-=360;if(d<-180)d+=360;ac+=d;while(Math.abs(ac)>=28){girou=true;const s=Math.sign(ac);ac-=28*s;passo(s)}};
- const fim=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',fim);removeEventListener('pointercancel',fim);setTimeout(()=>{girou=false},60)};
- addEventListener('pointermove',mv);addEventListener('pointerup',fim);addEventListener('pointercancel',fim);
-});
+document.addEventListener('input',e=>{if(e.target.id==='cx-r'){const p=naCaixa()[+e.target.value];if(p)CX.foca(p.id);return}
+ if(e.target.id==='cx-q'){M.q=e.target.value;const l=naCaixa(),f=l.find(p=>p.id===CX.foco())||l[0];if(f){CX.foca(f.id);mostraDisco(f.id)}else mostraDisco(null);CX.pede();return}
+ if(e.target.id==='vi-q'){V.q=e.target.value;clearTimeout(buT);if(V.q.trim().length!==1)buT=setTimeout(carregaVivo,450);return}
+ if(e.target.id==='ra-vol'){poeVol(e.target.value/100);gira()}});
 addEventListener('hashchange',()=>{mini();if(view()==='musicas')return;if(M.modo==='meu')clearTimeout(espT);if(M.toca||M.espera)para();M.inteira=false});
 return{tela};
 }
