@@ -5,7 +5,8 @@
  * A tela mostra uma tarefa por vez: começar, estudar com relógio e dizer como foi. O resto fica em Assuntos, Materiais e Plano.
  * Revisões: 1, 7 e 30 dias depois de terminar o assunto. Lembrou nas três, o assunto fica dominado.
  */
-import {criaMateriais,indicados,temMaterial} from './materiais.js?v=80';
+import {criaMateriais,indicados,temMaterial} from './materiais.js?v=81';
+import {criaCientistas,evolucao} from './cientistas.js?v=81';
 export const LISTA=[
  ['SUS e políticas de saúde',[['Reforma sanitária e história do SUS',2,60],['SUS na Constituição (arts. 196 a 200)',3,60],['Lei 8.080/1990',3,120],['Lei 8.142/1990 e controle social',3,60],['Decreto 7.508/2011 e regiões de saúde',2,60],['Pacto pela Saúde e financiamento',1,60],['Política Nacional de Atenção Básica',3,90],['Estratégia Saúde da Família e eMulti',2,60],['Redes de Atenção à Saúde',2,60],['Humanização e clínica ampliada',2,60],['Promoção da saúde e educação popular',2,60],['Segurança do paciente',3,60],['Equidade e populações vulnerabilizadas',3,90],['Educação permanente em saúde',2,45],['Bioética',2,45],['NR 32 e biossegurança',3,60],['Trabalho em equipe multiprofissional',1,30]]],
  ['Saúde coletiva e epidemiologia',[['Indicadores de saúde',3,90],['Tipos de estudo epidemiológico',2,90],['Vigilância em saúde e notificação',3,60],['Determinantes sociais da saúde',2,45],['Transição nutricional e doenças crônicas',2,60],['Planejamento e sistemas de informação',1,60]]],
@@ -70,7 +71,8 @@ export function criaEstudos(c){
  const {S,sb,$,esc,render,toast,kpi,ringKpi,miniBars,delBtn,today,fmtDate,ddmm,weekStart,DOW}=c;
  const E={t:[],l:[],p:null,pronto:false,erro:false,aberto:new Set(),aba:'hoje',edita:false,foco:null,extra:0,fim:false,feito:null,ses:null};
  try{E.ses=JSON.parse(localStorage.getItem('estSessao'))}catch(e){}
- const MT=criaMateriais({esc,render,materias:LISTA.map(m=>m[0])});
+ const MT=criaMateriais({esc,render,materias:LISTA.map(m=>m[0])}),CI=criaCientistas({esc});
+ const evo=x=>evolucao({datas:E.l.map(l=>l.date),semana:plano().week,hoje:today(),mais,dow,base:E.p?.evo,...x});
  const cor=s=>CORES[[...new Set(E.t.map(t=>t.subject))].indexOf(s)%CORES.length]||CORES[5];
  /* sessão com relógio: fica no aparelho, para sobreviver a uma página recarregada */
  const guarda=x=>{E.ses=x;try{x?localStorage.setItem('estSessao',JSON.stringify(x)):localStorage.removeItem('estSessao')}catch(e){}};
@@ -81,12 +83,14 @@ export function criaEstudos(c){
  const conta=(dias,extra=0)=>{const p=plano(),week=[...p.week];if(extra)week[dow(today())]=minDe(today(),today())+extra;return montaPlano({topics:E.t,log:E.l,week,prova:p.exam_date,hoje:today(),dias})};
  const minDe=(a,b)=>E.l.filter(l=>l.date>=a&&l.date<=b).reduce((s,l)=>s+l.minutes,0);
  E.carrega=async()=>{
-  const [t,l,p]=await Promise.all([sb.from('study_topics').select('*').order('pos').order('created_at'),sb.from('study_log').select('*').order('date',{ascending:false}).order('created_at',{ascending:false}),sb.from('study_plan').select('*').maybeSingle()]);
+  /* o banco devolve no máximo 1000 linhas por vez; a evolução precisa de todas */
+  const registros=async()=>{let data=[];for(let i=0;;i+=1000){const r=await sb.from('study_log').select('*').order('date',{ascending:false}).order('created_at',{ascending:false}).order('id').range(i,i+999);if(r.error)return r;data=data.concat(r.data);if(r.data.length<1000)return{data,error:null}}};
+  const [t,l,p]=await Promise.all([sb.from('study_topics').select('*').order('pos').order('created_at'),registros(),sb.from('study_plan').select('*').maybeSingle()]);
   E.erro=!!(t.error||l.error||p.error);if(E.erro)return;
   E.t=t.data;E.l=l.data;E.p=p.data;E.pronto=true;
  };
  const salva=async(t,r)=>{const {error}=await sb.from('study_topics').update(r).eq('id',t.id);if(error)throw error;Object.assign(t,r)};
- const anota=async(t,kind,min)=>{const {data,error}=await sb.from('study_log').insert({topic_id:t.id,title:t.name,kind,minutes:min,date:today()}).select().single();if(error)throw error;E.l.unshift(data)};
+ const anota=async(t,kind,min)=>{const {data,error}=await sb.from('study_log').insert({topic_id:t.id,title:t.name,kind,minutes:min,date:today()}).select().single();if(error)throw error;const antes=evo();E.l.unshift(data);const agora=evo();if(agora.max>antes.max)E.subiu=[antes,agora]};
  const fecha=()=>({status:'revisar',reviews:0,next_review:proxima(today(),0,plano().exam_date)});
 
  const formPlano=(bt='Salvar')=>{const p=plano();return`<form class="est-plano${E.p?'':' ini'}" id="estPlano">
@@ -171,17 +175,18 @@ export function criaEstudos(c){
  const vGeral=()=>{
   if(!E.t.length)return vHoje();
   const p=plano(),h=today(),pesoT=E.t.reduce((a,t)=>a+t.weight,0),pesoF=E.t.filter(feito).reduce((a,t)=>a+t.weight,0),nf=E.t.filter(feito).length;
-  const dias=p.exam_date?entre(h,p.exam_date):null,ini=weekStart(h),metaS=p.week.reduce((a,b)=>a+b,0),fezS=minDe(ini,mais(ini,6)),seq=sequencia();
+  const dias=p.exam_date?entre(h,p.exam_date):null,ini=weekStart(h),metaS=p.week.reduce((a,b)=>a+b,0),fezS=minDe(ini,mais(ini,6)),seq=sequencia(),estudou=new Set(E.l.map(l=>l.date));
   const semanas=[...Array(8)].map((_,i)=>{const w=mais(ini,(i-7)*7);return{l:ddmm(w),t:'Semana de '+ddmm(w),v:Math.round(minDe(w,mais(w,6))/6)/10}});
   const FASES=['domino','revisar','estudando','novo'],NOME={novo:'Não vi',estudando:'Estudando',revisar:'Revisando',domino:'Domino'},qt=(l,k)=>l.filter(t=>t.status===k).length;
   const fim=E.p?previsao():null,tarde=fim&&dias!==null&&dias>=0&&fim>=p.exam_date;
   const prev=!E.p?'Diga quantas horas livres você tem para ver a previsão.':nf===E.t.length?'Você já passou por todos os assuntos. Agora é manter as revisões.':!fim?'Com as horas de hoje, o plano passa de dois anos.':tarde?`No ritmo do plano, você só passaria por todos os assuntos em ${fmtDate(fim)}, depois da prova.`:`No ritmo do plano, você passa por todos os assuntos até ${fmtDate(fim)}${dias>0?`, ${entre(fim,p.exam_date)} dias antes da prova`:''}.`;
   const revs=E.t.filter(t=>t.status==='revisar'&&t.next_review).sort((a,b)=>a.next_review<b.next_review?-1:a.next_review>b.next_review?1:b.weight-a.weight);
-  return`<div class="fx-kpis rot-kpis">
+  return`<div class="fx-kpis rot-kpis est-kpis">
    ${dias===null?kpi('bal','Prova','—','sem data'):kpi('bal',esc(p.exam||'Prova'),dias>1?dias+' dias':dias===1?'Amanhã':dias===0?'Hoje':'Feita',fmtDate(p.exam_date))}
    ${ringKpi(pesoT?pesoF/pesoT*100:0,'Conteúdo',`${nf} de ${E.t.length} assuntos`)}
    ${ringKpi(metaS?fezS/metaS*100:0,'Semana',`${tempo(fezS)} de ${tempo(metaS)}`,'#2F7FA8')}
-   ${kpi('','Sequência',seq===1?'1 dia':seq+' dias',seq?'de estudo':'comece hoje')}
+   <div class="fx-kpi est-seq"><span class="fx-k">Sequência</span><b>${seq===1?'1 dia':seq+' dias'}</b><span class="fx-d">${seq?'de estudo':'comece hoje'}</span><span class="est-7" role="img" aria-label="Últimos 7 dias: ${[...Array(7)].filter((_,i)=>estudou.has(mais(h,-i))).length} com estudo">${[...Array(7)].map((_,i)=>{const d=mais(h,i-6);return`<i class="${estudou.has(d)?'on':''}${d===h?' hj':''}"></i>`}).join('')}</span></div>
+   ${CI.cartao(evo())}
   </div>
   <div class="est-edital est-prev"><p>${prev}</p>${!E.p||tarde||(!fim&&nf<E.t.length)?`<button type="button" class="btn" data-estaba="plano">Ajustar horas</button>`:''}</div>
   <div class="fx-row">
@@ -210,6 +215,7 @@ export function criaEstudos(c){
  E.click=async b=>{
   if(b.dataset.matver)E.aba='mat';
   if(MT.click(b))return true;
+  if(b.dataset.cie){CI.abre(b.dataset.cie);return true}
   if(b.dataset.estaba){E.aba=b.dataset.estaba;E.feito=null;render();document.querySelector(`[data-estaba="${E.aba}"]`)?.focus({preventScroll:true});return true}
   if(b.dataset.estquest!==undefined){E.aba='mat';MT.abre('questao');render();$('estMateriais')?.scrollIntoView({block:'start'});return true}
   if(b.dataset.estedita!==undefined){E.edita=!E.edita;if(E.edita&&!E.aberto.size&&E.t[0])E.aberto.add(E.t[0].subject);render();return true}
@@ -251,7 +257,7 @@ export function criaEstudos(c){
      else{await salva(t,{reviews:k,next_review:proxima(today(),k,plano().exam_date)});msg='Próxima revisão em '+ddmm(t.next_review)+'.'}}
     if(ato==='esqueci'){await anota(t,'revisao',min);await salva(t,fecha());msg='Sem problema: ele volta em '+ddmm(t.next_review)+'.'}
    }catch(e){toast('Não foi possível salvar.');b.closest('.est-resp')?.querySelectorAll('button').forEach(x=>x.disabled=false);return true}
-   guarda(null);E.foco=null;E.fim=false;E.extra=0;E.feito=msg;mostra();return true}
+   guarda(null);E.foco=null;E.fim=false;E.extra=0;E.feito=msg;mostra();if(E.subiu){const u=E.subiu;E.subiu=null;setTimeout(()=>CI.subiu(...u),500)}return true}
   return false;
  };
  E.submit=async f=>{
@@ -259,7 +265,11 @@ export function criaEstudos(c){
   const b=f.querySelector('button.fx-add');b.disabled=true;
   try{
    if(f.id==='estPlano'){const r={exam:$('ep-nome').value.trim(),exam_date:$('ep-data').value||null,week:DOW.map((_,i)=>Math.max(0,Math.min(960,Math.round((parseFloat($('ep-h'+i).value)||0)*60))))};
-    const {data,error}=await sb.from('study_plan').upsert({user_id:S.user.id,...r}).select().single();if(error)throw error;const novo=!E.p;E.p=data;if(novo&&E.aba==='hoje'){mostra();return true}toast('Plano atualizado.')}
+    const ontem=mais(today(),-1),v=E.l.length&&String(plano().week)!==String(r.week)&&!(E.p?.evo?.d>=ontem)?evo({hoje:ontem,fechado:true}):null;
+    const {data,error}=await sb.from('study_plan').upsert({user_id:S.user.id,...r}).select().single();if(error)throw error;const novo=!E.p;E.p=data;
+    /* dias do plano mudaram: guarda a evolução até ontem, para o plano novo não mexer no passado */
+    if(v){const k={d:ontem,p:v.pontos,m:v.pico};E.p.evo=k;const g=await sb.from('study_plan').update({evo:k}).eq('user_id',S.user.id);if(g.error)console.error(g.error)}
+    if(novo&&E.aba==='hoje'){mostra();return true}toast('Plano atualizado.')}
    if(f.id==='estReg'){E.foco=$('er-t').value||null;E.feito=null;mostra();return true}
    if(f.id==='estNovo'){const r={name:$('en-n').value.trim(),subject:$('en-m').value.trim(),minutes:Math.max(10,Math.min(1200,parseInt($('en-t').value)||60)),weight:Number($('en-p').value),pos:Math.max(0,...E.t.map(t=>t.pos))+1};
     if(!r.name||!r.subject)throw 0;const {data,error}=await sb.from('study_topics').insert(r).select().single();if(error)throw error;E.t.push(data);E.aberto.add(data.subject);toast('Assunto adicionado.')}

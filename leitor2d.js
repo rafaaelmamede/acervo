@@ -73,7 +73,7 @@ const W = 72, H = 92, LIVRO = [23, 46, 13, 16]; // meia capa: x, y, largura e al
 const PERNAS = [0, 1, 2, 1, 0, 3, 4, 3], calmo = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 export async function criaLeitor() {
-  const arte = await new Promise((ok, no) => { let vez = 0; const u = 'img/leitor.png?v=80', i = new Image(); i.onload = () => ok(i); i.onerror = () => ++vez > 4 ? no(new Error('imagem não carregou: ' + u)) : setTimeout(() => { i.src = u + '&r=' + vez; }, 400 * vez * vez); i.src = u; });
+  const arte = await new Promise((ok, no) => { let vez = 0; const u = 'img/leitor.png?v=81', i = new Image(); i.onload = () => ok(i); i.onerror = () => ++vez > 4 ? no(new Error('imagem não carregou: ' + u)) : setTimeout(() => { i.src = u + '&r=' + vez; }, 400 * vez * vez); i.src = u; });
   const bot = document.createElement('button'), cv = document.createElement('canvas'), x = cv.getContext('2d'), fala = document.createElement('div');
   bot.type = 'button'; bot.className = 'lt-dalva'; bot.setAttribute('aria-label', 'Dalva, a piloto leitora: ouvir outra opinião'); cv.width = W; cv.height = H; bot.append(cv);
   fala.className = 'lt-fala'; fala.innerHTML = '<b></b><p></p>'; const tit = fala.firstChild, txt = fala.lastChild;
