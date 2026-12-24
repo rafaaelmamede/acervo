@@ -224,7 +224,7 @@ function render(){
   return;
  }
  const k=byV[v],list=S.posts.filter(p=>p.kind===k.k);
- el.innerHTML=`<section class="band" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">${head(k.name,'',S.owner?`<button class="btn hot" data-new="${k.k}">Nova: ${k.one.toLowerCase()}</button>`:`<span class="side">${list.length} ${list.length===1?'publicação':'publicações'}</span>`)}${loadingNote()}${k.k==='livro'?readingBox():''}${list.length?(k.k==='livro'?bookshelf(list):k.k==='filme'?postersWall(list):k.k==='musica'?musicas():k.k==='foto'?photoWall(list):feat(list[0])+(list.length>1?`<div class="grid">${list.slice(1).map(card).join('')}</div>`:'')):S.loaded?empty('Nada em '+k.name.toLowerCase()+' ainda',k.intro,k.k):''}${k.k==='musica'&&!list.length?musicas():''}${WK[k.k]?wishBox(k.k):''}</div></section>`;
+ el.innerHTML=`<section class="band" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">${head(k.name,'',S.owner?`<button class="btn hot" data-new="${k.k}">Nova: ${k.one.toLowerCase()}</button>`:`<span class="side">${list.length} ${list.length===1?'publicação':'publicações'}</span>`)}${loadingNote()}${k.k==='livro'?readingBox():''}${k.k==='musica'?'':list.length?(k.k==='livro'?bookshelf(list):k.k==='filme'?postersWall(list):k.k==='foto'?photoWall(list):feat(list[0])+(list.length>1?`<div class="grid">${list.slice(1).map(card).join('')}</div>`:'')):S.loaded?empty('Nada em '+k.name.toLowerCase()+' ainda',k.intro,k.k):''}${k.k==='musica'?musicas():''}${WK[k.k]?wishBox(k.k):''}</div></section>`;
  leitor();est3d();
 }
 
@@ -361,7 +361,7 @@ async function loadRotina(){
 let EST=null;
 async function loadEstudos(){
  if(!S.owner||!sb)return;
- try{if(!EST)EST=(await import('./estudos.js?v=78')).criaEstudos({S,sb,$,esc,render,toast,kpi,ringKpi,miniBars,delBtn,today,fmtDate,ddmm,weekStart,DOW});await EST.carrega()}catch(e){console.error(e);S.estFalhou=true}
+ try{if(!EST)EST=(await import('./estudos.js?v=79')).criaEstudos({S,sb,$,esc,render,toast,kpi,ringKpi,miniBars,delBtn,today,fmtDate,ddmm,weekStart,DOW});await EST.carrega()}catch(e){console.error(e);S.estFalhou=true}
  if(['estudos','agenda'].includes(view()))render();
  updBell();
 }
@@ -1039,15 +1039,15 @@ function casa3d(){
  if(CASA.m){casaEntra();return}if(CASA.vindo||CASA.nao)return;
  const falha=()=>{CASA.m=null;CASA.nao=true;const c=$('casaC');if(c){c.hidden=false;c.textContent='Este aparelho não consegue mostrar a casa em 3D.'}$('casa')?.classList.remove('on')};
  if(!temWebGL()){falha();return}
- CASA.vindo=true;import('./casa3d.js?v=78').then(m=>m.criaCasa({falhou:falha,criaturas:criaMod,async prontas(m){CASA.papo=CASA.papo||await import('./conversas.js?v=78');if(!CASA.gente){CASA.gente=await import('./aventureiros.js?v=78');CASA.gente.registra(m)}},conversa:(n,k)=>CASA.jogo?.fala(n,k)||CASA.papo?.sorteiaConversa(n,k),aventura:()=>casaPagina()?CASA.jogo?.aventura(CASA_Q.get('missao')):null,chegou:n=>CASA.jogo?.chegou(n),foi:n=>CASA.jogo?.foi(n),perto:k=>CASA.jogo?.perto(k),ola:q=>CASA.jogo?.ola(q),nomeDe:n=>CASA.jogo?.nomeDe(n),guarda:(n,p)=>CASA.papo?.guarda(n,p),quem(){const q=CASA_Q.get('visita')||criaQuem;criaQuem=null;return q},visita:CASA_Q.has('visita')||CASA_Q.has('missao'),nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
+ CASA.vindo=true;import('./casa3d.js?v=79').then(m=>m.criaCasa({falhou:falha,criaturas:criaMod,async prontas(m){CASA.papo=CASA.papo||await import('./conversas.js?v=79');if(!CASA.gente){CASA.gente=await import('./aventureiros.js?v=79');CASA.gente.registra(m)}},conversa:(n,k)=>CASA.jogo?.fala(n,k)||CASA.papo?.sorteiaConversa(n,k),aventura:()=>casaPagina()?CASA.jogo?.aventura(CASA_Q.get('missao')):null,chegou:n=>CASA.jogo?.chegou(n),foi:n=>CASA.jogo?.foi(n),perto:k=>CASA.jogo?.perto(k),ola:q=>CASA.jogo?.ola(q),nomeDe:n=>CASA.jogo?.nomeDe(n),guarda:(n,p)=>CASA.papo?.guarda(n,p),quem(){const q=CASA_Q.get('visita')||criaQuem;criaQuem=null;return q},visita:CASA_Q.has('visita')||CASA_Q.has('missao'),nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
 }
 if(CASA_Q.has('missao'))window.CASA=CASA; // teste: ?missao=isolda#casa
 const casaPagina=()=>view()==='casa'&&!CASA.janela;
 function casaDentro(){if(CASA.dentro)return;$('casaB')?.click()}
 async function casaJogo(s){ // missões (missoes.js): só na página da Casa
- try{if(!CASA.jogo){const m=await import('./missoes.js?v=78');CASA.jogo=CASA.jogo||m.criaJogo({casa:()=>CASA.m,entra:casaDentro,LS,nuvem:{pode:()=>!!(sb&&S.owner),async le(){const {data,error}=await sb.from('game_saves').select('data').maybeSingle();if(error)throw error;return data?.data||null},async grava(d){const {error}=await sb.from('game_saves').upsert({user_id:S.user.id,data:d,updated_at:new Date().toISOString()});if(error)throw error}}})}
-  if(!CASA.m.x)CASA.m.equipa(await import('./efeitos3d.js?v=78'));if(s.isConnected&&casaPagina()){CASA.jogo.monta(s);casaMostra()}
-  if(!CASA.m.vila&&!CASA.vilaIndo){CASA.vilaIndo=true;await CASA.m.equipaVila(await import('./vila3d.js?v=78'));if(casaPagina())CASA.jogo.vila()}if($('casaV')&&CASA.m.vila)$('casaV').hidden=false;}catch(e){console.error(e)}
+ try{if(!CASA.jogo){const m=await import('./missoes.js?v=79');CASA.jogo=CASA.jogo||m.criaJogo({casa:()=>CASA.m,entra:casaDentro,LS,nuvem:{pode:()=>!!(sb&&S.owner),async le(){const {data,error}=await sb.from('game_saves').select('data').maybeSingle();if(error)throw error;return data?.data||null},async grava(d){const {error}=await sb.from('game_saves').upsert({user_id:S.user.id,data:d,updated_at:new Date().toISOString()});if(error)throw error}}})}
+  if(!CASA.m.x)CASA.m.equipa(await import('./efeitos3d.js?v=79'));if(s.isConnected&&casaPagina()){CASA.jogo.monta(s);casaMostra()}
+  if(!CASA.m.vila&&!CASA.vilaIndo){CASA.vilaIndo=true;await CASA.m.equipaVila(await import('./vila3d.js?v=79'));if(casaPagina())CASA.jogo.vila()}if($('casaV')&&CASA.m.vila)$('casaV').hidden=false;}catch(e){console.error(e)}
 }
 function casaEntra(){const s=$('casa');if(!s||!CASA.m)return;if(!CASA.m.entra(s))return;if(casaPagina())casaJogo(s);$('casaC').hidden=true;CASA.m.dentro(CASA.dentro||!!$('casaPop'));const v=CASA_Q.get('ato');if(v){casaMostra();CASA.m.ensaia(v);return}casaMostra()}
 function casaSai(){CASA.jogo?.solta();if(!$('casaPop'))CASA.m?.sai()}
@@ -1069,7 +1069,7 @@ function leitor(){
  const slot=$('leitor');if(!slot)return;
  const poe=()=>{const s=$('leitor');if(s&&LT.m)LT.m.entra(s,S.posts.filter(p=>p.kind==='livro').map(p=>({id:p.id,title:clean(p.title),meta:clean(p.meta),img:imgUrl(p.img),cor:SPINE[hashN(p.id||p.title)%SPINE.length]})))};
  if(LT.m){poe();return}if(LT.vindo)return;LT.vindo=true;
- import('./leitor2d.js?v=78').then(m=>m.criaLeitor()).then(m=>{LT.m=m;poe()}).catch(()=>{$('leitor')?.remove()}).finally(()=>{LT.vindo=false});
+ import('./leitor2d.js?v=79').then(m=>m.criaLeitor()).then(m=>{LT.m=m;poe()}).catch(()=>{$('leitor')?.remove()}).finally(()=>{LT.vindo=false});
 }
 function est3d(){
  const slot=$('e3');if(!slot||E3.nao)return;
@@ -1078,7 +1078,7 @@ function est3d(){
  E3.io?.disconnect();E3.io=new IntersectionObserver(es=>{if(!es.some(x=>x.isIntersecting))return;E3.io.disconnect();
   if(!temWebGL()){E3.nao=true;return}
   E3.vindo=true;
-  import('./estante3d.js?v=78').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
+  import('./estante3d.js?v=79').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
    .then(m=>{E3.m=m;const s=$('e3');if(s){entra3d(s);troca3d()}}).catch(()=>{E3.nao=true}).finally(()=>{E3.vindo=false});
  },{rootMargin:'500px 0px'});E3.io.observe(slot);
 }
@@ -1168,8 +1168,8 @@ async function temaCena(){
  const pintura=()=>{if(b.classList.contains('pintura'))return;b.classList.add('pintura');b.insertAdjacentHTML('beforeend','<img src="img/navio.webp" alt="Pintura de um veleiro de velas abertas atravessando o mar agitado">');placeSea()};
  if(t==='mar'){placeSea();if(TEMA.barco){TEMA.barco.volta?.();return} // sem 3D no aparelho (ou sem internet na primeira vez), volta a pintura do veleiro
   if(!temWebGL()){pintura();return}TEMA.barco={};
-  try{const m=await import('./barco3d.js?v=78');TEMA.barco=m.criaBarco(b,{falhou:pintura})}catch(e){console.error(e);pintura()}return}
- try{const c=t==='espaco'?await(await import('./nave2d.js?v=78')).criaNave($('hero'),b):await(await import('./oficina2d.js?v=78')).criaOficina($('hero'),b);if(vez===TEMA.vez)TEMA.cena=c;else c.fecha()}catch(e){console.error(e)}
+  try{const m=await import('./barco3d.js?v=79');TEMA.barco=m.criaBarco(b,{falhou:pintura})}catch(e){console.error(e);pintura()}return}
+ try{const c=t==='espaco'?await(await import('./nave2d.js?v=79')).criaNave($('hero'),b):await(await import('./oficina2d.js?v=79')).criaOficina($('hero'),b);if(vez===TEMA.vez)TEMA.cena=c;else c.fecha()}catch(e){console.error(e)}
 }
 function temaMarca(){const t=temaAgora();for(const q of document.querySelectorAll('#temas button'))q.setAttribute('aria-pressed',q.dataset.tema===t)}
 $('temas').addEventListener('click',e=>{const q=e.target.closest('button');if(!q||q.dataset.tema===temaAgora())return;const t=q.dataset.tema,D=document.documentElement;if(t==='mar')delete D.dataset.tema;else D.dataset.tema=t;
@@ -1185,7 +1185,7 @@ function skyTick(){const H=$('hero');if(!H)return;const n=temaAgora()!=='mar'||i
 skyTick();setInterval(skyTick,60000);
 
 /* ---------- criaturas que aparecem de vez em quando ---------- */
-let criaT=null,PALCO=null,criaQuem=null;const criaMod=()=>import('./criaturas3d.js?v=78');
+let criaT=null,PALCO=null,criaQuem=null;const criaMod=()=>import('./criaturas3d.js?v=79');
 /* falas: cada criatura tem o seu jeito; {m} vira uma meta de hoje ainda não marcada */
 const FALAS={
  gnomo:{f:['Psiu! Já tomou água hoje? Nem eu. Vai lá.','Na minha idade, ler 10 páginas por dia é lei.','Larga esse celular e alonga essa coluna, jovem.','Eu tenho 300 anos e ainda faço as minhas metas. E você?'],n:['Acordado a essa hora? Eu tô de olho, hein.'],m:['Resmungo oficial: “{m}” ainda não foi feita hoje.','No meu tempo, “{m}” se fazia antes do almoço!']},
@@ -1222,7 +1222,7 @@ const WK={
 let MU=null,muVindo=false;
 function musicas(){
  if(MU)return MU.tela();
- if(!muVindo){muVindo=true;import('./musica.js?v=78').then(m=>{MU=m.criaMusica({S,sb,$,esc,imgUrl,fmtDate,stars,tools,render,toast,hashN,SPINE,pfTocador,cleanLinks,view,REDUCE})}).catch(e=>{console.error(e);toast('Não foi possível abrir o rádio.')}).finally(()=>{muVindo=false;if(MU&&view()==='musicas')render()})}
+ if(!muVindo){muVindo=true;import('./musica.js?v=79').then(m=>{MU=m.criaMusica({S,sb,$,esc,imgUrl,fmtDate,stars,tools,render,toast,hashN,SPINE,pfTocador,cleanLinks,view,REDUCE,empty})}).catch(e=>{console.error(e);toast('Não foi possível abrir o rádio.')}).finally(()=>{muVindo=false;if(MU&&view()==='musicas')render()})}
  return'<p class="note">Carregando…</p>';
 }
 async function loadWish(force){

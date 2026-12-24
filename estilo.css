@@ -1750,3 +1750,37 @@ nav.subnav.fx-tabs{scrollbar-width:none}
 @media(max-width:980px){.mu-palco{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.ra{border-radius:24px 24px 16px 16px;padding:14px}.ra-vidro{padding:12px 20px 10px}.ra-base{gap:10px;margin-top:18px}.ra-tela{padding:10px}.ra-bot{padding:2px}#ra-play::before{width:76px}.mu-grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.mu-agora ul{flex:1 1 100%}.mu-agora li{width:100%}.mu-n{flex:1}}
 @media(prefers-reduced-motion:reduce){.ra *,.mu-item *{transition:none!important}}
+
+/* ---------- rádio ao vivo ---------- */
+.mu-modo{margin:0 0 20px}.mu-modo button,.vi-f button{min-height:44px}
+.mu-palco.vivo{align-items:start}
+.ra.vivo .ra-escala i[data-n]::before{content:none}
+.ra-ar{flex:none;font:600 15px/1 var(--fonte-texto);padding:8px 12px;border-radius:99px;border:1.5px solid currentColor}
+.ra.on .ra-ar{background:#a3241f;border-color:#a3241f;color:#fff}
+.mu-capa.vivo{position:relative}.mu-capa.vivo img{position:absolute;inset:0;box-sizing:border-box;object-fit:contain;background:#fff;padding:6%}
+.vi{min-width:0;display:grid;gap:14px}
+.vi input{width:100%;box-sizing:border-box;min-height:46px}
+.vi-f{margin:0}
+.vi-l{list-style:none;margin:0;padding:0;max-height:min(420px,60vh);overflow-y:auto;border-top:1px solid var(--cor-linha)}
+.vi-l li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--cor-linha)}.vi-l li.note{padding:18px 0;border:0;flex-wrap:wrap;gap:12px}
+.vi-item{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:8px 4px;background:none;border:0;color:var(--cor-texto);text-align:left;cursor:pointer}
+.vi-item .mu-capa,.mini-r .mu-capa{width:44px;flex:none}.vi-item .mu-capa b,.mini-r .mu-capa b{font-size:7px;padding:2px;overflow:hidden}
+.vi-item .mu-n b,.mini-r .mu-n b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vi-item[aria-pressed=true] .mu-n b{color:var(--cor-acao);font-weight:700}
+.vi-item.toca .mu-n i::after{content:", no ar";color:var(--cor-acao)}
+.vi-item:focus-visible,.vi-fav:focus-visible{outline:3px solid var(--cor-acao);outline-offset:-3px}
+.vi-fav{flex:none;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;cursor:pointer;color:var(--cor-acao)}
+.vi-fav svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.8}.vi-fav[aria-pressed=true] svg{fill:currentColor}
+.mini-r{position:fixed;z-index:9;right:20px;bottom:20px;width:min(320px,calc(100vw - 24px));box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:8px;border-radius:14px;background:linear-gradient(#6d3a1e,#44200d);color:#fbeed3;box-shadow:0 14px 30px -12px #000b}
+.mini-r a{flex:1;min-width:0;display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
+.mini-r .mu-n i{color:#f0cf90}
+.mini-r button{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:#e7c78c;color:#3a1c0b;display:grid;place-items:center;cursor:pointer}
+.mini-r button svg{width:22px;fill:currentColor}
+.mini-r a:focus-visible,.mini-r button:focus-visible{outline:3px solid #ffc76e;outline-offset:2px}
+.janela .mini-r{display:none}
+body:has(.mini-r:not([hidden])) .toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+@media(max-width:760px){.mini-r{left:12px;right:12px;width:auto;bottom:calc(86px + env(safe-area-inset-bottom,0px))}body:has(.mini-r:not([hidden])){padding-bottom:calc(152px + env(safe-area-inset-bottom,0px))}body:has(.mini-r:not([hidden])) .toast{bottom:calc(156px + env(safe-area-inset-bottom,0px))}
+ .vi-f{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:2px 16px;scrollbar-width:none}.vi-f button{flex:none}.vi-l{max-height:none}}
+/* na Casa, só a capa e o botão, no alto, para não cobrir os comandos do jogo */
+.mini-r.alto{left:auto;right:12px;bottom:auto;top:calc(64px + env(safe-area-inset-top,0px));width:auto;padding:5px}
+.mini-r.alto .mu-n{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
