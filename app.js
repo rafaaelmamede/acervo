@@ -7,14 +7,16 @@ const IC={
  foto:`<path d="M22 44h56v34H22z" fill="#D5B893" fill-opacity=".45"/><path d="M22 44h56v34H22zM36 44l6-8h16l6 8" /><circle cx="50" cy="61" r="12"/><circle cx="50" cy="61" r="6"/><path d="M68 50h5M26 50h6M42 78l-6 16M58 78l6 16M50 78v16"/>`,
  livro:`<path d="M50 34c-10-6-22-7-32-5v44c10-2 22-1 32 5 10-6 22-7 32-5V29c-10-2-22-1-32 5z" fill="#D5B893" fill-opacity=".45"/><path d="M50 34c-10-6-22-7-32-5v44c10-2 22-1 32 5 10-6 22-7 32-5V29c-10-2-22-1-32 5zM50 34v44"/><path d="M24 38c7-1 14 0 20 3M24 46c7-1 14 0 20 3M24 54c7-1 14 0 20 3M56 41c6-3 13-4 20-3M56 49c6-3 13-4 20-3M56 57c6-3 13-4 20-3" stroke-width="1"/><path d="M64 26v16l4-3 4 3V27" fill="#632024" stroke="#632024"/>`,
  filme:`<circle cx="38" cy="44" r="16" fill="#D5B893" fill-opacity=".45"/><circle cx="38" cy="44" r="16"/><circle cx="38" cy="44" r="3"/><circle cx="38" cy="34" r="3.5"/><circle cx="47" cy="47" r="3.5"/><circle cx="29" cy="47" r="3.5"/><path d="M38 60c0 14 10 22 24 22h22M54 74v16h30V74"/>`,
+ musica:`<path d="M16 40h68v42H16z" fill="#D5B893" fill-opacity=".45"/><path d="M16 40h68v42H16zM24 40l40-22"/><circle cx="36" cy="62" r="13"/><circle cx="36" cy="62" r="4"/><path d="M56 50h20M60 47v6M66 47v6M72 47v6"/><circle cx="60" cy="70" r="4" fill="#632024" stroke="#632024"/><circle cx="73" cy="70" r="4"/>`,
  feito:`<path d="M14 80c10-4 18-24 28-36 6 8 10 14 16 8 8 10 16 22 28 28z" fill="#D5B893" fill-opacity=".45"/><path d="M14 80c10-4 18-24 28-36 6 8 10 14 16 8 8 10 16 22 28 28"/><path d="M58 52V22"/><path d="M58 22c6 3 12-2 18 2v12c-6-4-12 1-18-2" fill="#632024" stroke="#632024"/>`,
  ideia:`<path d="M40 30h20M44 30v-8h12v8M50 14v8" /><path d="M38 30h24l4 10v30l-4 8H38l-4-8V40z" fill="#D5B893" fill-opacity=".45"/><path d="M38 30h24l4 10v30l-4 8H38l-4-8V40zM34 40h32M34 70h32M36 86h28M40 78v8M60 78v8"/><path d="M50 64c-6 0-8-6-4-12 2 4 4 2 4-4 6 6 8 16 0 16z" fill="#632024" stroke="#632024" stroke-width="1"/>`};
 const icon=k=>`<svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
-const TILE={foto:'img/foto-ipe.webp',livro:'img/livro-tolkien.webp',filme:'img/filme-seven.webp',feito:'img/baleia.webp',ideia:'img/farol.webp'};
+const TILE={foto:'img/foto-ipe.webp',livro:'img/livro-tolkien.webp',filme:'img/filme-seven.webp',musica:'img/farol.webp',feito:'img/baleia.webp',ideia:'img/farol.webp'};
 const KINDS=[
  {k:'foto',v:'fotos',name:'Fotos',one:'Foto',meta:'Lugar',body:'Legenda',intro:'O que vi pelo caminho.'},
  {k:'livro',v:'livros',name:'Livros',one:'Livro',meta:'Autor',body:'Opinião',rate:1,intro:'O que li e o que achei.'},
  {k:'filme',v:'filmes',name:'Filmes',one:'Filme ou série',meta:'Direção ou criação',body:'Opinião',rate:1,intro:'Filmes, séries, novelas, animes e documentários: o que vi e o que ficou.'},
+ {k:'musica',v:'musicas',name:'Músicas',one:'Música ou álbum',meta:'Artista',body:'Opinião',rate:1,intro:'O que ouvi e o que achei.'},
  {k:'feito',v:'feitos',name:'Feitos',one:'Feito',meta:'Onde ou com quem',body:'Como foi',intro:'Coisas que fiz, construí ou terminei.'},
  {k:'ideia',v:'ideias',name:'Ideias',one:'Ideia',meta:'Assunto',body:'A ideia',intro:'Pensamentos para não esquecer.'}];
 const byK=Object.fromEntries(KINDS.map(x=>[x.k,x])),byV=Object.fromEntries(KINDS.map(x=>[x.v,x]));
@@ -30,14 +32,15 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+
 const fmtDate=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return y?d+' de '+MONTHS[m-1]+' de '+y:''};
 const brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n||0);
 const isStored=p=>/^[\w.-]+$/.test(String(p||''));
-const COVER_URL=/^https:\/\/(covers\.openlibrary\.org|books\.google\.com|books\.googleusercontent\.com|(?:upload|thumb)\.wikimedia\.org|image\.tmdb\.org|static\.tvmaze\.com|s4\.anilist\.co)\/[\w\-./%?=&:+,~()]*$/;
+const COVER_URL=/^https:\/\/(covers\.openlibrary\.org|books\.google\.com|books\.googleusercontent\.com|(?:upload|thumb)\.wikimedia\.org|image\.tmdb\.org|static\.tvmaze\.com|s4\.anilist\.co|is\d-ssl\.mzstatic\.com)\/[\w\-./%?=&:+,~()]*$/;
 const imgUrl=path=>isStored(path)?SUPABASE_URL+'/storage/v1/object/public/midia/'+path:COVER_URL.test(String(path||''))?String(path):'';
 const CACHE_KEY='acervo.posts';
 const MEDIA={filme:'Filme',serie:'Série',novela:'Novela',anime:'Anime',documentario:'Documentário',minisserie:'Minissérie',desenho:'Desenho',reality:'Reality',outro:'Outro'};
 const MEDIA_PL={filme:'Filmes',serie:'Séries',novela:'Novelas',anime:'Animes',documentario:'Documentários',minisserie:'Minisséries',desenho:'Desenhos',reality:'Realities',outro:'Outros'};
 const mediaOf=p=>MEDIA[p?.media]?p.media:'filme';
-const kindLabel=p=>p.kind==='filme'?MEDIA[mediaOf(p)]:(byK[p.kind]||byK.ideia).one;
-const LINK_OK={imdb:/^tt\d{5,10}$/,lb:/^[a-z0-9-]{1,90}$/,rt:/^(m|tv)\/[a-z0-9_-]{1,90}$/i,tmdb:/^(movie|tv)\/\d{1,9}$/,tvmaze:/^\d{1,9}$/,anilist:/^\d{1,9}$/,mal:/^\d{1,9}$/};
+const MUS={musica:'Música',album:'Álbum'};
+const kindLabel=p=>p.kind==='musica'?MUS[p.media]||MUS.musica:p.kind==='filme'?MEDIA[mediaOf(p)]:(byK[p.kind]||byK.ideia).one;
+const LINK_OK={imdb:/^tt\d{5,10}$/,lb:/^[a-z0-9-]{1,90}$/,rt:/^(m|tv)\/[a-z0-9_-]{1,90}$/i,tmdb:/^(movie|tv)\/\d{1,9}$/,tvmaze:/^\d{1,9}$/,anilist:/^\d{1,9}$/,mal:/^\d{1,9}$/,itf:/^\d{1,12}$/,ita:/^\d{1,12}$/,ouvir:/^https:\/\/[a-z.]+\/[\w\-./?=&%:]{1,280}$/i};
 const cleanLinks=l=>Object.fromEntries(Object.entries(l||{}).filter(([k,v])=>LINK_OK[k]&&LINK_OK[k].test(String(v))).map(([k,v])=>[k,String(v)]));
 function extLinks(p){
  const L=cleanLinks(p.links),q=encodeURIComponent(p.title||''),m=mediaOf(p),a=[];
@@ -123,6 +126,7 @@ function indice(){return`<ol class="ix">${KINDS.map((k,i)=>{
  if(k.k==='foto'){const w=mine.find(p=>imgUrl(p.img));if(w)art=`<img class="ix-bg" src="${imgUrl(w.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`}
  if(k.k==='livro'){const sp=mine.slice(0,8).map(p=>[SPINE[hashN(p.id)%SPINE.length],58+hashN(p.title)%16]);art=`<span class="ix-spines" aria-hidden="true">${(sp.length?sp:SPINE.slice(0,5).map((c,j)=>[c,60+j*3])).map(([c,h])=>`<i style="--c:${c};--h:${h}px"></i>`).join('')}</span>`}
  if(k.k==='filme'){const ps=mine.filter(p=>imgUrl(p.img)).slice(0,3);if(ps.length)art=`<span class="ix-posters" aria-hidden="true">${ps.map(p=>`<img src="${imgUrl(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join('')}</span>`}
+ if(k.k==='musica')art='<span class="ix-dial" aria-hidden="true"></span>';
  return`<li class="ix-${k.k} rv" style="--i:${i}"><a href="#${k.v}">${art}<span class="ix-n">${String(i+1).padStart(2,'0')} · <b data-count="${n}">${n}</b> ${n===1?'registro':'registros'}</span><span class="ix-t">${k.name}</span>${line?`<span class="ix-l">${line}</span>`:''}<span class="ix-go" aria-hidden="true">→</span></a></li>`}).join('')}<li class="ix-casa rv" style="--i:${KINDS.length}"><a href="#casa"><span class="ix-n">${String(KINDS.length+1).padStart(2,'0')} · em 3D</span><span class="ix-t">Casa do Claude</span><span class="ix-go" aria-hidden="true">→</span></a></li></ol>`}
 function logList(list){return`<ol class="log">${list.map((p,i)=>{const img=imgUrl(p.img);
  return`<li class="rv" style="--i:${i}"><button class="log-r" data-goto="${esc(p.kind)}:${esc(p.id)}"><span class="log-d">${p.date?ddmm(p.date):'—'}</span><span class="log-k">${esc(kindLabel(p))}</span><span class="log-t">${img?`<img src="${img}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<span><b>${esc(p.title)}</b>${p.meta?` <i>· ${esc(p.meta)}</i>`:''}</span></span><span class="log-go" aria-hidden="true">→</span></button></li>`}).join('')}</ol>`}
@@ -219,7 +223,7 @@ function render(){
   return;
  }
  const k=byV[v],list=S.posts.filter(p=>p.kind===k.k);
- el.innerHTML=`<section class="band" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">${head(k.name,'',S.owner?`<button class="btn hot" data-new="${k.k}">Nova: ${k.one.toLowerCase()}</button>`:`<span class="side">${list.length} ${list.length===1?'publicação':'publicações'}</span>`)}${loadingNote()}${k.k==='livro'?readingBox():''}${list.length?(k.k==='livro'?bookshelf(list):k.k==='filme'?postersWall(list):k.k==='foto'?photoWall(list):feat(list[0])+(list.length>1?`<div class="grid">${list.slice(1).map(card).join('')}</div>`:'')):S.loaded?empty('Nada em '+k.name.toLowerCase()+' ainda',k.intro,k.k):''}${k.k==='livro'||k.k==='filme'?wishBox(k.k):''}</div></section>`;
+ el.innerHTML=`<section class="band" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">${head(k.name,'',S.owner?`<button class="btn hot" data-new="${k.k}">Nova: ${k.one.toLowerCase()}</button>`:`<span class="side">${list.length} ${list.length===1?'publicação':'publicações'}</span>`)}${loadingNote()}${k.k==='livro'?readingBox():''}${list.length?(k.k==='livro'?bookshelf(list):k.k==='filme'?postersWall(list):k.k==='musica'?musicas():k.k==='foto'?photoWall(list):feat(list[0])+(list.length>1?`<div class="grid">${list.slice(1).map(card).join('')}</div>`:'')):S.loaded?empty('Nada em '+k.name.toLowerCase()+' ainda',k.intro,k.k):''}${k.k==='musica'&&!list.length?musicas():''}${WK[k.k]?wishBox(k.k):''}</div></section>`;
  leitor();est3d();
 }
 
@@ -356,7 +360,7 @@ async function loadRotina(){
 let EST=null;
 async function loadEstudos(){
  if(!S.owner||!sb)return;
- try{if(!EST)EST=(await import('./estudos.js?v=76')).criaEstudos({S,sb,$,esc,render,toast,kpi,ringKpi,miniBars,delBtn,today,fmtDate,ddmm,weekStart,DOW});await EST.carrega()}catch(e){console.error(e);S.estFalhou=true}
+ try{if(!EST)EST=(await import('./estudos.js?v=77')).criaEstudos({S,sb,$,esc,render,toast,kpi,ringKpi,miniBars,delBtn,today,fmtDate,ddmm,weekStart,DOW});await EST.carrega()}catch(e){console.error(e);S.estFalhou=true}
  if(['estudos','agenda'].includes(view()))render();
  updBell();
 }
@@ -646,7 +650,14 @@ async function searchAnilist(q){
   return(j.data?.Page?.media||[]).map(m=>({title:m.title.english||m.title.romaji,alt:m.title.romaji||'',author:(m.studios?.nodes||[]).map(n=>n.name).slice(0,2).join(', '),year:String(m.seasonYear||m.startDate?.year||''),cover:m.coverImage?.large||'',thumb:m.coverImage?.medium||m.coverImage?.large||'',src:'AniList',media:'anime',pop:Math.min(300,(m.popularity||0)/1000),links:{anilist:String(m.id),mal:m.idMal?String(m.idMal):''}}));
  }catch{return null}finally{clearTimeout(t)}
 }
+async function searchItunes(q){
+ const pega=e=>getJSON(`https://itunes.apple.com/search?term=${enc(q)}&media=music&entity=${e}&country=BR&limit=12`);
+ const [f,a]=await Promise.all([pega('song'),pega('album')]);if(!f&&!a)return null;
+ const mapa=(j,album)=>(j?.results||[]).map((x,i)=>({title:album?x.collectionName:x.trackName,author:x.artistName||'',year:String(x.releaseDate||'').slice(0,4),cover:String(x.artworkUrl100||'').replace('100x100bb','600x600bb'),thumb:x.artworkUrl100||'',src:'iTunes',media:album?'album':'musica',pop:60-i*4,links:album?{ita:String(x.collectionId||'')}:{itf:String(x.trackId||''),ita:String(x.collectionId||'')}})).filter(x=>x.title);
+ return[...mapa(f,false),...mapa(a,true)];
+}
 function lookupSources(q){
+ if(S.kind==='musica')return[searchItunes(q)];
  if(S.kind==='filme')return[searchTmdb(q),searchWikidata(q,[...FILM_CLASSES,...SERIES_CLASSES],['P57','P170','P58','P162'],['en','pt']),searchTvmaze(q),searchAnilist(q)];
  return[searchOpenLibrary(q),searchWikidata(q,BOOK_CLASSES,'P50',['pt','en'],10),searchGoogleBooks(q)];
 }
@@ -662,7 +673,7 @@ function rankLk(list,q){
 }
 function mergeLk(list){
  const out=[],seen=new Map();
- for(const r of list){const k=norm(r.title)+'|'+(S.kind==='filme'?(r.year||''):norm(r.author).split(' ')[0]);
+ for(const r of list){const k=norm(r.title)+'|'+(S.kind==='filme'?(r.year||''):norm(r.author).split(' ')[0])+(S.kind==='musica'?r.media:'');
   if(seen.has(k)){const o=seen.get(k);if(!o.cover&&r.cover){o.cover=r.cover;o.thumb=r.thumb}if(!o.year&&r.year)o.year=r.year;if(!o.pages&&r.pages)o.pages=r.pages;if(r.links)o.links={...r.links,...Object.fromEntries(Object.entries(o.links||{}).filter(([,v])=>v))};if(!o.author&&r.author)o.author=r.author;if(r.src==='TVmaze'||r.src==='AniList'||(!o.media||o.media==='filme')&&r.media)o.media=r.media;continue}
   const c={...r};seen.set(k,c);out.push(c)}
  return out;
@@ -673,7 +684,7 @@ function showPick(){const u=S.cover?imgUrl(S.cover):'';$('lk-pick').hidden=!u;if
 function drawLookup(r,busy){
  const st=$('lk-st'),ul=$('lk-res');S.lk=r;
  st.textContent=r.length?`${r.length} sugest${r.length>1?'ões':'ão'}${busy?', buscando mais…':'. Toque para preencher.'}`:busy?'Buscando…':'Nada encontrado. Tente outro termo ou preencha à mão.';
- ul.innerHTML=r.map((x,i)=>`<li><button type="button" data-lk="${i}">${x.thumb?`<img src="${esc(x.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span class="lk-noimg">sem capa</span>'}<span><b>${esc(x.title)}</b><i>${S.kind==='filme'&&x.media?`<em class="lk-tipo">${MEDIA[x.media]}</em> `:''}${esc([x.author,x.year].filter(Boolean).join(' · '))}</i></span></button></li>`).join('');
+ ul.innerHTML=r.map((x,i)=>`<li><button type="button" data-lk="${i}">${x.thumb?`<img src="${esc(x.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span class="lk-noimg">sem capa</span>'}<span><b>${esc(x.title)}</b><i>${S.kind==='filme'&&x.media?`<em class="lk-tipo">${MEDIA[x.media]}</em> `:S.kind==='musica'?`<em class="lk-tipo">${MUS[x.media]}</em> `:''}${esc([x.author,x.year].filter(Boolean).join(' · '))}</i></span></button></li>`).join('');
 }
 async function runLookup(){
  clearTimeout(runLookup.t);
@@ -696,7 +707,7 @@ function lookupTyping(){clearTimeout(runLookup.t);const q=$('lk-q').value.trim()
  runLookup.t=setTimeout(runLookup,400)}
 function chooseLookup(i){
  const x=S.lk[i];if(!x)return;++runLookup.n;clearTimeout(runLookup.t);
- S.lkPages=Math.min(20000,Math.max(0,parseInt(x.pages)||0));if(S.kind==='filme'){$('f-media').value=x.media||'filme';S.lkLinks=cleanLinks(x.links)}$('f-title').value=clean(x.title).slice(0,140);$('f-meta').value=clean([x.author,x.year].filter(Boolean).join(', ')).slice(0,120);
+ S.lkPages=Math.min(20000,Math.max(0,parseInt(x.pages)||0));if(S.kind==='filme'){$('f-media').value=x.media||'filme';S.lkLinks=cleanLinks(x.links)}if(S.kind==='musica'){$('f-mus').value=x.media;S.lkLinks=cleanLinks(x.links)}$('f-title').value=clean(x.title).slice(0,140);$('f-meta').value=clean([x.author,x.year].filter(Boolean).join(', ')).slice(0,120);
  if(x.cover&&imgUrl(x.cover)){S.cover=x.cover;S.coverChanged=true}
  showPick();$('lk-res').innerHTML='';$('lk-st').textContent=x.cover?'Capa e dados preenchidos. Confira e publique.':'Dados preenchidos. Este resultado não tem capa.';
 }
@@ -705,15 +716,22 @@ function chooseLookup(i){
 function setKind(k){S.kind=k;const K=byK[k];
  $('kinds').innerHTML=KINDS.map(x=>`<button type="button" data-k="${x.k}" aria-pressed="${x.k===k}">${x.one}</button>`).join('');
  $('f-meta-t').textContent=K.meta;$('f-body-t').textContent=K.body;$('rateRow').hidden=!K.rate;
- $('f-img-t').textContent=k==='foto'?'Foto':k==='livro'||k==='filme'?'Ou envie a sua própria imagem (opcional)':'Imagem (opcional)';
- $('albumRow').hidden=k!=='foto';$('mediaRow').hidden=k!=='filme';const lk=k==='livro'||k==='filme';$('lookup').hidden=!lk;if(lk){$('lk-t').textContent=k==='livro'?'Pesquisar livro':'Pesquisar filme, série, novela, anime…';$('lk-q').placeholder=k==='livro'?'Comece a digitar o título ou o autor':'Comece a digitar o título';$('lk-res').innerHTML='';$('lk-st').textContent=''}$('f-title').placeholder=k==='ideia'?'Um nome curto para a ideia':'';
+ $('f-img-t').textContent=k==='foto'?'Foto':WK[k]?'Ou envie a sua própria imagem (opcional)':'Imagem (opcional)';
+ $('albumRow').hidden=k!=='foto';$('mediaRow').hidden=k!=='filme';$('musRow').hidden=k!=='musica';$('lk-res').classList.toggle('q',k==='musica');$('lk-pick').classList.toggle('q',k==='musica');const lk=!!WK[k];$('lookup').hidden=!lk;if(lk){$('lk-t').textContent=k==='livro'?'Pesquisar livro':k==='musica'?'Pesquisar música ou álbum':'Pesquisar filme, série, novela, anime…';$('lk-q').placeholder=k==='livro'?'Comece a digitar o título ou o autor':k==='musica'?'Comece a digitar o nome ou o artista':'Comece a digitar o título';$('lk-res').innerHTML='';$('lk-st').textContent=''}$('f-title').placeholder=k==='ideia'?'Um nome curto para a ideia':'';
+}
+/* campos só de música: tipo e link do tocador oficial */
+const poeMus=p=>{$('f-mus').value=MUS[p?.media]?p.media:'musica';$('f-ouvir').value=cleanLinks(p?.links).ouvir||''};
+const mediaDoForm=()=>S.kind==='filme'?$('f-media').value:S.kind==='musica'?$('f-mus').value:'';
+function linksDoForm(){
+ if(S.kind==='filme')return cleanLinks(S.lkLinks);if(S.kind!=='musica')return{};
+ const {itf,ita}=S.lkLinks||{},l=clean($('f-ouvir').value).trim();return cleanLinks({itf,ita,ouvir:l&&!/^https?:/i.test(l)?'https://'+l:l.replace(/^http:/i,'https:')});
 }
 function setRate(n){S.rating=n;$('rate').innerHTML=[1,2,3,4,5].map(i=>`<button type="button" data-r="${i}" class="${i<=n?'on':''}" aria-label="${i} de 5">★</button>`).join('')}
 function openDlg(kind,p){
  if(!S.owner){location.hash='conta';return}
  S.edit=p||null;S.wishMode=false;S.lkPages=0;S.lkLinks=cleanLinks(p?.links);S.fromWish=null;$('pform').classList.remove('wish');$('pform').reset();S.cover=p&&COVER_URL.test(p.img||'')?p.img:null;S.coverChanged=false;S.lk=[];setKind(p?.kind||kind||(byV[view()]?.k)||'foto');setRate(p?.rating||0);
  $('dlgTitle').textContent=p?'Editar publicação':'Nova publicação';$('save').textContent=p?'Salvar':'Publicar';
- $('f-title').value=clean(p?.title);$('f-meta').value=clean(p?.meta);$('f-media').value=p?.media||'filme';$('f-date').value=p?.date||today();$('f-body').value=p?.body||'';$('fstatus').textContent='';
+ $('f-title').value=clean(p?.title);$('f-meta').value=clean(p?.meta);$('f-media').value=p?.kind==='filme'&&p.media||'filme';poeMus(p);$('f-date').value=p?.date||today();$('f-body').value=p?.body||'';$('fstatus').textContent='';
  fillAlbums(p?p.album_id:(view()==='fotos'?S.album:''));
  showPick();if(!p)$('lk-pick').hidden=true;
  $('dlg').showModal();
@@ -727,11 +745,12 @@ async function savePost(e){
  e.preventDefault();const st=$('fstatus'),btn=$('save');
  const file=$('f-img').files[0];
  if(S.kind==='foto'&&!file&&!S.edit?.img){st.textContent='Escolha a foto para publicar.';return}
+ if(S.kind==='musica'&&$('f-ouvir').value.trim()&&!pfTocador(linksDoForm().ouvir||'x')){st.textContent='O link para ouvir precisa ser do Spotify, YouTube ou Deezer.';return}
  btn.disabled=true;
  if(S.wishMode){
-  try{const row={kind:S.kind,title:clean($('f-title').value).trim().slice(0,140),meta:clean($('f-meta').value).trim().slice(0,120),note:clean($('f-body').value).trim().slice(0,600),img:S.cover&&COVER_URL.test(S.cover)?S.cover:'',pages:S.kind==='livro'?S.lkPages||0:0,media:S.kind==='filme'?$('f-media').value:'',links:S.kind==='filme'?cleanLinks(S.lkLinks):{}};
+  try{const row={kind:S.kind,title:clean($('f-title').value).trim().slice(0,140),meta:clean($('f-meta').value).trim().slice(0,120),note:clean($('f-body').value).trim().slice(0,600),img:S.cover&&COVER_URL.test(S.cover)?S.cover:'',pages:S.kind==='livro'?S.lkPages||0:0,media:mediaDoForm(),links:linksDoForm()};
    st.textContent='Salvando…';const {error}=await sb.from('wishlist').insert(row);if(error)throw error;
-   $('dlg').close();toast(S.kind==='livro'?'Adicionado ao "Quero ler".':'Adicionado ao "Quero assistir".');await loadWish(true);
+   $('dlg').close();toast(`Adicionado ao "${WK[S.kind].t}".`);await loadWish(true);
   }catch(err){st.textContent='Não foi possível salvar: '+(err?.message||'erro desconhecido')}
   finally{btn.disabled=false}
   return;
@@ -744,7 +763,7 @@ async function savePost(e){
   else if(S.coverChanged){if(isStored(img))sb.storage.from('midia').remove([img]);img=S.cover||''}
   st.textContent='Salvando…';
   const album_id=await albumForPost();
-  const row={album_id,kind:S.kind,title:clean($('f-title').value).trim(),meta:clean($('f-meta').value).trim(),date:$('f-date').value,body:$('f-body').value.trim(),rating:byK[S.kind].rate?S.rating:0,img,media:S.kind==='filme'?$('f-media').value:'',links:S.kind==='filme'?cleanLinks(S.lkLinks):{}};
+  const row={album_id,kind:S.kind,title:clean($('f-title').value).trim(),meta:clean($('f-meta').value).trim(),date:$('f-date').value,body:$('f-body').value.trim(),rating:byK[S.kind].rate?S.rating:0,img,media:mediaDoForm(),links:linksDoForm()};
   const {error}=S.edit?await sb.from('posts').update(row).eq('id',S.edit.id):await sb.from('posts').insert(row);
   if(error)throw error;
   if(S.fromWish&&!S.edit){await sb.from('wishlist').delete().eq('id',S.fromWish);S.wish=S.wish.filter(w=>w.id!==S.fromWish);S.fromWish=null}
@@ -1019,15 +1038,15 @@ function casa3d(){
  if(CASA.m){casaEntra();return}if(CASA.vindo||CASA.nao)return;
  const falha=()=>{CASA.m=null;CASA.nao=true;const c=$('casaC');if(c){c.hidden=false;c.textContent='Este aparelho não consegue mostrar a casa em 3D.'}$('casa')?.classList.remove('on')};
  if(!temWebGL()){falha();return}
- CASA.vindo=true;import('./casa3d.js?v=76').then(m=>m.criaCasa({falhou:falha,criaturas:criaMod,async prontas(m){CASA.papo=CASA.papo||await import('./conversas.js?v=76');if(!CASA.gente){CASA.gente=await import('./aventureiros.js?v=76');CASA.gente.registra(m)}},conversa:(n,k)=>CASA.jogo?.fala(n,k)||CASA.papo?.sorteiaConversa(n,k),aventura:()=>casaPagina()?CASA.jogo?.aventura(CASA_Q.get('missao')):null,chegou:n=>CASA.jogo?.chegou(n),foi:n=>CASA.jogo?.foi(n),perto:k=>CASA.jogo?.perto(k),ola:q=>CASA.jogo?.ola(q),nomeDe:n=>CASA.jogo?.nomeDe(n),guarda:(n,p)=>CASA.papo?.guarda(n,p),quem(){const q=CASA_Q.get('visita')||criaQuem;criaQuem=null;return q},visita:CASA_Q.has('visita')||CASA_Q.has('missao'),nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
+ CASA.vindo=true;import('./casa3d.js?v=77').then(m=>m.criaCasa({falhou:falha,criaturas:criaMod,async prontas(m){CASA.papo=CASA.papo||await import('./conversas.js?v=77');if(!CASA.gente){CASA.gente=await import('./aventureiros.js?v=77');CASA.gente.registra(m)}},conversa:(n,k)=>CASA.jogo?.fala(n,k)||CASA.papo?.sorteiaConversa(n,k),aventura:()=>casaPagina()?CASA.jogo?.aventura(CASA_Q.get('missao')):null,chegou:n=>CASA.jogo?.chegou(n),foi:n=>CASA.jogo?.foi(n),perto:k=>CASA.jogo?.perto(k),ola:q=>CASA.jogo?.ola(q),nomeDe:n=>CASA.jogo?.nomeDe(n),guarda:(n,p)=>CASA.papo?.guarda(n,p),quem(){const q=CASA_Q.get('visita')||criaQuem;criaQuem=null;return q},visita:CASA_Q.has('visita')||CASA_Q.has('missao'),nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
 }
 if(CASA_Q.has('missao'))window.CASA=CASA; // teste: ?missao=isolda#casa
 const casaPagina=()=>view()==='casa'&&!CASA.janela;
 function casaDentro(){if(CASA.dentro)return;$('casaB')?.click()}
 async function casaJogo(s){ // missões (missoes.js): só na página da Casa
- try{if(!CASA.jogo){const m=await import('./missoes.js?v=76');CASA.jogo=CASA.jogo||m.criaJogo({casa:()=>CASA.m,entra:casaDentro,LS,nuvem:{pode:()=>!!(sb&&S.owner),async le(){const {data,error}=await sb.from('game_saves').select('data').maybeSingle();if(error)throw error;return data?.data||null},async grava(d){const {error}=await sb.from('game_saves').upsert({user_id:S.user.id,data:d,updated_at:new Date().toISOString()});if(error)throw error}}})}
-  if(!CASA.m.x)CASA.m.equipa(await import('./efeitos3d.js?v=76'));if(s.isConnected&&casaPagina()){CASA.jogo.monta(s);casaMostra()}
-  if(!CASA.m.vila&&!CASA.vilaIndo){CASA.vilaIndo=true;await CASA.m.equipaVila(await import('./vila3d.js?v=76'));if(casaPagina())CASA.jogo.vila()}if($('casaV')&&CASA.m.vila)$('casaV').hidden=false;}catch(e){console.error(e)}
+ try{if(!CASA.jogo){const m=await import('./missoes.js?v=77');CASA.jogo=CASA.jogo||m.criaJogo({casa:()=>CASA.m,entra:casaDentro,LS,nuvem:{pode:()=>!!(sb&&S.owner),async le(){const {data,error}=await sb.from('game_saves').select('data').maybeSingle();if(error)throw error;return data?.data||null},async grava(d){const {error}=await sb.from('game_saves').upsert({user_id:S.user.id,data:d,updated_at:new Date().toISOString()});if(error)throw error}}})}
+  if(!CASA.m.x)CASA.m.equipa(await import('./efeitos3d.js?v=77'));if(s.isConnected&&casaPagina()){CASA.jogo.monta(s);casaMostra()}
+  if(!CASA.m.vila&&!CASA.vilaIndo){CASA.vilaIndo=true;await CASA.m.equipaVila(await import('./vila3d.js?v=77'));if(casaPagina())CASA.jogo.vila()}if($('casaV')&&CASA.m.vila)$('casaV').hidden=false;}catch(e){console.error(e)}
 }
 function casaEntra(){const s=$('casa');if(!s||!CASA.m)return;if(!CASA.m.entra(s))return;if(casaPagina())casaJogo(s);$('casaC').hidden=true;CASA.m.dentro(CASA.dentro||!!$('casaPop'));const v=CASA_Q.get('ato');if(v){casaMostra();CASA.m.ensaia(v);return}casaMostra()}
 function casaSai(){CASA.jogo?.solta();if(!$('casaPop'))CASA.m?.sai()}
@@ -1049,7 +1068,7 @@ function leitor(){
  const slot=$('leitor');if(!slot)return;
  const poe=()=>{const s=$('leitor');if(s&&LT.m)LT.m.entra(s,S.posts.filter(p=>p.kind==='livro').map(p=>({id:p.id,title:clean(p.title),meta:clean(p.meta),img:imgUrl(p.img),cor:SPINE[hashN(p.id||p.title)%SPINE.length]})))};
  if(LT.m){poe();return}if(LT.vindo)return;LT.vindo=true;
- import('./leitor2d.js?v=76').then(m=>m.criaLeitor()).then(m=>{LT.m=m;poe()}).catch(()=>{$('leitor')?.remove()}).finally(()=>{LT.vindo=false});
+ import('./leitor2d.js?v=77').then(m=>m.criaLeitor()).then(m=>{LT.m=m;poe()}).catch(()=>{$('leitor')?.remove()}).finally(()=>{LT.vindo=false});
 }
 function est3d(){
  const slot=$('e3');if(!slot||E3.nao)return;
@@ -1058,7 +1077,7 @@ function est3d(){
  E3.io?.disconnect();E3.io=new IntersectionObserver(es=>{if(!es.some(x=>x.isIntersecting))return;E3.io.disconnect();
   if(!temWebGL()){E3.nao=true;return}
   E3.vindo=true;
-  import('./estante3d.js?v=76').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
+  import('./estante3d.js?v=77').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
    .then(m=>{E3.m=m;const s=$('e3');if(s){entra3d(s);troca3d()}}).catch(()=>{E3.nao=true}).finally(()=>{E3.vindo=false});
  },{rootMargin:'500px 0px'});E3.io.observe(slot);
 }
@@ -1148,8 +1167,8 @@ async function temaCena(){
  const pintura=()=>{if(b.classList.contains('pintura'))return;b.classList.add('pintura');b.insertAdjacentHTML('beforeend','<img src="img/navio.webp" alt="Pintura de um veleiro de velas abertas atravessando o mar agitado">');placeSea()};
  if(t==='mar'){placeSea();if(TEMA.barco){TEMA.barco.volta?.();return} // sem 3D no aparelho (ou sem internet na primeira vez), volta a pintura do veleiro
   if(!temWebGL()){pintura();return}TEMA.barco={};
-  try{const m=await import('./barco3d.js?v=76');TEMA.barco=m.criaBarco(b,{falhou:pintura})}catch(e){console.error(e);pintura()}return}
- try{const c=t==='espaco'?await(await import('./nave2d.js?v=76')).criaNave($('hero'),b):await(await import('./oficina2d.js?v=76')).criaOficina($('hero'),b);if(vez===TEMA.vez)TEMA.cena=c;else c.fecha()}catch(e){console.error(e)}
+  try{const m=await import('./barco3d.js?v=77');TEMA.barco=m.criaBarco(b,{falhou:pintura})}catch(e){console.error(e);pintura()}return}
+ try{const c=t==='espaco'?await(await import('./nave2d.js?v=77')).criaNave($('hero'),b):await(await import('./oficina2d.js?v=77')).criaOficina($('hero'),b);if(vez===TEMA.vez)TEMA.cena=c;else c.fecha()}catch(e){console.error(e)}
 }
 function temaMarca(){const t=temaAgora();for(const q of document.querySelectorAll('#temas button'))q.setAttribute('aria-pressed',q.dataset.tema===t)}
 $('temas').addEventListener('click',e=>{const q=e.target.closest('button');if(!q||q.dataset.tema===temaAgora())return;const t=q.dataset.tema,D=document.documentElement;if(t==='mar')delete D.dataset.tema;else D.dataset.tema=t;
@@ -1165,7 +1184,7 @@ function skyTick(){const H=$('hero');if(!H)return;const n=temaAgora()!=='mar'||i
 skyTick();setInterval(skyTick,60000);
 
 /* ---------- criaturas que aparecem de vez em quando ---------- */
-let criaT=null,PALCO=null,criaQuem=null;const criaMod=()=>import('./criaturas3d.js?v=76');
+let criaT=null,PALCO=null,criaQuem=null;const criaMod=()=>import('./criaturas3d.js?v=77');
 /* falas: cada criatura tem o seu jeito; {m} vira uma meta de hoje ainda não marcada */
 const FALAS={
  gnomo:{f:['Psiu! Já tomou água hoje? Nem eu. Vai lá.','Na minha idade, ler 10 páginas por dia é lei.','Larga esse celular e alonga essa coluna, jovem.','Eu tenho 300 anos e ainda faço as minhas metas. E você?'],n:['Acordado a essa hora? Eu tô de olho, hein.'],m:['Resmungo oficial: “{m}” ainda não foi feita hoje.','No meu tempo, “{m}” se fazia antes do almoço!']},
@@ -1194,32 +1213,43 @@ addEventListener('hashchange',criaSchedule);
 
 /* ---------- lista "quero ler" e "quero assistir" ---------- */
 S.wish=[];
+const WK={
+ livro:{t:'Quero ler',um:'livro esperando',mais:'livros esperando',add:'Livro na lista',ja:'Já li',por:'Por que quero ler, ou quem indicou (opcional)',vai:'para a estante'},
+ filme:{t:'Quero assistir',um:'título esperando',mais:'títulos esperando',add:'Título na lista',ja:'Já vi',por:'Por que quero ver, ou quem indicou (opcional)',vai:'para os cartazes'},
+ musica:{t:'Quero ouvir',um:'título esperando',mais:'títulos esperando',add:'Música na lista',ja:'Já ouvi',por:'Por que quero ouvir, ou quem indicou (opcional)',vai:'para o rádio'}};
+/* o rádio fica em musica.js, carregado quando a página abre */
+let MU=null,muVindo=false;
+function musicas(){
+ if(MU)return MU.tela();
+ if(!muVindo){muVindo=true;import('./musica.js?v=77').then(m=>{MU=m.criaMusica({S,sb,$,esc,imgUrl,fmtDate,stars,tools,render,toast,hashN,SPINE,pfTocador,cleanLinks,view,REDUCE})}).catch(e=>{console.error(e);toast('Não foi possível abrir o rádio.')}).finally(()=>{muVindo=false;if(MU&&view()==='musicas')render()})}
+ return'<p class="note">Carregando…</p>';
+}
 async function loadWish(force){
  if(!sb)return;const {data,error}=await sb.from('wishlist').select('*').order('created_at',{ascending:false});
- if(error)return;S.wish=data;if(force||view()==='livros'||view()==='filmes')render();
+ if(error)return;S.wish=data;if(force||['livros','filmes','musicas'].includes(view()))render();
 }
 function wishBox(kind){
- const L=S.wish.filter(w=>w.kind===kind&&w.status!=='lendo'),livro=kind==='livro',cor=livro?SPINE:POSTER;
+ const L=S.wish.filter(w=>w.kind===kind&&w.status!=='lendo'),livro=kind==='livro',K=WK[kind],cor=livro?SPINE:POSTER;
  const it=w=>{const img=imgUrl(w.img),c=cor[hashN(w.id||w.title)%cor.length];
-  return`<li class="wi"><span class="wi-c" style="--c:${c}">${!livro&&w.media&&w.media!=='filme'?`<span class="pp-tipo">${MEDIA[w.media]}</span>`:''}${img?`<img src="${img}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="wi-blank"><b>${esc(w.title)}</b></span>`}</span>
+  return`<li class="wi"><span class="wi-c" style="--c:${c}">${kind==='filme'&&w.media&&w.media!=='filme'?`<span class="pp-tipo">${MEDIA[w.media]}</span>`:''}${w.media==='album'?'<span class="pp-tipo">Álbum</span>':''}${img?`<img src="${img}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="wi-blank"><b>${esc(w.title)}</b></span>`}</span>
    <span class="wi-t"><b>${esc(w.title)}</b>${w.meta?`<i>${esc(w.meta)}</i>`:''}${w.pages?`<i>${w.pages} páginas</i>`:''}${w.note?`<em>${esc(w.note)}</em>`:''}</span>
-   ${S.owner&&livro?`<button class="btn hot wi-start" data-rstart="${esc(w.id)}">Começar a ler</button>`:''}${S.owner?`<span class="wi-a"><button class="btn ${livro?'':'hot '}wi-ok" data-wdone="${esc(w.id)}">${livro?'Já li':'Já vi'}</button><button class="mini" data-wdel="${esc(w.id)}" aria-label="Tirar ${esc(w.title)} da lista">${S.armed===w.id?'Tirar?':'×'}</button></span>`:''}</li>`};
- return`<section class="wish ${kind}" aria-label="${livro?'Quero ler':'Quero assistir'}"><div class="wish-h"><div><b>${livro?'Quero ler':'Quero assistir'}</b><span>${L.length?`${L.length} ${livro?(L.length===1?'livro esperando':'livros esperando'):(L.length===1?'título esperando':'títulos esperando')}`:'Lista vazia'}</span></div>${S.owner?`<button class="btn" data-wnew="${kind}">+ ${livro?'Livro na lista':'Título na lista'}</button>`:''}</div>
+   ${S.owner&&livro?`<button class="btn hot wi-start" data-rstart="${esc(w.id)}">Começar a ler</button>`:''}${S.owner&&kind==='musica'?`<button class="btn wi-start" data-mu="ouvindo" data-id="${esc(w.id)}">Ouvindo agora</button>`:''}${S.owner?`<span class="wi-a"><button class="btn ${livro?'':'hot '}wi-ok" data-wdone="${esc(w.id)}">${K.ja}</button><button class="mini" data-wdel="${esc(w.id)}" aria-label="Tirar ${esc(w.title)} da lista">${S.armed===w.id?'Tirar?':'×'}</button></span>`:''}</li>`};
+ return`<section class="wish ${kind}" aria-label="${K.t}"><div class="wish-h"><div><b>${K.t}</b><span>${L.length?`${L.length} ${L.length===1?K.um:K.mais}`:'Lista vazia'}</span></div>${S.owner?`<button class="btn" data-wnew="${kind}">+ ${K.add}</button>`:''}</div>
   ${L.length?`<ul class="wish-l">${L.map(it).join('')}</ul>`:`<p class="note">${S.owner?'Nada na lista por enquanto.':'Nada na lista por enquanto.'}</p>`}</section>`;
 }
 function openWish(kind){
  openDlg(kind);S.wishMode=true;$('pform').classList.add('wish');
- const livro=kind==='livro';$('dlgTitle').textContent=livro?'Quero ler':'Quero assistir';$('save').textContent='Pôr na lista';
- $('f-body-t').textContent=livro?'Por que quero ler, ou quem indicou (opcional)':'Por que quero ver, ou quem indicou (opcional)';
+ $('dlgTitle').textContent=WK[kind].t;$('save').textContent='Pôr na lista';
+ $('f-body-t').textContent=WK[kind].por;
  setTimeout(()=>$('lk-q').focus(),50);
 }
 async function wishClick(t){
  if(await readClick(t))return true;
  if(t.dataset.wnew){openWish(t.dataset.wnew);return true}
  if(t.dataset.wdone){const w=S.wish.find(x=>x.id===t.dataset.wdone);if(!w)return true;
-  openDlg(w.kind);S.fromWish=w.id;$('f-title').value=w.title;$('f-meta').value=w.meta||'';$('f-media').value=w.media||'filme';S.lkLinks=cleanLinks(w.links);
+  openDlg(w.kind);S.fromWish=w.id;$('f-title').value=w.title;$('f-meta').value=w.meta||'';if(w.kind==='filme')$('f-media').value=w.media||'filme';poeMus(w);S.lkLinks=cleanLinks(w.links);
   if(w.img&&COVER_URL.test(w.img)){S.cover=w.img;S.coverChanged=true;showPick()}
-  $('fstatus').textContent=w.kind==='livro'?'Dê a sua nota e opinião. Ao publicar, ele sai da lista e vai para a estante.':'Dê a sua nota e opinião. Ao publicar, ele sai da lista e vai para os cartazes.';return true}
+  $('fstatus').textContent=`Dê a sua nota e opinião. Ao publicar, sai da lista e vai ${WK[w.kind].vai}.`;return true}
  if(t.dataset.wdel){const id=t.dataset.wdel;
   if(S.armed!==id){S.armed=id;render();setTimeout(()=>{if(S.armed===id){S.armed=null;render()}},4000);return true}
   S.armed=null;const {error}=await sb.from('wishlist').delete().eq('id',id);if(error){toast('Não foi possível tirar da lista.');return true}
@@ -1365,21 +1395,22 @@ function pfTocador(l){
 
 /* ---------- conquistas e retrospectiva ---------- */
 function pfConquistas(){
- const n=k=>S.posts.filter(p=>p.kind===k).length,op=S.posts.filter(p=>(p.kind==='livro'||p.kind==='filme')&&String(p.body||'').trim()).length;
+ const n=k=>S.posts.filter(p=>p.kind===k).length,op=S.posts.filter(p=>(p.kind==='livro'||p.kind==='filme'||p.kind==='musica')&&String(p.body||'').trim()).length;
  return[['Primeira página','livro','Registrar o primeiro livro',n('livro'),1],['Estante cheia','livro','Registrar 25 livros',n('livro'),25],
   ['Sala escura','filme','Registrar 10 filmes ou séries',n('filme'),10],['Maratona','filme','Registrar 50 filmes ou séries',n('filme'),50],
   ['Bom olhar','foto','Publicar 10 fotos',n('foto'),10],['Mão na massa','feito','Registrar 5 feitos',n('feito'),5],
-  ['Cabeça cheia','ideia','Guardar 5 ideias',n('ideia'),5],['Tenho opinião','ideia','Escrever 10 opiniões',op,10]
+  ['Cabeça cheia','ideia','Guardar 5 ideias',n('ideia'),5],['Tenho opinião','ideia','Escrever 10 opiniões',op,10],['Boa sintonia','musica','Publicar 10 músicas ou álbuns',n('musica'),10]
  ].map(([nome,k,como,q,de])=>({nome,k,como,n:Math.min(q,de),de,ok:q>=de}));
 }
 const pfAutor=p=>clean(p.meta).replace(/,?\s*\d{4}\s*$/,'').replace(/[.,\s]+$/,'').trim();
 /* quadros do ano: [texto de cima, destaque, texto de baixo]; o que não aconteceu não aparece */
 function pfQuadros(ano){
  const l=S.posts.filter(p=>String(p.date||'').slice(0,4)===ano),q=[],de=k=>l.filter(p=>p.kind===k),um=(n,a,b)=>n===1?a:b;if(!l.length)return[];
- const B=de('livro'),F=de('filme'),P=de('foto'),X=de('feito'),I=de('ideia');
+ const B=de('livro'),F=de('filme'),P=de('foto'),X=de('feito'),I=de('ideia'),R=de('musica');
  if(B.length)q.push(['Na estante',B.length,um(B.length,'livro','livros')]);
  const A={};B.forEach(p=>{const a=pfAutor(p);if(a)A[a]=(A[a]||0)+1});const at=Object.entries(A).sort((a,b)=>b[1]-a[1])[0];if(at&&at[1]>1)q.push(['Quem mais apareceu',at[0],`${at[1]} livros`]);
  if(F.length)q.push(['Na tela',F.length,um(F.length,'filme ou série','filmes e séries')]);
+ if(R.length)q.push(['No rádio',R.length,um(R.length,'música ou álbum','músicas e álbuns')]);
  if(P.length)q.push(['No mural',P.length,um(P.length,'foto','fotos')]);
  if(X.length)q.push(['Coisas feitas',X.length,X.length<3?X.map(p=>clean(p.title)).join(' e '):'para lembrar']);
  if(I.length)q.push(['Ideias guardadas',I.length,'']);
