@@ -138,7 +138,7 @@ export const evolucao=({datas,hoje,mais,base,fechado})=>{
  if(base&&base.d){p=base.p;m=base.m;pri=mais(base.d,1)}
  if(pri)for(let d=pri;d<=hoje;d=mais(d,1)){if(ds.has(d)){p++;m=Math.max(m,p)}else if((fechado||d!==hoje)&&p){const i=nivelDe(p);p=LIMIAR[i-i%4]}}
  const i=nivelDe(p);return{pontos:p,i,max:nivelDe(m),pico:m,falta:i+1<N?LIMIAR[i+1]-p:0}};
-const V='?v=90',de=i=>{const c=CIENT[i>>2];return{id:c[0],nome:c[1],vida:c[2],cor:c[3],n:i%4,frase:c[4][i%4][0],ano:c[4][i%4][1],fez:c[4][i%4][2],curio:c[4][i%4][3]}};
+const V='?v=91',de=i=>{const c=CIENT[i>>2];return{id:c[0],nome:c[1],vida:c[2],cor:c[3],n:i%4,frase:c[4][i%4][0],ano:c[4][i%4][1],fez:c[4][i%4][2],curio:c[4][i%4][3]}};
 export{de as CIENTISTA};
 const dias=n=>n===1?'1 dia':n+' dias';
 /* o cientista com os poderes: 12 quadros + piscada na horizontal, 4 níveis na vertical (o poder cresce a cada nível) */

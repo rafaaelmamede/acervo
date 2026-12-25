@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..900,0..100,0..1;1,9..144,400..700,0..100,0..1&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Jersey+15&display=swap" rel="stylesheet">
 <script>/* tema escolhido (Mar é o padrão): entra antes de desenhar a página */(()=>{let t=null;try{t=new URLSearchParams(location.search).get('tema')||JSON.parse(localStorage.getItem('acervo.tema'))}catch(e){}if(t==='espaco'||t==='steampunk'){document.documentElement.dataset.tema=t;document.querySelector('meta[name=theme-color]').content=t==='espaco'?'#0b0c10':'#24170d'}})()</script>
 <script>/* menu lateral recolhido: entra antes de desenhar a página */try{if(localStorage.getItem('latMin')==='1')document.documentElement.classList.add('lat-min')}catch(e){}</script>
-<link rel="stylesheet" href="estilo.css?v=90">
+<link rel="stylesheet" href="estilo.css?v=91">
 <style>#abertura{position:fixed;inset:0;z-index:2147483000;overflow:hidden;cursor:pointer;transition:opacity .35s ease}#abertura.sai{opacity:0;pointer-events:none}#abertura canvas{display:block;image-rendering:pixelated}</style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -61,7 +61,7 @@
  }
  function sai(){if(fora)return;fora=true;el.classList.add('sai');removeEventListener('resize',arruma);removeEventListener('keydown',sai);setTimeout(()=>{cancelAnimationFrame(raf);el.remove()},350)}
  function anda(agora){raf=requestAnimationFrame(anda);if(pronta&&!fora)t+=Math.min(.05,(agora-antes)/1000);antes=agora;pinta(agora);if(t>=FIM&&!fora){fora=true;cancelAnimationFrame(raf);removeEventListener('resize',arruma);removeEventListener('keydown',sai);el.remove()}}
- nave.onload=()=>{setTimeout(()=>{pronta=true},Math.max(0,700-(performance.now()-ini)))};nave.onerror=sai;nave.src='img/cachalote.png?v=90';
+ nave.onload=()=>{setTimeout(()=>{pronta=true},Math.max(0,700-(performance.now()-ini)))};nave.onerror=sai;nave.src='img/cachalote.png?v=91';
  setTimeout(()=>{if(!pronta)sai()},4000);setTimeout(sai,9000); // internet lenta ou aba parada: nunca prende o site
  el.addEventListener('click',sai);addEventListener('keydown',sai);addEventListener('resize',arruma);arruma();pinta(ini);raf=requestAnimationFrame(anda);
 })();
@@ -156,6 +156,6 @@
 <p class="toast" id="toast" role="status" hidden></p>
 
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=90"></script>
+<script src="app.js?v=91"></script>
 </body>
 </html>

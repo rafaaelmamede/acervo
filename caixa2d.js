@@ -4,9 +4,10 @@
  * - Cada caixa leva POR discos. Passando disso, as outras ficam guardadas na estante (ao lado no computador, em cima no celular); a escolhida é puxada para a frente e a anterior volta ao lugar.
  * - Sem disco tocando, todas ficam na estante. Uma caixa sai quando um disco toca, ou quando é aberta por um clique, pela busca ou pelo teclado; sem uso, volta depois de ESPERA.
  * - A planta do topo (img/toca/planta.png, de planta.py) tem 8 quadros e balança devagar.
+ * - Com mais de uma caixa, a estante fica num canto da sala (img/toca/sala.png, de sala.py), preso ao pé dela: quando ela anda para o lado, a sala anda junto.
  *   estado(): {l:[{id,img,nome,cor,album,ok}], busca, atual:id, toca}; ok: combina com a busca   acoes: foca(disco), escolhe(id)
  */
-const V = '?v=90', W = 300, X0 = 12, Y0 = 189, LF = 204, KF = .14, KL = -30 / 66, N = 96, SOBE = 86, POR = 20, ANDAR = 98, MW = 150, MH = 118, FUNDO = 40, RX = 6, RY = 62, ESPERA = 25000, VOLTA = .34, PUXA = .62;
+const V = '?v=91', W = 300, X0 = 12, Y0 = 189, LF = 204, KF = .14, KL = -30 / 66, N = 96, SOBE = 86, POR = 20, ANDAR = 98, MW = 150, MH = 118, FUNDO = 40, RX = 6, RY = 84, ESPERA = 25000, VOLTA = .34, PUXA = .62, SALA = [176, 600, 50];
 const tela = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }), lim = (v, a, b) => Math.max(a, Math.min(b, v)), suave = t => t * t * (3 - 2 * t);
 const DIG = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001111' };
 
@@ -14,6 +15,8 @@ export function criaCaixa({ estado, acoes }) {
   const I = {}, capas = new Map(), pos = new Map(); let pronto = null, cv = null, c = null, quadro = 0, antes = 0, foco = null, tira = null, qual = -2, troca = null, em = -1, alt = 236, larg = W, G = null, aberta = 0, tocava = null, eraAtual = null, relogio = 0, ab = 0, bx = 0, vista = true, brisa = 0, tudoAqui = false; const cheias = new Map(); // qual: caixa na frente (-1: todas guardadas); aberta: hora do último uso; ab: 0 a 1, o espaço da caixa da frente; bx: quanto a estante anda para o meio; em: caixa sob o mouse
   const calmo = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
   const carrega = () => pronto = pronto || Promise.all(['caixa-fundo', 'caixa-frente', 'tabua-1', 'tabua-2', 'montante', 'vinil', 'planta'].map(async n => { for (let vez = 0; ; vez++) { const i = new Image(); i.src = new URL(`img/toca/${n}.png${V}${vez ? '&t=' + vez : ''}`, import.meta.url).href; try { await i.decode(); I[n] = i; return; } catch (e) { if (vez > 2) throw e; await new Promise(r => setTimeout(r, 500 * (vez + 1))); } } })).then(() => { tudoAqui = true; }).catch(e => { pronto = null; throw e; });
+  /* o fundo vem à parte: se faltar, a estante aparece do mesmo jeito, sobre o verde da parede */
+  function fundo(vez = 0) { if (I.pedida && !vez) return; I.pedida = true; const i = new Image(); i.onload = () => { I.sala = i; pede(); }; i.onerror = () => { if (vez < 3) setTimeout(() => fundo(vez + 1), 800 * (vez + 1)); }; i.src = new URL(`img/toca/sala.png${V}${vez ? '&t=' + vez : ''}`, import.meta.url).href; }
   function capa(d) { // a capa em 96 x 96; sem capa, a cor e o nome
     let q = capas.get(d.id + d.img); if (q) return q; q = tela(N, N); capas.set(d.id + d.img, q); const g = q.getContext('2d'); g.fillStyle = d.cor; g.fillRect(0, 0, N, N); g.fillStyle = '#fffaf0'; g.font = '16px "Jersey 15",monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const l = []; for (const p of d.nome.split(/\s+/)) { const u = l.length - 1; if (l.length && g.measureText(l[u] + ' ' + p).width < 84) l[u] += ' ' + p; else l.push(p); } l.length = Math.min(l.length, 5); l.forEach((t, i) => g.fillText(t, 48, 48 - (l.length - 1) * 8 + i * 16, 88));
@@ -25,8 +28,8 @@ export function criaCaixa({ estado, acoes }) {
   const quer = e => caixas(e.l) < 2 ? 0 : e.toca || e.busca || tira || Date.now() - aberta < ESPERA ? doFoco(e.l) : -1;
   /* medidas da estante: colunas, andares e a quina da frente de cada tábua */
   function planta(n, largo) {
-    if (n < 2) return { n, larg: W, alt: 236, ox: 0, oy: 0 }; const cols = largo && n < 5 ? 1 : 2, and = Math.max(largo ? 3 : 1, Math.ceil(n / cols)), L = cols === 1 ? 122 : 236, h = Math.ceil(RY + and * ANDAR + KF * L + 14), w = RX + L + FUNDO + 10;
-    return largo ? { n, cols, and, L, larg: w + 8 + W, alt: Math.max(h, 250), ox: w + 8, oy: Math.max(h, 250) - 240, meio: Math.round((W + 8) / 2) } : { n, cols, and, L, larg: W, alt: Math.max(RY + 170, h + Math.round(236 * suave(ab))), ox: 0, oy: h, meio: 0 };
+    if (n < 2) return { n, larg: W, alt: 236, ox: 0, oy: 0 }; const cols = largo && n < 5 ? 1 : 2, and = Math.max(largo ? 3 : 1, Math.ceil(n / cols)), L = cols === 1 ? 122 : 236, h = Math.ceil(RY + and * ANDAR + KF * L + 26), w = RX + L + FUNDO + 10, mx = largo ? 20 : 4, ox = mx + w + 8, oy = Math.round(RY + and * ANDAR + 12 + KF * (ox + X0 - mx - RX + 26) - KL * 26) - 192;
+    return largo ? { n, cols, and, L, mx, larg: ox + W, alt: oy + 238, ox, oy, meio: Math.round((W + 8 - mx) / 2) } : { n, cols, and, L, mx, larg: W, alt: Math.max(RY + 170, h + Math.round(236 * suave(ab))), ox: 0, oy: h, meio: 0 };
   }
   const vaga = k => { const s = 9 + (k % G.cols) * 114, u = 4; return [Math.round(bx + RX + s + u - 6), Math.round(RY + (Math.floor(k / G.cols) + 1) * ANDAR + KF * s + KL * u - 95)]; };
   const passo = n => Math.min(16, (LF - 22) / Math.max(1, n)), grossura = (d, n) => lim(Math.round(passo(n) * .34) + (d.album ? 1 : 0), 2, 6);
@@ -46,6 +49,12 @@ export function criaCaixa({ estado, acoes }) {
     const ch = l.map(d => d.id).join(); let q = cheias.get(ch); if (q) return q; if (cheias.size > 40) cheias.clear(); q = { g: tela(W, 236), m: tela(MW, MH) }; const antes = c; c = q.g.getContext('2d'); c.drawImage(I['caixa-fundo'], 0, 0); const ps = passo(l.length); l.forEach((d, i) => disco(d, X0 + 5 + i * ps, 0, l.length)); c.drawImage(I['caixa-frente'], 0, 0); c = antes;
     const b = q.m.getContext('2d'); b.imageSmoothingQuality = 'high'; b.drawImage(q.g, 0, 0, MW, MH); cheias.set(ch, q); return q;
   }
+  /* o canto da sala e as sombras da estante na parede e no chão, coluna a coluna para não borrar o pixel */
+  function sala() {
+    const x0 = bx + RX, y0 = RY + G.and * ANDAR + 12, L = G.L, u1 = SALA[2]; if (!I.sala) { c.fillStyle = '#3f6852'; c.fillRect(0, 0, larg, alt); return; } c.drawImage(I.sala, x0 - SALA[0], y0 - SALA[1]);
+    c.fillStyle = 'rgba(10,20,14,.26)'; for (let s = 12; s < L + 14; s++) { const y = Math.round(y0 + KF * s + KL * u1), h = G.and * ANDAR + 6; c.fillRect(x0 + s + u1, y - h, 1, h); }
+    c.fillStyle = 'rgba(20,6,4,.4)'; for (let j = -5; j < L + u1 + 6; j++) { const a = Math.max(-4, j - L - 6), b = Math.min(u1, j + 5), y = u => Math.round(y0 + KF * (j - u) + KL * u); if (b > a) c.fillRect(x0 + j, y(b), 1, y(a) - y(b)); }
+  }
   function estante(l, n) {
     const { cols, and, L } = G, poste = (s, u) => { const x = Math.round(bx + RX + s + u) - 5, y = Math.round(RY + KF * s + KL * u) - 12, h = and * ANDAR + 24; c.drawImage(I.montante, 0, 0, 10, h, x, y, 10, h); c.fillStyle = '#5f3a1b'; c.fillRect(x, y + h - 1, 10, 1); for (let a = 0; a <= and; a++) { c.fillStyle = '#2a1a0e'; c.fillRect(x + 2, y + 14 + a * ANDAR, 2, 2); } };
     poste(0, FUNDO); poste(L, FUNDO);
@@ -61,20 +70,20 @@ export function criaCaixa({ estado, acoes }) {
   /* t de 0 (guardada na prateleira) a 1 (na frente) */
   function viagem(l, k, t) { const { ox, oy } = G, [x, y] = vaga(k), e = 1 - (1 - t) ** 3, s = t > .7 ? Math.sin((t - .7) / .3 * Math.PI * 2) * 2 * (1 - t) / .3 : 0, w = Math.round(MW + (W - MW) * e); c.imageSmoothingEnabled = e < .97; c.drawImage(cheia(fatia(l, k)).g, Math.round(x + (ox - x) * e + s), Math.round(y + (oy - y) * e), w, Math.round(w * 236 / W)); c.imageSmoothingEnabled = true; }
   function pinta(l, tudo, n) {
-    c.clearRect(0, 0, larg, alt); if (n > 1) estante(tudo, n); if (troca) { cx = null; if (troca.t < VOLTA) viagem(tudo, troca.de, 1 - troca.t / VOLTA); else if (qual >= 0) viagem(tudo, qual, lim((troca.t - VOLTA) / PUXA, 0, 1)); return; }
+    c.clearRect(0, 0, larg, alt); if (n > 1) { sala(); estante(tudo, n); } if (troca) { cx = null; if (troca.t < VOLTA) viagem(tudo, troca.de, 1 - troca.t / VOLTA); else if (qual >= 0) viagem(tudo, qual, lim((troca.t - VOLTA) / PUXA, 0, 1)); return; }
     if (qual < 0) { cx = null; return; } c.save(); c.translate(G.ox, G.oy); c.drawImage(I['caixa-fundo'], 0, 0); let ult = null; cx = null; const at = estado().atual;
     for (const d of l) { const p = pos.get(d.id); if (p.f > .001) { ult = d; if (d.id !== foco) disco(d, p.x, p.f, l.length); } else disco(d, p.x, d.id === at ? .035 : 0, l.length); }
     if (ult && pos.get(foco)?.f > .001) { const d = l.find(q => q.id === foco); if (d) cx = disco(d, pos.get(foco).x, pos.get(foco).f, l.length); }
     c.drawImage(I['caixa-frente'], 0, 0); c.restore();
   }
   function medida(n) {
-    cv.closest('.cx')?.classList.toggle('est', n > 1); G = planta(n, cv.parentElement.clientWidth >= 560); if (G.larg !== cv.width || G.alt !== cv.height) { cv.width = G.larg; cv.height = G.alt; cv.style.aspectRatio = G.larg + '/' + G.alt; cv.style.maxWidth = G.larg * 2 + 'px'; } larg = G.larg; alt = G.alt;
+    cv.closest('.cx')?.classList.toggle('est', n > 1); if (n > 1) fundo(); G = planta(n, cv.parentElement.clientWidth >= 560); if (G.larg !== cv.width || G.alt !== cv.height) { cv.width = G.larg; cv.height = G.alt; cv.style.aspectRatio = G.larg + '/' + G.alt; cv.style.maxWidth = G.larg * 2 + 'px'; } larg = G.larg; alt = G.alt;
   }
   function anda(t) {
     quadro = 0; if (!cv?.isConnected) return; if (t - antes < 33) { quadro = requestAnimationFrame(anda); return; } const d = calmo() ? 1 : Math.min(.08, (t - antes) / 1000); antes = t; const tudo = estado().l, nc = caixas(tudo), e0 = estado();
     if (tocava !== null && tocava !== e0.toca || e0.toca && eraAtual !== e0.atual) { if (!e0.toca) aberta = 0; else if (!tira && tudo.some(q => q.id === e0.atual) && foco !== e0.atual) { foco = e0.atual; acoes.foca(tudo.find(q => q.id === foco)); } } tocava = !!e0.toca; eraAtual = e0.atual; // parou: guarda; começou ou mudou: a caixa é a do disco que toca
     const ki = quer(e0), novo = qual === -2; if (novo || qual >= nc || calmo()) { qual = ki; troca = null; }
-    const va = ki < 0 && qual < 0 && !troca ? 0 : 1; ab = novo || calmo() ? va : lim(ab + lim(va - ab, -d / .4, d / .4), 0, 1); medida(nc); bx = Math.round((G.meio || 0) * (1 - suave(ab)));
+    const va = ki < 0 && qual < 0 && !troca ? 0 : 1; ab = novo || calmo() ? va : lim(ab + lim(va - ab, -d / .4, d / .4), 0, 1); medida(nc); bx = (G.mx || 0) + Math.round((G.meio || 0) * (1 - suave(ab)));
     if (troca) { troca.t += d; if (troca.t < VOLTA + (qual < 0 ? 0 : PUXA)) { pinta(null, tudo, nc); return pede(); } troca = null; }
     if (ki !== qual && !lista().some(q => pos.get(q.id)?.f > .2)) { troca = { de: qual, t: qual < 0 ? VOLTA : 0 }; qual = ki; if (ki >= 0) for (const q of fatia(tudo, ki)) pos.delete(q.id); pinta(null, tudo, nc); return pede(); }
     const l = lista(), n = l.length, fi = l.findIndex(q => q.id === foco), ps = passo(n), folga = Math.min(8, ps * .6 + 3), bu = estado().busca; let mexe = false;
