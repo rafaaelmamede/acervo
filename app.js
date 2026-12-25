@@ -40,7 +40,7 @@ const MEDIA_PL={filme:'Filmes',serie:'Séries',novela:'Novelas',anime:'Animes',d
 const mediaOf=p=>MEDIA[p?.media]?p.media:'filme';
 const MUS={musica:'Música',album:'Álbum'};
 const kindLabel=p=>p.kind==='musica'?MUS[p.media]||MUS.musica:p.kind==='filme'?MEDIA[mediaOf(p)]:(byK[p.kind]||byK.ideia).one;
-const LINK_OK={imdb:/^tt\d{5,10}$/,lb:/^[a-z0-9-]{1,90}$/,rt:/^(m|tv)\/[a-z0-9_-]{1,90}$/i,tmdb:/^(movie|tv)\/\d{1,9}$/,tvmaze:/^\d{1,9}$/,anilist:/^\d{1,9}$/,mal:/^\d{1,9}$/,itf:/^\d{1,12}$/,ita:/^\d{1,12}$/,ouvir:/^https:\/\/[a-z.]+\/[\w\-./?=&%:]{1,280}$/i};
+const LINK_OK={imdb:/^tt\d{5,10}$/,lb:/^[a-z0-9-]{1,90}$/,rt:/^(m|tv)\/[a-z0-9_-]{1,90}$/i,tmdb:/^(movie|tv)\/\d{1,9}$/,tvmaze:/^\d{1,9}$/,anilist:/^\d{1,9}$/,mal:/^\d{1,9}$/,itf:/^\d{1,12}$/,ita:/^\d{1,12}$/,lug:/^[a-z]{4,8}$/,ouvir:/^https:\/\/[a-z.]+\/[\w\-./?=&%:]{1,280}$/i};
 const cleanLinks=l=>Object.fromEntries(Object.entries(l||{}).filter(([k,v])=>LINK_OK[k]&&LINK_OK[k].test(String(v))).map(([k,v])=>[k,String(v)]));
 function extLinks(p){
  const L=cleanLinks(p.links),q=encodeURIComponent(p.title||''),m=mediaOf(p),a=[];
@@ -78,11 +78,12 @@ async function loadFin(){
  if(!error){S.fin=data.map(r=>({...r,value:Number(r.value)}));if(view()==='financas')render();updBell()}
 }
 async function refreshSession(session){
- S.user=session?.user||null;await loadOwner();if(S.owner){loadFin();loadRotina();loadEstudos();loadRlog();loadEvo();loadNiver();pushSync()}else{S.fin=[];S.rotLoaded=false;EVO=null;S.rdates=null;S.evoMax=undefined;PF.niver=''}render();
+ S.user=session?.user||null;await loadOwner();if(S.owner){loadFin();loadRotina();loadEstudos();loadRlog();loadEvo();loadNiver();loadCria();pushSync()}else{S.cria=null;S.fin=[];S.rotLoaded=false;EVO=null;S.rdates=null;S.evoMax=undefined;PF.niver=''}render();
 }
 
 /* ---------- views ---------- */
-function view(){const h=location.hash.slice(1);if(h==='financas')return S.owner?'financas':'conta';if(h==='rotina'||ROT.includes(h))return S.owner?(h==='rotina'?S.rot:h):'conta';if(h==='conta'||h==='colecoes'||h==='casa'||h==='perfil')return h;return byV[h]?h:'inicio'}
+const DENTRO_DE={mapa:'fotos',citacoes:'livros',criaturas:'casa'};
+function view(){const h=location.hash.slice(1);if(h==='mapa'||h==='citacoes')return h;if(h==='criaturas')return S.owner?h:'casa';if(h==='financas')return S.owner?'financas':'conta';if(h==='rotina'||ROT.includes(h))return S.owner?(h==='rotina'?S.rot:h):'conta';if(h==='conta'||h==='colecoes'||h==='casa'||h==='perfil')return h;return byV[h]?h:'inicio'}
 /* menu lateral (barra de baixo no celular); recolher fica guardado no aparelho */
 const NAV_IC={inicio:'i-home',casa:'i-casa',rotina:'i-cal',financas:'i-coin',conta:'i-key'};KINDS.forEach(k=>NAV_IC[k.v]='i-'+k.k);
 {const b=$('latRec'),R=document.documentElement,p=()=>{const m=R.classList.contains('lat-min');b.setAttribute('aria-expanded',!m);b.title=m?'Abrir o menu':'Recolher o menu';b.setAttribute('aria-label',b.title)};p();b.addEventListener('click',()=>{const m=R.classList.toggle('lat-min');try{localStorage.setItem('latMin',m?'1':'')}catch(e){}p();dispatchEvent(new Event('resize'))})}
@@ -96,7 +97,7 @@ function navPerfil(v){
  poe(M,`<span class="lat-f">${foto}</span>${e?`<span class="me-n">Nível<b>${e.i+1}</b></span>`:''}`);M.setAttribute('aria-label',e?`Perfil, nível ${e.i+1}`:'Perfil');M.toggleAttribute('aria-current',on);
 }
 function nav(){
- const v=view(),items=[['inicio','Início'],...KINDS.map(k=>[k.v,k.name]),['casa','Casa']];if(S.owner)items.push(['rotina','Rotina'],['financas','Finanças']);if(!S.owner)items.push(['conta',S.user?'Conta':'Entrar']);
+ const v0=view(),v=DENTRO_DE[v0]||v0,items=[['inicio','Início'],...KINDS.map(k=>[k.v,k.name]),['casa','Casa']];if(S.owner)items.push(['rotina','Rotina'],['financas','Finanças']);if(!S.owner)items.push(['conta',S.user?'Conta':'Entrar']);
  $('nav').innerHTML=items.map(([h,t])=>`<a href="#${h}"${h===v||(h==='rotina'&&ROT.includes(v))?' aria-current="page"':''}${h==='casa'||h==='rotina'||h==='conta'?' class="gr"':''} title="${t}"><svg aria-hidden="true"><use href="#${NAV_IC[h]||'i-grid'}"/></svg><span>${t}</span></a>`).join('');
  $('newBtn').hidden=!S.owner;if(typeof updBell==='function')queueMicrotask(updBell);
  const tabs=[['inicio','Início','i-home'],['colecoes','Coleções','i-grid']];
@@ -220,6 +221,7 @@ function render(){
  if(v==='financas'){el.innerHTML=`<section class="band fin" style="background:var(--band) var(--grain)"><div class="wrap">${finView()}</div></section>`;return}
  if(v==='casa'){casaPopFecha();if(!$('casa'))el.innerHTML=casa3dAgora()?casaView():casaPxView();casa3d();casaBusca();return}
  if(v==='perfil'){el.innerHTML=perfilView();return}
+ if(v==='mapa'||v==='citacoes'||v==='criaturas'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${v==='mapa'?mapaView():v==='citacoes'?citaView():criaView()}</div></section>`;if(v==='mapa')MP?.entra();return}
  if(v==='conta'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${accountView()}</div></section>`;return}
  if(v==='colecoes'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${head('Coleções','',`<span class="side">${S.posts.length} ${S.posts.length===1?'registro':'registros'}</span>`)}${indice()}</div></section>`;return}
  if(v==='inicio'){
@@ -227,7 +229,7 @@ function render(){
   el.innerHTML=`<section class="band" id="caminhos" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">
    ${head('Coleções','',`<span class="side">${S.posts.length} ${S.posts.length===1?'registro':'registros'}</span>`)}
    ${indice()}
-  </div></section>
+  </div>${citaDoDia()}</section>
   <section class="band dark" id="galeria"><div class="wrap">
    <div class="log-wrap"><div class="log-main">${head('Últimas publicações','')}
    ${loadingNote()}${list.length?logList(list.slice(0,12)):S.loaded?empty('Ainda não há publicações','Quando você publicar uma foto, um livro, um filme, algo que fez ou uma ideia, ela aparece aqui.'):''}</div>${hojeBox()}</div>
@@ -235,7 +237,7 @@ function render(){
   return;
  }
  const k=byV[v],list=S.posts.filter(p=>p.kind===k.k);
- el.innerHTML=`<section class="band" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">${head(k.name,'',S.owner?`<button class="btn hot" data-new="${k.k}">Nova: ${k.one.toLowerCase()}</button>`:`<span class="side">${list.length} ${list.length===1?'publicação':'publicações'}</span>`)}${loadingNote()}${k.k==='livro'?readingBox():''}${k.k==='musica'?'':list.length?(k.k==='livro'?bookshelf(list):k.k==='filme'?postersWall(list):k.k==='foto'?photoWall(list):feat(list[0])+(list.length>1?`<div class="grid">${list.slice(1).map(card).join('')}</div>`:'')):S.loaded?empty('Nada em '+k.name.toLowerCase()+' ainda',k.intro,k.k):''}${k.k==='musica'?musicas():''}${WK[k.k]?wishBox(k.k):''}</div></section>`;
+ el.innerHTML=`<section class="band" style="background:var(--band) var(--grain);padding-top:0">${ORN}<div class="wrap" style="padding-top:clamp(28px,4vw,56px)">${head(k.name,'',S.owner?`<button class="btn hot" data-new="${k.k}">Nova: ${k.one.toLowerCase()}</button>`:`<span class="side">${list.length} ${list.length===1?'publicação':'publicações'}</span>`)}${abas(v)}${loadingNote()}${k.k==='livro'?readingBox():''}${k.k==='musica'?'':list.length?(k.k==='livro'?bookshelf(list):k.k==='filme'?postersWall(list):k.k==='foto'?photoWall(list):feat(list[0])+(list.length>1?`<div class="grid">${list.slice(1).map(card).join('')}</div>`:'')):S.loaded?empty('Nada em '+k.name.toLowerCase()+' ainda',k.intro,k.k):''}${k.k==='musica'?musicas():''}${WK[k.k]?wishBox(k.k):''}</div></section>`;
  leitor();est3d();
 }
 
@@ -377,7 +379,7 @@ const OBRIG=[['Estudar','estudos',/\bestud/i],['Academia','academia',/academia|\
 const obrigDe=nome=>OBRIG.findIndex(o=>o[2].test(nome));
 async function loadEvo(){
  if(!S.owner||!sb)return;
- try{const [m,r]=await Promise.all([import('./cientistas.js?v=89'),todas('reading_log','date','id,date')]);if(r.error)throw r.error;S.rdates=r.data.map(x=>x.date);EVO={m,ui:m.criaCientistas({esc})}}catch(e){console.error(e);return}
+ try{const [m,r]=await Promise.all([import('./cientistas.js?v=90'),todas('reading_log','date','id,date')]);if(r.error)throw r.error;S.rdates=r.data.map(x=>x.date);EVO={m,ui:m.criaCientistas({esc})}}catch(e){console.error(e);return}
  render();
 }
 function evoDias(){
@@ -404,7 +406,7 @@ function evoVe(){
 let EST=null;
 async function loadEstudos(){
  if(!S.owner||!sb)return;
- try{if(!EST)EST=(await import('./estudos.js?v=89')).criaEstudos({S,sb,$,esc,render,toast,kpi,ringKpi,miniBars,delBtn,today,fmtDate,ddmm,weekStart,DOW});await EST.carrega()}catch(e){console.error(e);S.estFalhou=true}
+ try{if(!EST)EST=(await import('./estudos.js?v=90')).criaEstudos({S,sb,$,esc,render,toast,kpi,ringKpi,miniBars,delBtn,today,fmtDate,ddmm,weekStart,DOW});await EST.carrega()}catch(e){console.error(e);S.estFalhou=true}
  if(ROT.includes(view()))render();else evoVe();
  updBell();
 }
@@ -765,12 +767,14 @@ function setKind(k){S.kind=k;const K=byK[k];
  $('kinds').innerHTML=KINDS.map(x=>`<button type="button" data-k="${x.k}" aria-pressed="${x.k===k}">${x.one}</button>`).join('');
  $('f-meta-t').textContent=K.meta;$('f-body-t').textContent=K.body;$('rateRow').hidden=!K.rate;
  $('f-img-t').textContent=k==='foto'?'Foto':WK[k]?'Ou envie a sua própria imagem (opcional)':'Imagem (opcional)';
- $('albumRow').hidden=k!=='foto';$('mediaRow').hidden=k!=='filme';$('musRow').hidden=k!=='musica';$('lk-res').classList.toggle('q',k==='musica');$('lk-pick').classList.toggle('q',k==='musica');const lk=!!WK[k];$('lookup').hidden=!lk;if(lk){$('lk-t').textContent=k==='livro'?'Pesquisar livro':k==='musica'?'Pesquisar música ou álbum':'Pesquisar filme, série, novela, anime…';$('lk-q').placeholder=k==='livro'?'Comece a digitar o título ou o autor':k==='musica'?'Comece a digitar o nome ou o artista':'Comece a digitar o título';$('lk-res').innerHTML='';$('lk-st').textContent=''}$('f-title').placeholder=k==='ideia'?'Um nome curto para a ideia':'';
+ $('albumRow').hidden=k!=='foto';$('mediaRow').hidden=k!=='filme';$('musRow').hidden=k!=='musica';$('lk-res').classList.toggle('q',k==='musica');$('lk-pick').classList.toggle('q',k==='musica');const lk=!!WK[k];$('lookup').hidden=!lk;if(lk){$('lk-t').textContent=k==='livro'?'Pesquisar livro':k==='musica'?'Pesquisar música ou álbum':'Pesquisar filme, série, novela, anime…';$('lk-q').placeholder=k==='livro'?'Comece a digitar o título ou o autor':k==='musica'?'Comece a digitar o nome ou o artista':'Comece a digitar o título';$('lk-res').innerHTML='';$('lk-st').textContent=''}if(k==='foto'){$('f-meta').setAttribute('list','f-lugs');$('f-lugs').innerHTML=[...new Set(S.posts.filter(p=>p.kind==='foto'&&p.meta).map(p=>p.meta.trim()))].map(m=>`<option value="${esc(m)}">`).join('')}else $('f-meta').removeAttribute('list');
+ $('f-title').placeholder=k==='ideia'?'Um nome curto para a ideia':'';
 }
 /* campos só de música: tipo e link do tocador oficial */
 const poeMus=p=>{$('f-mus').value=MUS[p?.media]?p.media:'musica';$('f-ouvir').value=cleanLinks(p?.links).ouvir||''};
 const mediaDoForm=()=>S.kind==='filme'?$('f-media').value:S.kind==='musica'?$('f-mus').value:'';
 function linksDoForm(){
+ if(S.kind==='foto')return S.edit?.meta===clean($('f-meta').value).trim()?cleanLinks({lug:S.lkLinks?.lug}):{};
  if(S.kind==='filme')return cleanLinks(S.lkLinks);if(S.kind!=='musica')return{};
  const {itf,ita}=S.lkLinks||{},l=clean($('f-ouvir').value).trim();return cleanLinks({itf,ita,ouvir:l&&!/^https?:/i.test(l)?'https://'+l:l.replace(/^http:/i,'https:')});
 }
@@ -957,12 +961,13 @@ function notes(){
   const ini=weekStart(t),nW=new Set(S.sessions.filter(x=>x.date>=ini).map(x=>x.date)).size,left=S.weekGoal-nW,daysLeft=7-Math.round((parseD(t)-parseD(ini))/864e5);
   if(left>0&&daysLeft<=left+1)out.push({id:'gym-'+ini+'-'+nW,k:'gym',t:left===1?'Falta 1 treino na semana':`Faltam ${left} treinos na semana`,b:`${nW} de ${S.weekGoal} feitos · ${daysLeft} ${daysLeft===1?'dia restante':'dias restantes'}`,go:'academia'});
  }
+ {const n=criaPronta()?OV.total():0;if(n)out.push({id:'ovo-'+S.cria.length+'-'+n,k:'ovo',t:n===1?'Um ovo pronto':n+' ovos prontos',b:'Toque para chocar',go:'criaturas'})}
  EST?.avisos().forEach(n=>out.push({...n,k:'est',go:'estudos'}));
  if(S.fin.length){const ym=t.slice(0,7),{inc:i,out:o}=monthSum(ym);
   if(o>i&&o>0)out.push({id:'fin-'+ym+'-'+Math.round(o),k:'fin',t:'Saídas acima das entradas',b:`${MONTHS[Number(ym.slice(5))-1]}: ${brl(o)} de saídas para ${brl(i)} de entradas`,go:'financas'})}
  return out;
 }
-const N_STYLE={late:['#A63D40','!'],ev:['#25344F','i-cal'],ev2:['#2F7FA8','i-cal'],goal:['#3E7C59','✓'],gym:['#C77D22','i-gym'],est:['#6B4C8A','✎'],fin:['#A63D40','i-coin']};
+const N_STYLE={late:['#A63D40','!'],ev:['#25344F','i-cal'],ev2:['#2F7FA8','i-cal'],goal:['#3E7C59','✓'],gym:['#C77D22','i-gym'],est:['#6B4C8A','✎'],ovo:['#C77D22','●'],fin:['#A63D40','i-coin']};
 const nIc=k=>{const [c,g]=N_STYLE[k];return`<span class="n-ic" style="background:${c}" aria-hidden="true">${g.startsWith('i-')?`<svg><use href="#${g}"/></svg>`:g}</span>`};
 function updBell(){
  const b=$('bell');if(!b)return;b.hidden=!S.owner;if(!S.owner){$('npanel').hidden=true;return}
@@ -1050,11 +1055,11 @@ if(CASA.janela){
  try{const w=Math.min(480,screen.availWidth),h=Math.min(600,screen.availHeight);resizeTo(w,h);moveTo(screen.availWidth-w-16,screen.availHeight-h-16)}catch(e){}
 }
 const casa3dAgora=()=>CASA.d3&&!CASA.janela&&!$('casaPop');
-function casaPxView(pop){const d=CASA.dentro;return`<section class="casa px" id="casa"><div class="casa-h"><h2>Casa do Claude</h2><p class="casa-st" id="casaSt" role="status"></p></div><p class="casa-c" id="casaC">Construindo a casa…</p>${pop?'':`<div class="casa-ui"><button class="btn" id="casaB" aria-pressed="${d}">${d?'Ver por fora':'Ver por dentro'}</button>${CASA.janela?'':`<button class="btn" id="pxV">Vila</button><button class="btn" id="pxN">${LS('casaDia')==='1'?'Noite':'Dia'}</button><button class="btn" id="casa3">Jogo em 3D</button>`}</div>`}</section>`}
+function casaPxView(pop){const d=CASA.dentro;return`<section class="casa px" id="casa"><div class="casa-h"><h2>Casa do Claude</h2><p class="casa-st" id="casaSt" role="status"></p></div><p class="casa-c" id="casaC">Construindo a casa…</p>${pop?'':`<div class="casa-ui"><button class="btn" id="casaB" aria-pressed="${d}">${d?'Ver por fora':'Ver por dentro'}</button>${CASA.janela?'':`<button class="btn" id="pxV">Vila</button><button class="btn" id="pxN">${LS('casaDia')==='1'?'Noite':'Dia'}</button><button class="btn" id="casa3">Jogo em 3D</button>`}</div>`}${!pop&&!CASA.janela&&S.owner?`<a class="casa-cri" id="casaCri" href="#criaturas">Criaturas</a>`:''}</section>`}
 function casaPx(){ // a casa em pixels, na página, no cartão ou na janelinha
- const poe=()=>{const s=$('casa');if(!s?.classList.contains('px')||!CASA.px)return;CASA.px.estado(casaAgora()[0]);CASA.px.entra(s,CASA.dentro||!!$('casaPop'));$('casaC').hidden=true;casaMostra()};
+ const poe=()=>{const s=$('casa');if(!s?.classList.contains('px')||!CASA.px)return;CASA.px.estado(casaAgora()[0]);CASA.px.entra(s,CASA.dentro||!!$('casaPop'));criaNaVila();$('casaC').hidden=true;casaMostra()};
  if(CASA.px){poe();return}if(CASA.pxVindo)return;CASA.pxVindo=true;
- import('./casa2d.js?v=89').then(m=>m.criaCasa2d({mudou:casaMostra,vira:()=>$('casaB')?.click(),noite:LS('casaDia')!=='1'})).then(p=>{CASA.px=p;poe()}).catch(e=>{console.error(e);const c=$('casaC');if(c&&$('casa').classList.contains('px')){c.hidden=false;c.textContent='Não consegui montar a casa. Confira a internet e abra a aba de novo.'}}).finally(()=>{CASA.pxVindo=false});
+ import('./casa2d.js?v=90').then(m=>m.criaCasa2d({mudou:casaMostra,vira:()=>$('casaB')?.click(),noite:LS('casaDia')!=='1'})).then(p=>{CASA.px=p;poe()}).catch(e=>{console.error(e);const c=$('casaC');if(c&&$('casa').classList.contains('px')){c.hidden=false;c.textContent='Não consegui montar a casa. Confira a internet e abra a aba de novo.'}}).finally(()=>{CASA.pxVindo=false});
 }
 function casaTroca(){CASA.jogo?.solta();CASA.m?.sai();CASA.px?.sai();CASA.d3=!CASA.d3;$('view').innerHTML=casa3dAgora()?casaView():casaPxView();casa3d();casaBusca();$(CASA.d3?'casaPx':'casa3')?.focus({preventScroll:true})}
 function casaView(){const d=CASA.dentro;return`<section class="casa" id="casa"><div class="casa-h"><h2>Casa do Claude</h2><p class="casa-st" id="casaSt" role="status"></p></div><p class="casa-c" id="casaC">${CASA.nao?'Este aparelho não consegue mostrar a casa em 3D.':'Construindo a casa…'}</p><div class="casa-ui"><button class="btn" id="casaB" aria-pressed="${d}">${d?'Ver por fora':'Ver por dentro'}</button><button class="btn" id="casaA"${d?'':' hidden'}>${CASA.nivel===2?'Ver o térreo':'Ver o 2º andar'}</button><button class="btn" id="casaV" data-j="vila"${CASA.m?.vila?"":" hidden"}>Vila</button><button class="btn" id="casaI" data-j="inventario">Inventário</button><button class="btn" id="casaM" data-j="abre">Missões</button><button class="btn" id="casaPx">Casa em pixels</button></div></section>`}
@@ -1097,15 +1102,15 @@ function casa3d(){
  if(CASA.m){casaEntra();return}if(CASA.vindo||CASA.nao)return;
  const falha=()=>{CASA.m=null;CASA.nao=true;const c=$('casaC');if(c){c.hidden=false;c.textContent='Este aparelho não consegue mostrar a casa em 3D.'}$('casa')?.classList.remove('on')};
  if(!temWebGL()){falha();return}
- CASA.vindo=true;import('./casa3d.js?v=89').then(m=>m.criaCasa({falhou:falha,criaturas:()=>import('./criaturas3d.js?v=89'),async prontas(m){CASA.papo=CASA.papo||await import('./conversas.js?v=89');if(!CASA.gente){CASA.gente=await import('./aventureiros.js?v=89');CASA.gente.registra(m)}},conversa:(n,k)=>CASA.jogo?.fala(n,k)||CASA.papo?.sorteiaConversa(n,k),aventura:()=>casaPagina()?CASA.jogo?.aventura(CASA_Q.get('missao')):null,chegou:n=>CASA.jogo?.chegou(n),foi:n=>CASA.jogo?.foi(n),perto:k=>CASA.jogo?.perto(k),ola:q=>CASA.jogo?.ola(q),nomeDe:n=>CASA.jogo?.nomeDe(n),guarda:(n,p)=>CASA.papo?.guarda(n,p),quem(){const q=CASA_Q.get('visita')||criaQuem;criaQuem=null;return q},visita:CASA_Q.has('visita')||CASA_Q.has('missao'),nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
+ CASA.vindo=true;import('./casa3d.js?v=90').then(m=>m.criaCasa({falhou:falha,criaturas:()=>import('./criaturas3d.js?v=90'),async prontas(m){CASA.papo=CASA.papo||await import('./conversas.js?v=90');if(!CASA.gente){CASA.gente=await import('./aventureiros.js?v=90');CASA.gente.registra(m)}},conversa:(n,k)=>CASA.jogo?.fala(n,k)||CASA.papo?.sorteiaConversa(n,k),aventura:()=>casaPagina()?CASA.jogo?.aventura(CASA_Q.get('missao')):null,chegou:n=>CASA.jogo?.chegou(n),foi:n=>CASA.jogo?.foi(n),perto:k=>CASA.jogo?.perto(k),ola:q=>CASA.jogo?.ola(q),nomeDe:n=>CASA.jogo?.nomeDe(n),guarda:(n,p)=>CASA.papo?.guarda(n,p),quem(){const q=CASA_Q.get('visita')||criaQuem;criaQuem=null;return q},visita:CASA_Q.has('visita')||CASA_Q.has('missao'),nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
 }
 if(CASA_Q.has('missao')||CASA_Q.has('teste'))window.CASA=CASA; // teste: ?missao=isolda#casa
 const casaPagina=()=>view()==='casa'&&!CASA.janela;
 function casaDentro(){if(CASA.dentro)return;$('casaB')?.click()}
 async function casaJogo(s){ // missões (missoes.js): só na página da Casa
- try{if(!CASA.jogo){const m=await import('./missoes.js?v=89');CASA.jogo=CASA.jogo||m.criaJogo({casa:()=>CASA.m,entra:casaDentro,LS,nuvem:{pode:()=>!!(sb&&S.owner),async le(){const {data,error}=await sb.from('game_saves').select('data').maybeSingle();if(error)throw error;return data?.data||null},async grava(d){const {error}=await sb.from('game_saves').upsert({user_id:S.user.id,data:d,updated_at:new Date().toISOString()});if(error)throw error}}})}
-  if(!CASA.m.x)CASA.m.equipa(await import('./efeitos3d.js?v=89'));if(s.isConnected&&casaPagina()){CASA.jogo.monta(s);casaMostra()}
-  if(!CASA.m.vila&&!CASA.vilaIndo){CASA.vilaIndo=true;await CASA.m.equipaVila(await import('./vila3d.js?v=89'));if(casaPagina())CASA.jogo.vila()}if($('casaV')&&CASA.m.vila)$('casaV').hidden=false;}catch(e){console.error(e)}
+ try{if(!CASA.jogo){const m=await import('./missoes.js?v=90');CASA.jogo=CASA.jogo||m.criaJogo({casa:()=>CASA.m,entra:casaDentro,LS,nuvem:{pode:()=>!!(sb&&S.owner),async le(){const {data,error}=await sb.from('game_saves').select('data').maybeSingle();if(error)throw error;return data?.data||null},async grava(d){const {error}=await sb.from('game_saves').upsert({user_id:S.user.id,data:d,updated_at:new Date().toISOString()});if(error)throw error}}})}
+  if(!CASA.m.x)CASA.m.equipa(await import('./efeitos3d.js?v=90'));if(s.isConnected&&casaPagina()){CASA.jogo.monta(s);casaMostra()}
+  if(!CASA.m.vila&&!CASA.vilaIndo){CASA.vilaIndo=true;await CASA.m.equipaVila(await import('./vila3d.js?v=90'));if(casaPagina())CASA.jogo.vila()}if($('casaV')&&CASA.m.vila)$('casaV').hidden=false;}catch(e){console.error(e)}
 }
 function casaEntra(){const s=$('casa');if(!s||!CASA.m||s.classList.contains('px'))return;if(!CASA.m.entra(s))return;if(casaPagina())casaJogo(s);$('casaC').hidden=true;CASA.m.dentro(CASA.dentro||!!$('casaPop'));const v=CASA_Q.get('ato');if(v){casaMostra();CASA.m.ensaia(v);return}casaMostra()}
 function casaSai(){CASA.jogo?.solta();if(!$('casaPop')){CASA.m?.sai();CASA.px?.sai()}}
@@ -1130,7 +1135,7 @@ function leitor(){
  const slot=$('leitor');if(!slot)return;
  const poe=()=>{const s=$('leitor');if(s&&LT.m)LT.m.entra(s,S.posts.filter(p=>p.kind==='livro').map(p=>({id:p.id,title:clean(p.title),meta:clean(p.meta),img:imgUrl(p.img),cor:SPINE[hashN(p.id||p.title)%SPINE.length]})))};
  if(LT.m){poe();return}if(LT.vindo)return;LT.vindo=true;
- import('./leitor2d.js?v=89').then(m=>m.criaLeitor()).then(m=>{LT.m=m;poe()}).catch(()=>{$('leitor')?.remove()}).finally(()=>{LT.vindo=false});
+ import('./leitor2d.js?v=90').then(m=>m.criaLeitor()).then(m=>{LT.m=m;poe()}).catch(()=>{$('leitor')?.remove()}).finally(()=>{LT.vindo=false});
 }
 function est3d(){
  const slot=$('e3');if(!slot||E3.nao)return;
@@ -1139,7 +1144,7 @@ function est3d(){
  E3.io?.disconnect();E3.io=new IntersectionObserver(es=>{if(!es.some(x=>x.isIntersecting))return;E3.io.disconnect();
   if(!temWebGL()){E3.nao=true;return}
   E3.vindo=true;
-  import('./estante3d.js?v=89').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
+  import('./estante3d.js?v=90').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
    .then(m=>{E3.m=m;const s=$('e3');if(s){entra3d(s);troca3d()}}).catch(()=>{E3.nao=true}).finally(()=>{E3.vindo=false});
  },{rootMargin:'500px 0px'});E3.io.observe(slot);
 }
@@ -1229,8 +1234,8 @@ async function temaCena(){
  const pintura=()=>{if(b.classList.contains('pintura'))return;b.classList.add('pintura');b.insertAdjacentHTML('beforeend','<img src="img/navio.webp" alt="Pintura de um veleiro de velas abertas atravessando o mar agitado">');placeSea()};
  if(t==='mar'){placeSea();if(TEMA.barco){TEMA.barco.volta?.();return} // sem 3D no aparelho (ou sem internet na primeira vez), volta a pintura do veleiro
   if(!temWebGL()){pintura();return}TEMA.barco={};
-  try{const m=await import('./barco3d.js?v=89');TEMA.barco=m.criaBarco(b,{falhou:pintura})}catch(e){console.error(e);pintura()}return}
- try{const c=t==='espaco'?await(await import('./nave2d.js?v=89')).criaNave($('hero'),b):await(await import('./oficina2d.js?v=89')).criaOficina($('hero'),b);if(vez===TEMA.vez)TEMA.cena=c;else c.fecha()}catch(e){console.error(e)}
+  try{const m=await import('./barco3d.js?v=90');TEMA.barco=m.criaBarco(b,{falhou:pintura})}catch(e){console.error(e);pintura()}return}
+ try{const c=t==='espaco'?await(await import('./nave2d.js?v=90')).criaNave($('hero'),b):await(await import('./oficina2d.js?v=90')).criaOficina($('hero'),b);if(vez===TEMA.vez)TEMA.cena=c;else c.fecha()}catch(e){console.error(e)}
 }
 function temaMarca(){const t=temaAgora();for(const q of document.querySelectorAll('#temas button'))q.setAttribute('aria-pressed',q.dataset.tema===t)}
 $('temas').addEventListener('click',e=>{const q=e.target.closest('button');if(!q||q.dataset.tema===temaAgora())return;const t=q.dataset.tema,D=document.documentElement;if(t==='mar')delete D.dataset.tema;else D.dataset.tema=t;
@@ -1246,7 +1251,7 @@ function skyTick(){const H=$('hero');if(!H)return;const n=temaAgora()!=='mar'||i
 skyTick();setInterval(skyTick,60000);
 
 /* ---------- criaturas que aparecem de vez em quando ---------- */
-let criaT=null,PALCO=null,criaQuem=null;const criaMod=()=>import('./criaturas2d.js?v=89');
+let criaT=null,PALCO=null,criaQuem=null;const criaMod=()=>import('./criaturas2d.js?v=90');
 /* falas: cada criatura tem o seu jeito; {m} vira uma meta de hoje ainda não marcada */
 const FALAS={
  gnomo:{f:['Psiu! Já tomou água hoje? Nem eu. Vai lá.','Na minha idade, ler 10 páginas por dia é lei.','Larga esse celular e alonga essa coluna, jovem.','Eu tenho 300 anos e ainda faço as minhas metas. E você?'],n:['Acordado a essa hora? Eu tô de olho, hein.'],m:['Resmungo oficial: “{m}” ainda não foi feita hoje.','No meu tempo, “{m}” se fazia antes do almoço!']},
@@ -1283,7 +1288,7 @@ const WK={
 let MU=null,muVindo=false;
 function musicas(){
  if(MU)return MU.tela();
- if(!muVindo){muVindo=true;import('./musica.js?v=89').then(m=>{MU=m.criaMusica({S,sb,$,esc,imgUrl,fmtDate,stars,tools,render,toast,hashN,SPINE,pfTocador,cleanLinks,view,REDUCE,empty})}).catch(e=>{console.error(e);toast('Não foi possível abrir o rádio.')}).finally(()=>{muVindo=false;if(MU&&view()==='musicas')render()})}
+ if(!muVindo){muVindo=true;import('./musica.js?v=90').then(m=>{MU=m.criaMusica({S,sb,$,esc,imgUrl,fmtDate,stars,tools,render,toast,hashN,SPINE,pfTocador,cleanLinks,view,REDUCE,empty})}).catch(e=>{console.error(e);toast('Não foi possível abrir o rádio.')}).finally(()=>{muVindo=false;if(MU&&view()==='musicas')render()})}
  return'<p class="note">Carregando…</p>';
 }
 async function loadWish(force){
@@ -1318,6 +1323,44 @@ async function wishClick(t){
   S.wish=S.wish.filter(w=>w.id!==id);render();toast('Tirado da lista.');return true}
  return false;
 }
+
+/* ---------- mapa de lugares, citações e criaturas dos ovos ---------- */
+const abas=v=>{const A={fotos:[['fotos','Mural'],['mapa','Mapa']],livros:[['livros','Estante'],['citacoes','Citações']]}[DENTRO_DE[v]||v];return A?`<nav class="subnav fx-tabs abas" aria-label="Partes desta seção">${A.map(([h,t])=>`<a href="#${h}"${h===v?' aria-current="page"':''}>${t}</a>`).join('')}</nav>`:''};
+const ehNoite=()=>temaAgora()!=='mar'||isNight();
+let MP=null,mpVindo=false;
+function mapaView(){
+ if(!MP&&!mpVindo){mpVindo=true;import('./mapa.js?v=90').then(m=>{MP=m.criaMapa({S,sb,$,esc,imgUrl,render,toast,noite:ehNoite,calmo:REDUCE});if(view()==='mapa')render()}).catch(e=>{console.error(e);toast('Não foi possível abrir o mapa.')}).finally(()=>{mpVindo=false})}
+ return head('Fotos','',S.owner?'<button class="btn hot" data-new="foto">Nova: foto</button>':'')+abas('mapa')+(MP?MP.tela():'<p class="note">Carregando…</p>');
+}
+S.quotes=[];S.qLoaded=false;
+async function loadQuotes(){if(!sb)return;const {data,error}=await sb.from('quotes').select('*').order('created_at',{ascending:false});if(!error&&Array.isArray(data)){S.quotes=data;S.qLoaded=true}else S.qErro=true;if(['inicio','citacoes'].includes(view()))render()}
+const citaDe=q=>`<cite>${esc(q.book)}</cite>${[q.author,q.page?'p. '+q.page:''].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}`;
+function citaView(){
+ return head('Livros','',S.owner?'<button class="btn hot" data-ct="nova">Nova citação</button>':'')+abas('citacoes')+(S.quotes.length?`<div class="cts">${S.quotes.map(q=>`<figure class="ct"><blockquote>${esc(q.body)}</blockquote><figcaption>${citaDe(q)}</figcaption>${S.owner?`<div class="tools"><button data-ct="edita" data-id="${esc(q.id)}">Editar</button><button data-ct="apaga" data-id="${esc(q.id)}">${S.armed===q.id?'Confirmar exclusão':'Apagar'}</button></div>`:''}</figure>`).join('')}</div>`:`<p class="note">${S.qLoaded?'Nenhuma citação ainda.':S.qErro?'Não foi possível carregar as citações.':'Carregando…'}</p>`);
+}
+/* no Início: uma por dia, sempre a mesma durante o dia */
+function citaDoDia(){const L=S.quotes;if(!L.length)return'';const t=Math.round(parseD(today())/864e5),q=[...L].sort((a,b)=>a.id<b.id?-1:1)[t%L.length];return`<a class="ct-dia wrap${q.body.length>150?' longa':''}" href="#citacoes"><blockquote>${esc(q.body)}</blockquote><span>${citaDe(q)}</span></a>`}
+const livrosCit=()=>{const M=new Map();[...S.posts.filter(p=>p.kind==='livro'),...S.wish.filter(w=>w.kind==='livro')].forEach(b=>{if(!M.has(clean(b.title)))M.set(clean(b.title),clean(b.meta).replace(/,\s*\d{4}\s*$/,''))});return M};
+function citaDlg(q){
+ let d=$('ctdlg');if(!d){d=document.createElement('dialog');d.id='ctdlg';document.body.append(d)}const lendo=S.wish.find(w=>w.kind==='livro'&&w.status==='lendo');
+ d.innerHTML=`<form id="ctform" data-id="${esc(q?.id||'')}"><h3>${q?'Editar citação':'Nova citação'}</h3><label>Trecho<textarea id="ct-t" required maxlength="600" rows="5">${esc(q?.body||'')}</textarea></label><label>Livro<input id="ct-l" required maxlength="140" list="ct-ls" autocomplete="off" value="${esc(q?q.book:lendo?.title||'')}"></label><datalist id="ct-ls">${[...livrosCit().keys()].map(t=>`<option value="${esc(t)}">`).join('')}</datalist><div class="row"><label>Autor<input id="ct-a" maxlength="120" value="${esc(q?q.author:(lendo?.meta||'').replace(/,\s*\d{4}\s*$/,''))}"></label><label>Página (opcional)<input id="ct-p" type="number" inputmode="numeric" min="1" max="20000" value="${q?.page||''}"></label></div><p class="status" id="ct-st" role="status"></p><div class="act"><button type="button" class="btn" data-ct="fecha">Cancelar</button><button class="btn hot">Salvar</button></div></form>`;d.showModal();$('ct-t').focus();
+}
+document.addEventListener('change',e=>{if(e.target.id==='ct-l'){const a=livrosCit().get(e.target.value.trim());if(a)$('ct-a').value=a}});
+document.addEventListener('submit',async e=>{if(e.target.id!=='ctform')return;e.preventDefault();const id=e.target.dataset.id,b=e.target.querySelector('.hot'),st=$('ct-st'),row={body:clean($('ct-t').value).trim(),book:clean($('ct-l').value).trim(),author:clean($('ct-a').value).trim(),page:parseInt($('ct-p').value)||null};
+ if(!row.body||!row.book){st.textContent='Preencha o trecho e o livro.';return}b.disabled=true;st.textContent='Salvando…';
+ const {error}=id?await sb.from('quotes').update(row).eq('id',id):await sb.from('quotes').insert(row);b.disabled=false;if(error){st.textContent='Não foi possível salvar.';return}$('ctdlg').close();toast(id?'Citação atualizada.':'Citação guardada.');loadQuotes()});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ct]');if(!b)return;const q=b.dataset.ct,id=b.dataset.id;
+ if(q==='nova')citaDlg();if(q==='edita')citaDlg(S.quotes.find(x=>x.id===id));if(q==='fecha')$('ctdlg').close();
+ if(q==='apaga'){if(S.armed!==id){S.armed=id;render();setTimeout(()=>{if(S.armed===id){S.armed=null;render()}},4000);return}S.armed=null;const {error}=await sb.from('quotes').delete().eq('id',id);if(error){toast('Não foi possível apagar.');return}S.quotes=S.quotes.filter(x=>x.id!==id);render();toast('Citação apagada.')}});
+/* criaturas: os ovos saem dos dias de treino e estudo e dos livros publicados (ovos.js) */
+let OV=null;S.cria=null;
+async function loadCria(){
+ if(!sb||!S.owner)return;try{const [m,r]=await Promise.all([import('./ovos.js?v=90'),sb.from('creatures').select('*').order('hatched_at')]);if(r.error)throw r.error;if(!OV)OV=m.criaOvos({S,sb,$,esc,render,toast,fmtDate,dias:evoDias,calmo:REDUCE,mudou:()=>{criaNaVila();updBell()}});S.cria=r.data||[]}catch(e){console.error(e);S.criaErro=true}
+ if(view()==='criaturas')render();criaNaVila();updBell();
+}
+const criaPronta=()=>!!(S.owner&&OV&&S.cria&&S.rotLoaded&&EST?.pronto&&S.rdates&&S.loaded);
+const criaView=()=>head('Criaturas','','<a class="btn" href="#casa">Ver na vila</a>')+(criaPronta()?OV.tela():`<p class="note">${S.criaErro?'Não foi possível carregar as criaturas.':'Carregando…'}</p>`);
+function criaNaVila(){const b=$('casaCri'),n=criaPronta()?OV.total():0;if(b){const t=n?`Criaturas (${n} ${n===1?'ovo':'ovos'})`:'Criaturas';if(b.textContent!==t)b.textContent=t}if(S.cria&&OV)CASA.px?.criaturas(OV.vila());else CASA.px?.criaturas([])}
 
 /* ---------- lendo agora: páginas, ritmo e registro diário ---------- */
 S.rlog=[];
@@ -1583,7 +1626,7 @@ render();
 if(sb){
  sb.auth.onAuthStateChange((_ev,session)=>{setTimeout(()=>refreshSession(session),0)});
  sb.auth.getSession().then(({data})=>refreshSession(data.session));
- loadPosts();loadAlbums();loadWish();loadPerfil();
+ loadPosts();loadAlbums();loadWish();loadPerfil();loadQuotes();
 }else{S.failed=true;render()}
 criaSchedule();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

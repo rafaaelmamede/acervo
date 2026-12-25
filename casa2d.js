@@ -4,9 +4,9 @@ export async function criaCasa2d({mudou,vira:pedeVira,noite:noite0=true}){
 const cv=document.createElement('canvas'),el=document.createElement('p');cv.className='px-cv';cv.tabIndex=0;cv.setAttribute('role','img');el.className='px-fala';el.hidden=true;el.setAttribute('role','status');
 let sec=null,roda=0,larg=640,alt=400;const c=cv.getContext('2d'),W=2160,HH=420,CX=545,CY=0,CHAO=326,A1=230,A2=134,F=Math.floor,R=Math.round,sin=Math.sin,rnd=Math.random;
 const PARADO=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const DAD=await fetch('img/casa/dados.json?v=89').then(r=>{if(!r.ok)throw r.status;return r.json()}),I={};
+const DAD=await fetch('img/casa/dados.json?v=90').then(r=>{if(!r.ok)throw r.status;return r.json()}),I={};
 const par=['fundo','casa','frente','dentro','ilha','mago','gente','pato','galinha','vaca','ovelha','gato','pas','nuvem0','nuvem1','nuvem2','monte0','monte1','mata','astro'];
-await Promise.all([...par.flatMap(n=>[n+'_n',n+'_d']),'fogo','forja','fogao'].map(n=>new Promise((ok,no)=>{const i=I[n]=new Image;i.onload=ok;i.onerror=()=>no(n);i.src='img/casa/'+n+'.png?v=89'})));
+await Promise.all([...par.flatMap(n=>[n+'_n',n+'_d']),'fogo','forja','fogao'].map(n=>new Promise((ok,no)=>{const i=I[n]=new Image;i.onload=ok;i.onerror=()=>no(n);i.src='img/casa/'+n+'.png?v=90'})));
 let noite=noite0,dentro=false,s=2,dpr=1,VW=640,VH=400,cam=0,alvo=null,solto=0,t=0,troca=null,vel=0;
 const im=n=>I[n+(noite?'_n':'_d')],lim=(v,a,b)=>Math.max(a,Math.min(b,v));
 const chao=x=>{const p=DAD.pg;for(let i=1;i<p.length;i++)if(x<=p[i][0]){const[a,b]=p[i-1],[d,e]=p[i];return R(b+(e-b)*(x-a)/(d-a))}return p.at(-1)[1]};
@@ -61,6 +61,13 @@ function vive(g,dt){
 const BI=[['pato',90,350,28,22,34,6],['pato',300,352,28,22,18,5],['galinha',1812,338,26,26,26,7],['galinha',1866,338,26,26,20,8],['galinha',1790,338,26,26,14,7],['ovelha',1990,293,36,30,16,5],['ovelha',2100,290,36,30,14,5],['vaca',1934,328,58,40,3,3],['gato',874,185,22,26,0,0]].map((b,i)=>({n:b[0],x:b[1],x0:b[1],y:b[2],w:b[3],h:b[4],r:b[5],vel:b[6],lado:1,f:i*1.7}));
 function bicho(b,dt){b.f+=dt;const mexe=b.r&&sin(b.f*.5)>-.2;if(mexe)b.x+=b.lado*b.vel*dt;if(Math.abs(b.x-b.x0)>b.r)b.lado=-Math.sign(b.x-b.x0);
  const q=F(b.f*1.3)%4===3?1:0,x=R(b.x-cam),y=(b.n==='pato'||b.n==='gato'?b.y+(b.n==='pato'?R(sin(t*2+b.x0)):0):chao(b.x)+3)+VH-HH+OFF;c.save();c.translate(x,0);if(b.lado<0)c.scale(-1,1);c.drawImage(im(b.n),q*b.w,0,b.w,b.h,-b.w/2,y-b.h+2,b.w,b.h);c.restore()}
+/* criaturas que nasceram dos ovos (ovos.js): ficam pela vila; tocar em uma faz festa e mostra o nome */
+let CR=[],crS='';const FO={},CRX=[935,500,1010,1130,1268,1455,1560,1692,1782,1880,440,1985];
+function poeCr(L){const k=JSON.stringify(L);if(k===crS)return;crS=k;if(fala?.g?.cr){fala=null;el.hidden=true}for(const n of['bichinhos','raros'])if(!FO[n]&&L.some(b=>(b.raro?'raros':'bichinhos')===n)){FO[n]=new Image;FO[n].src='img/ovos/'+n+'.png?v=90'}
+ CR=L.map((b,i)=>({...b,cr:1,alt:46,x:CRX[i],x0:CRX[i],r:16,lado:i%2?1:-1,f:i*1.37,fe:0}))}
+function criatura(b,dt){b.f+=dt;b.fe=Math.max(0,b.fe-dt);const anda=!b.fe&&fala?.g!==b&&!PARADO&&sin(b.f*.45)>.35;if(anda)b.x+=b.lado*9*dt;if(Math.abs(b.x-b.x0)>b.r)b.lado=-Math.sign(b.x-b.x0);
+ b.X=b.x;b.y=chao(b.x)+4;const g=FO[b.raro?'raros':'bichinhos'];if(!g?.complete||!g.naturalWidth)return;const q=b.fe?3:b.f%3.7<.16?2:F(b.f*1.6)%2,x=R(b.x-cam),y=R(b.y+VH-HH+OFF-(b.fe?Math.abs(sin(b.f*9))*6:anda?Math.abs(sin(b.f*7))*3:0));
+ if(x<-40||x>VW+40)return;c.save();if(noite)c.filter='brightness(.82) saturate(.9)';c.translate(x,0);if(b.lado<0)c.scale(-1,1);c.drawImage(g,q*64,b.l*64,64,64,-32,y-60,64,64);c.restore()}
 /* ---------- o mago ---------- */
 /* Cada lugar: [texto, x, andar, primeiro quadro, lado, balão, altura]. O primeiro grupo é a atividade real do Claude; o segundo, o tempo livre. */
 const DENTRO={recebendo:['',730,0,12,1],pensando:['',746,0,26,1,'…'],lendo:['',688,0,10,-1],pesquisando:['',806,0,16,-1],escrevendo:['',744,1,16,1],executando:['',712,2,14,1],testando:['',596,1,16,1],esperando:['',746,0,26,1,'!'],pronto:['',672,1,22,1,'v'],
@@ -100,6 +107,7 @@ function cena(dt){
  if(troca){troca.k+=dt*1.6;casaPinta(!dentro);c.save();c.beginPath();for(let y=0;y<340;y+=12)for(let x=0;x<380;x+=12)if(H(x*3+y*7)*.6+(1-y/340)*.4<troca.k)c.rect(CX+x-cam,CY+y+oy,12,12);c.clip();casaPinta(dentro);c.restore();if(troca.k>=1.05)troca=null}else casaPinta(dentro);
  if(dentro)pintaMago(),pinta(dt,true);else if(m.an===3){c.save();c.beginPath();c.rect(0,0,VW,217+oy);c.clip();pintaMago();c.restore()}
  for(const b of BI)bicho(b,dt);
+ for(const b of CR)criatura(b,dt);
  for(const g of GEN){vive(g,dt);quadro(im('gente'),g.v?4+F(g.f*7)%6:F(g.f*2.4+g.i)%4,g.i,g.X-cam,g.y+oy,g.lado)}
  if(!dentro&&m.an!==3)pintaMago();
  c.drawImage(im('frente'),-cam,oy);pinta(dt,false)
@@ -108,10 +116,10 @@ const H=n=>{const v=sin(n*127.1+3.7)*43758.5453;return v-F(v)};
 /* ---------- conversa ---------- */
 let fala=null;
 function diz(g){const D=DAD.gente[g.n];fala={g,ate:t+5.5};el.innerHTML='<b></b><span></span>';el.firstChild.textContent=D.nome+', '+D.quem.toLowerCase();el.lastChild.textContent=D.ola[g.k++%D.ola.length];el.hidden=false;g.lado=1}
-function poeFala(){if(!fala)return;if(t>fala.ate){fala=null;el.hidden=true;return}const g=fala.g,e=s/dpr,x=(g.X-cam)*e,y=(g.y-84+VH-HH+OFF)*e,w=el.offsetWidth,X=lim(x-w/2,10,larg-w-10);if(x<-20||x>larg+20){fala=null;el.hidden=true;return}el.style.setProperty('--r',lim(x-X,16,w-16)+'px');el.style.transform=`translate(${R(X)}px,${R(Math.max(8,y-el.offsetHeight-14))}px)`}
+function poeFala(){if(!fala)return;if(t>fala.ate){fala=null;el.hidden=true;return}const g=fala.g,e=s/dpr,x=(g.X-cam)*e,y=(g.y-(g.alt||84)+VH-HH+OFF)*e,w=el.offsetWidth,X=lim(x-w/2,10,larg-w-10);if(x<-20||x>larg+20){fala=null;el.hidden=true;return}el.style.setProperty('--r',lim(x-X,16,w-16)+'px');el.style.transform=`translate(${R(X)}px,${R(Math.max(8,y-el.offsetHeight-14))}px)`}
 /* ---------- câmera e toque ---------- */
 const PONTOS=[['livro',652,692,0],['lareira',696,746,0],['poltrona',752,788,0],['globo',788,812,0],['pocao',568,632,0],['cha',836,908,0],['notas',750,804,1],['bola',566,634,1],['danca',664,744,1],['oficina',676,800,2]];
-function toca(px,py){const b=cv.getBoundingClientRect();px-=b.left;py-=b.top;const x=cam+px*dpr/s,y=py*dpr/s-(VH-HH+OFF),g=GEN.find(g=>Math.abs(g.X-x)<20&&y<g.y+4&&y>g.y-78);if(g)return()=>diz(g);
+function toca(px,py){const b=cv.getBoundingClientRect();px-=b.left;py-=b.top;const x=cam+px*dpr/s,y=py*dpr/s-(VH-HH+OFF),g=GEN.find(g=>Math.abs(g.X-x)<20&&y<g.y+4&&y>g.y-78);if(g)return()=>diz(g);const q=CR.find(b=>Math.abs(b.X-x)<20&&y<b.y+4&&y>b.y-50);if(q)return()=>{q.fe=1.8;fala={g:q,ate:t+3.5};el.innerHTML='<b></b><span></span>';el.firstChild.textContent=q.nome;el.lastChild.textContent=q.quem;el.hidden=false;for(let i=0;i<14;i++)poe({t:'luz',x:q.x+rnd()*30-15,y:q.y-20-rnd()*20,vx:rnd()*50-25,vy:-20-rnd()*30,v:0,m:1.1,g:70,k:['#e8b445','#d8709c','#58d8c8'][i%3]})};
  if(dentro){const a=y>238&&y<334?0:y>142&&y<=238?1:y>46&&y<=142?2:-1,p=PONTOS.find(p=>p[3]===a&&x>=p[1]&&x<=p[2]);if(p&&livre())return()=>{lugar(p[0]);m.ate=9}}
  else if(x>566&&x<916&&y>36&&y<332)return()=>pedeVira?.()}
 const vai=x=>{alvo=lim(x-VW/2,0,Math.max(0,W-VW));solto=t+9};
@@ -132,9 +140,9 @@ return{
  entra(q,d){if(sec===q&&roda)return;sai();sec=q;q.prepend(cv);q.append(el);q.classList.add('on');mede();poeDentro(d,true);olho.observe(q);ant=performance.now();roda=requestAnimationFrame(passo)},
  sai,dentro:d=>poeDentro(d),
  estado(a){if(a===real)return;real=a;if(livre())m.ate=1.5;else lugar(doReal())},
- oque:()=>(dentro?DENTRO:FORA)[m.qual][0],
+ oque:()=>(dentro?DENTRO:FORA)[m.qual]?.[0]||'',
  rotulo:t=>{if(cv.getAttribute('aria-label')!==t)cv.setAttribute('aria-label',t)},
- vila(){vai(longe()?738:1290)},longe,noite(n){noite=n},
+ criaturas:poeCr,vila(){vai(longe()?738:1290)},longe,noite(n){noite=n},
  teste:{roda(n,dt=.04){for(let i=0;i<n;i++)quadroUm(dt)},m,GEN,diz,lugar,get cam(){return cam},get vis(){return[VW,VH,s,OFF]}}
 };
 }
