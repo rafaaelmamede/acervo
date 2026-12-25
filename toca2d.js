@@ -4,7 +4,7 @@
  *   estado(): {liga, toca, fr (0 a 1 do trecho), vivo, disco:{id,img,nome,cor} ou null, rot45, vol}
  *   acoes: liga(), poe(fr) com a agulha solta sobre o disco, para(), volume(0 a 1), rotacao()
  */
-const V = '?v=93', CX = 103, CY = 96, PX = 240, PY = 40, L = 139.2, FW = 166, FH = 190, INI = 35.9, FIM = 52.9, BORDA = 32;
+const V = '?v=94', CX = 103, CY = 96, PX = 240, PY = 40, L = 139.2, FW = 166, FH = 190, INI = 35.9, FIM = 52.9, BORDA = 32;
 const PECAS = ['base', 'disco', 'marcas', 'braco', 'volume'];
 const DIG = { 3: ['111', '001', '011', '001', '111'], 4: ['101', '101', '111', '001', '001'], 5: ['111', '100', '111', '001', '111'] };
 const tela = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
