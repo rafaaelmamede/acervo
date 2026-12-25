@@ -10,8 +10,8 @@
  * - "Ouvindo agora" e "Quero ouvir" usam a wishlist (status lendo e fila).
  * - O aparelho é desenhado em pixels por toca2d.js, e a caixa de discos por caixa2d.js.
  */
-import {criaToca} from './toca2d.js?v=94';
-import {criaCaixa} from './caixa2d.js?v=94';
+import {criaToca} from './toca2d.js?v=95';
+import {criaCaixa} from './caixa2d.js?v=95';
 export function criaMusica({S,sb,$,esc,imgUrl,fmtDate,stars,tools,render,toast,hashN,SPINE,pfTocador,cleanLinks,view,REDUCE,empty}){
 const TIPO={musica:'Música',album:'Álbum'},tipo=p=>p.media==='album'?'album':'musica';
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('acervo.'+k)||'null');localStorage.setItem('acervo.'+k,JSON.stringify(v))}catch(e){return null}};

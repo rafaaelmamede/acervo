@@ -33,7 +33,17 @@ const fmtDate=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return y?d+
 const brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n||0);
 const isStored=p=>/^[\w.-]+$/.test(String(p||''));
 const COVER_URL=/^https:\/\/(covers\.openlibrary\.org|books\.google\.com|books\.googleusercontent\.com|(?:upload|thumb)\.wikimedia\.org|image\.tmdb\.org|static\.tvmaze\.com|s4\.anilist\.co|is\d-ssl\.mzstatic\.com)\/[\w\-./%?=&:+,~()]*$/;
-const imgUrl=path=>isStored(path)?SUPABASE_URL+'/storage/v1/object/public/midia/'+path:COVER_URL.test(String(path||''))?String(path):'';
+const imgUrl=path=>isStored(path)?fotoUrl(String(path)):COVER_URL.test(String(path||''))?String(path):'';
+/* fotos guardadas são privadas: o banco dá ao dono um endereço que vale 7 dias, reaproveitado até faltar 1 */
+const FT={m:{},falta:new Set(),erro:new Map(),t:0};try{FT.m=JSON.parse(localStorage.getItem('acervo.fotos')||'{}')||{}}catch(e){}
+function fotoUrl(n){const f=FT.m[n],h=Date.now();if(!f||f[1]-h<864e5){if(S.owner&&!(FT.erro.get(n)>h)){FT.falta.add(n);clearTimeout(FT.t);FT.t=setTimeout(async()=>{const l=[...FT.falta];FT.falta.clear();if(await assinaFotos(l))render()},60)}}return f?f[0]:''}
+async function assinaFotos(nomes){
+ const h=Date.now(),l=[...new Set(nomes.filter(isStored))].filter(n=>!(FT.m[n]?.[1]-h>=864e5));if(!l.length||!sb)return false;let novas=0;
+ try{for(let i=0;i<l.length;i+=100){const {data,error}=await sb.storage.from('midia').createSignedUrls(l.slice(i,i+100),604800);if(error)throw error;for(const x of data)if(x.signedUrl){FT.m[x.path]=[x.signedUrl,h+6048e5];novas++}}}catch(e){console.warn('fotos',e)}
+ for(const n of l)if(!(FT.m[n]?.[1]-h>=864e5))FT.erro.set(n,h+6e4);
+ try{localStorage.setItem('acervo.fotos',JSON.stringify(FT.m))}catch(e){}
+ return novas>0;
+}
 const CACHE_KEY='acervo.posts';
 const MEDIA={filme:'Filme',serie:'Série',novela:'Novela',anime:'Anime',documentario:'Documentário',minisserie:'Minissérie',desenho:'Desenho',reality:'Reality',outro:'Outro'};
 const MEDIA_PL={filme:'Filmes',serie:'Séries',novela:'Novelas',anime:'Animes',documentario:'Documentários',minisserie:'Minisséries',desenho:'Desenhos',reality:'Realities',outro:'Outros'};
@@ -53,8 +63,15 @@ function extLinks(p){
  return`<p class="ext">Ver em ${a.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${n}</a>`).join('')}</p>`;
 }
 
-let S={posts:[],fin:[],user:null,owner:false,hasOwner:true,loaded:false,failed:false,month:today().slice(0,7),ftype:'out',edit:null,kind:'foto',rating:0,armed:null,install:null,busy:false};
-try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(Array.isArray(c)){S.posts=c;S.loaded=true}}catch(e){}
+let S={posts:[],fin:[],user:null,owner:false,loaded:false,failed:false,month:today().slice(0,7),ftype:'out',edit:null,kind:'foto',rating:0,armed:null,install:null,busy:false};
+/* o site é todo privado: sem a conta do dono só existe a tela de entrada (o que protege de verdade são as regras do banco) */
+const CONTA_KEY='sb-'+new URL(SUPABASE_URL).hostname.split('.')[0]+'-auth-token';
+const contaSalva=()=>{try{return JSON.parse(localStorage.getItem(CONTA_KEY)||'null')?.user||null}catch(e){return null}};
+const JANELA=new URLSearchParams(location.search).has('janela'); // a janelinha da Casa usa a chave dela e não mostra nada do acervo
+S.aberto=JANELA||!!(sb&&contaSalva());
+if(S.aberto){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(Array.isArray(c)){S.posts=c;S.loaded=true}}catch(e){}}else apagaCopias();
+function apagaCopias(){try{for(const k of[CACHE_KEY,'acervo.perfil','acervo.fotos','acervo.dono'])localStorage.removeItem(k)}catch(e){}FT.m={};if('caches' in window)return caches.delete('fotos-do-dono').catch(()=>{})}
+function porta(abre){S.aberto=abre||JANELA;document.documentElement.classList.toggle('fechado',!S.aberto)}
 
 function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3500)}
 
@@ -63,14 +80,17 @@ async function loadPosts(){
  if(!sb){S.failed=true;render();return}
  const {data,error}=await sb.from('posts').select('*').order('date',{ascending:false}).order('created_at',{ascending:false});
  if(error){S.failed=!S.loaded;render();return}
+ await assinaFotos(data.map(p=>p.img));if(!S.user)return;
  S.posts=data;S.loaded=true;S.failed=false;
  try{localStorage.setItem(CACHE_KEY,JSON.stringify(data))}catch(e){}
  render();
 }
 async function loadOwner(){
- if(!sb)return;
- const {data}=await sb.from('owner').select('user_id');
- S.hasOwner=!!(data&&data.length);S.owner=!!(S.user&&data?.some(r=>r.user_id===S.user.id));CASA.jogo?.sincroniza();
+ if(!sb||!S.user){S.owner=false;return}
+ const u=S.user,{data,error}=await sb.from('owner').select('user_id');if(S.user!==u)return;
+ /* sem rede, vale o que este aparelho já sabia */
+ try{if(error)S.owner=localStorage.getItem('acervo.dono')===u.id;else{S.owner=!!data?.some(r=>r.user_id===u.id);S.owner?localStorage.setItem('acervo.dono',u.id):localStorage.removeItem('acervo.dono')}}catch(e){S.owner=!!data?.some(r=>r.user_id===u.id)}
+ S.semRede=!!error;CASA.jogo?.sincroniza();
 }
 async function loadFin(){
  if(!S.owner)return;
@@ -78,12 +98,19 @@ async function loadFin(){
  if(!error){S.fin=data.map(r=>({...r,value:Number(r.value)}));if(view()==='financas')render();updBell()}
 }
 async function refreshSession(session){
- S.user=session?.user||null;await loadOwner();if(S.owner){loadFin();loadRotina();loadEstudos();loadRlog();loadEvo();loadNiver();loadCria();pushSync()}else{S.cria=null;S.fin=[];S.rotLoaded=false;EVO=null;S.rdates=null;S.evoMax=undefined;PF.niver=''}render();
+ S.user=session?.user||contaSalva();
+ if(S.user&&S.carga!==S.user.id){S.carga=S.user.id;loadPosts();loadAlbums();loadWish();loadPerfil();loadQuotes()}
+ await loadOwner();
+ if(S.user&&!S.owner){$('astatus').textContent=S.semRede?'Sem conexão. Tente de novo daqui a pouco.':'Esta conta não tem acesso.';if(!S.semRede)await sb.auth.signOut();S.user=null}
+ if(!S.owner){S.carga=null;porta(false);render();return}
+ porta(true);loadFin();loadRotina();loadEstudos();loadRlog();loadEvo();loadNiver();loadCria();pushSync();render();
 }
+/* ao sair, nada do acervo fica no aparelho: apaga as cópias e recomeça na tela de entrada */
+async function saiu(){porta(false);await apagaCopias();location.replace(location.pathname)}
 
 /* ---------- views ---------- */
 const DENTRO_DE={mapa:'fotos',citacoes:'livros',criaturas:'casa'};
-function view(){const h=location.hash.slice(1);if(h==='mapa'||h==='citacoes')return h;if(h==='criaturas')return S.owner?h:'casa';if(h==='financas')return S.owner?'financas':'conta';if(h==='rotina'||ROT.includes(h))return S.owner?(h==='rotina'?S.rot:h):'conta';if(h==='conta'||h==='colecoes'||h==='casa'||h==='perfil')return h;return byV[h]?h:'inicio'}
+function view(){if(!S.aberto)return'inicio';if(JANELA)return'casa';const h=location.hash.slice(1);if(h==='mapa'||h==='citacoes')return h;if(h==='criaturas')return S.owner?h:'casa';if(h==='financas')return S.owner?'financas':'conta';if(h==='rotina'||ROT.includes(h))return S.owner?(h==='rotina'?S.rot:h):'conta';if(h==='conta'||h==='colecoes'||h==='casa'||h==='perfil')return h;return byV[h]?h:'inicio'}
 /* menu lateral (barra de baixo no celular); recolher fica guardado no aparelho */
 const NAV_IC={inicio:'i-home',casa:'i-casa',rotina:'i-cal',financas:'i-coin',conta:'i-key'};KINDS.forEach(k=>NAV_IC[k.v]='i-'+k.k);
 {const b=$('latRec'),R=document.documentElement,p=()=>{const m=R.classList.contains('lat-min');b.setAttribute('aria-expanded',!m);b.title=m?'Abrir o menu':'Recolher o menu';b.setAttribute('aria-label',b.title)};p();b.addEventListener('click',()=>{const m=R.classList.toggle('lat-min');try{localStorage.setItem('latMin',m?'1':'')}catch(e){}p();dispatchEvent(new Event('resize'))})}
@@ -216,6 +243,7 @@ function postersWall(all){
  ${detail(sel,'Em destaque')}`;
 }
 function render(){
+ if(!S.aberto){$('view').innerHTML='';$('hero').hidden=false;return}
  evoVe();nav();const v=view(),el=$('view');
  if(ROT.includes(v)){el.innerHTML=`<section class="band fin rot" style="background:var(--band) var(--grain)"><div class="wrap">${rotView(v)}</div></section>`;return}
  if(v==='financas'){el.innerHTML=`<section class="band fin" style="background:var(--band) var(--grain)"><div class="wrap">${finView()}</div></section>`;return}
@@ -251,14 +279,7 @@ function installBox(){
 function accountView(){
  if(S.user)return`${head('Conta',S.owner?'':'Esta conta não tem permissão para publicar.')}
   <div class="cols"><div class="box"><h3>Sessão</h3><p style="margin-bottom:14px">${esc(S.user.email)}</p><button class="btn" id="logout" style="color:var(--ink)">Sair</button></div>${installBox()}</div>`;
- const signup=!S.hasOwner;
- return`${head(signup?'Criar sua conta':'Entrar',signup?'Ainda não existe um dono. A primeira conta criada vira a dona do acervo e o cadastro se fecha em seguida.':'')}
-  <div class="cols"><div class="box"><form class="add" id="authForm">
-   <label class="full">E-mail<input id="a-email" type="email" autocomplete="email" required></label>
-   <label class="full">Senha<input id="a-pass" type="password" autocomplete="${signup?'new-password':'current-password'}" minlength="6" required></label>
-   <button class="btn hot full" id="authBtn">${signup?'Criar conta':'Entrar'}</button>
-   <p class="status full" id="astatus"></p>
-  </form></div>${installBox()}</div>`;
+ return'';
 }
 
 /* ---------- finance: painel ---------- */
@@ -379,7 +400,7 @@ const OBRIG=[['Estudar','estudos',/\bestud/i],['Academia','academia',/academia|\
 const obrigDe=nome=>OBRIG.findIndex(o=>o[2].test(nome));
 async function loadEvo(){
  if(!S.owner||!sb)return;
- try{const [m,r]=await Promise.all([import('./cientistas.js?v=94'),todas('reading_log','date','id,date')]);if(r.error)throw r.error;S.rdates=r.data.map(x=>x.date);EVO={m,ui:m.criaCientistas({esc})}}catch(e){console.error(e);return}
+ try{const [m,r]=await Promise.all([import('./cientistas.js?v=95'),todas('reading_log','date','id,date')]);if(r.error)throw r.error;S.rdates=r.data.map(x=>x.date);EVO={m,ui:m.criaCientistas({esc})}}catch(e){console.error(e);return}
  render();
 }
 function evoDias(){
@@ -406,7 +427,7 @@ function evoVe(){
 let EST=null;
 async function loadEstudos(){
  if(!S.owner||!sb)return;
- try{if(!EST)EST=(await import('./estudos.js?v=94')).criaEstudos({S,sb,$,esc,render,toast,kpi,ringKpi,miniBars,delBtn,today,fmtDate,ddmm,weekStart,DOW});await EST.carrega()}catch(e){console.error(e);S.estFalhou=true}
+ try{if(!EST)EST=(await import('./estudos.js?v=95')).criaEstudos({S,sb,$,esc,render,toast,kpi,ringKpi,miniBars,delBtn,today,fmtDate,ddmm,weekStart,DOW});await EST.carrega()}catch(e){console.error(e);S.estFalhou=true}
  if(ROT.includes(view()))render();else evoVe();
  updBell();
 }
@@ -843,7 +864,7 @@ document.addEventListener('click',async e=>{
  if(t.dataset.k){setKind(t.dataset.k);return}
  if(t.dataset.r){setRate(+t.dataset.r===S.rating?0:+t.dataset.r);return}
  if(t.id==='cancel'){$('dlg').close();return}
- if(t.id==='logout'){await sb.auth.signOut();toast('Você saiu.');return}
+ if(t.id==='logout'){const {error}=await sb.auth.signOut();if(error)toast('Não foi possível sair. Confira a conexão.');return}
  if(t.id==='installBtn'){S.install?.prompt();const r=await S.install?.userChoice;S.install=null;render();if(r?.outcome==='accepted')toast('Acervo instalado.');return}
  if(t.dataset.edit){openDlg(null,S.posts.find(p=>p.id===t.dataset.edit));return}
  if(t.dataset.del||t.dataset.fdel){
@@ -863,12 +884,11 @@ document.addEventListener('submit',async e=>{
  if(await rotSubmit(e))return;
  if(e.target.id==='pform')return savePost(e);
  if(e.target.id==='authForm'){
-  e.preventDefault();const st=$('astatus'),btn=$('authBtn'),email=$('a-email').value.trim(),password=$('a-pass').value;btn.disabled=true;st.textContent='Aguarde…';
+  const st=$('astatus'),btn=$('authBtn'),email=$('a-email').value.trim(),password=$('a-pass').value;btn.disabled=true;st.textContent='Aguarde…';
   try{
-   if(!S.hasOwner){const {error}=await sb.auth.signUp({email,password});if(error)throw error}
    const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;
-   toast('Bem-vindo de volta.');location.hash='inicio';
-  }catch(err){const m=String(err?.message||'');st.textContent=/Invalid login/i.test(m)?'E-mail ou senha incorretos.':/Cadastro fechado/i.test(m)?'O cadastro está fechado: este acervo já tem dono.':'Não foi possível entrar: '+m}
+   st.textContent='';$('a-pass').value='';
+  }catch(err){const m=String(err?.message||'');st.textContent=/Invalid login/i.test(m)?'E-mail ou senha incorretos.':/fetch|network/i.test(m)?'Sem conexão. Tente de novo daqui a pouco.':'Não foi possível entrar: '+m}
   finally{btn.disabled=false}
   return;
  }
@@ -1059,7 +1079,7 @@ function casaPxView(pop){const d=CASA.dentro;return`<section class="casa px" id=
 function casaPx(){ // a casa em pixels, na página, no cartão ou na janelinha
  const poe=()=>{const s=$('casa');if(!s?.classList.contains('px')||!CASA.px)return;CASA.px.estado(casaAgora()[0]);CASA.px.entra(s,CASA.dentro||!!$('casaPop'));criaNaVila();$('casaC').hidden=true;casaMostra()};
  if(CASA.px){poe();return}if(CASA.pxVindo)return;CASA.pxVindo=true;
- import('./casa2d.js?v=94').then(m=>m.criaCasa2d({mudou:casaMostra,vira:()=>$('casaB')?.click(),noite:LS('casaDia')!=='1'})).then(p=>{CASA.px=p;poe()}).catch(e=>{console.error(e);const c=$('casaC');if(c&&$('casa').classList.contains('px')){c.hidden=false;c.textContent='Não consegui montar a casa. Confira a internet e abra a aba de novo.'}}).finally(()=>{CASA.pxVindo=false});
+ import('./casa2d.js?v=95').then(m=>m.criaCasa2d({mudou:casaMostra,vira:()=>$('casaB')?.click(),noite:LS('casaDia')!=='1'})).then(p=>{CASA.px=p;poe()}).catch(e=>{console.error(e);const c=$('casaC');if(c&&$('casa').classList.contains('px')){c.hidden=false;c.textContent='Não consegui montar a casa. Confira a internet e abra a aba de novo.'}}).finally(()=>{CASA.pxVindo=false});
 }
 function casaTroca(){CASA.jogo?.solta();CASA.m?.sai();CASA.px?.sai();CASA.d3=!CASA.d3;$('view').innerHTML=casa3dAgora()?casaView():casaPxView();casa3d();casaBusca();$(CASA.d3?'casaPx':'casa3')?.focus({preventScroll:true})}
 function casaView(){const d=CASA.dentro;return`<section class="casa" id="casa"><div class="casa-h"><h2>Casa do Claude</h2><p class="casa-st" id="casaSt" role="status"></p></div><p class="casa-c" id="casaC">${CASA.nao?'Este aparelho não consegue mostrar a casa em 3D.':'Construindo a casa…'}</p><div class="casa-ui"><button class="btn" id="casaB" aria-pressed="${d}">${d?'Ver por fora':'Ver por dentro'}</button><button class="btn" id="casaA"${d?'':' hidden'}>${CASA.nivel===2?'Ver o térreo':'Ver o 2º andar'}</button><button class="btn" id="casaV" data-j="vila"${CASA.m?.vila?"":" hidden"}>Vila</button><button class="btn" id="casaI" data-j="inventario">Inventário</button><button class="btn" id="casaM" data-j="abre">Missões</button><button class="btn" id="casaPx">Casa em pixels</button></div></section>`}
@@ -1102,15 +1122,15 @@ function casa3d(){
  if(CASA.m){casaEntra();return}if(CASA.vindo||CASA.nao)return;
  const falha=()=>{CASA.m=null;CASA.nao=true;const c=$('casaC');if(c){c.hidden=false;c.textContent='Este aparelho não consegue mostrar a casa em 3D.'}$('casa')?.classList.remove('on')};
  if(!temWebGL()){falha();return}
- CASA.vindo=true;import('./casa3d.js?v=94').then(m=>m.criaCasa({falhou:falha,criaturas:()=>import('./criaturas3d.js?v=94'),async prontas(m){CASA.papo=CASA.papo||await import('./conversas.js?v=94');if(!CASA.gente){CASA.gente=await import('./aventureiros.js?v=94');CASA.gente.registra(m)}},conversa:(n,k)=>CASA.jogo?.fala(n,k)||CASA.papo?.sorteiaConversa(n,k),aventura:()=>casaPagina()?CASA.jogo?.aventura(CASA_Q.get('missao')):null,chegou:n=>CASA.jogo?.chegou(n),foi:n=>CASA.jogo?.foi(n),perto:k=>CASA.jogo?.perto(k),ola:q=>CASA.jogo?.ola(q),nomeDe:n=>CASA.jogo?.nomeDe(n),guarda:(n,p)=>CASA.papo?.guarda(n,p),quem(){const q=CASA_Q.get('visita')||criaQuem;criaQuem=null;return q},visita:CASA_Q.has('visita')||CASA_Q.has('missao'),nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
+ CASA.vindo=true;import('./casa3d.js?v=95').then(m=>m.criaCasa({falhou:falha,criaturas:()=>import('./criaturas3d.js?v=95'),async prontas(m){CASA.papo=CASA.papo||await import('./conversas.js?v=95');if(!CASA.gente){CASA.gente=await import('./aventureiros.js?v=95');CASA.gente.registra(m)}},conversa:(n,k)=>CASA.jogo?.fala(n,k)||CASA.papo?.sorteiaConversa(n,k),aventura:()=>casaPagina()?CASA.jogo?.aventura(CASA_Q.get('missao')):null,chegou:n=>CASA.jogo?.chegou(n),foi:n=>CASA.jogo?.foi(n),perto:k=>CASA.jogo?.perto(k),ola:q=>CASA.jogo?.ola(q),nomeDe:n=>CASA.jogo?.nomeDe(n),guarda:(n,p)=>CASA.papo?.guarda(n,p),quem(){const q=CASA_Q.get('visita')||criaQuem;criaQuem=null;return q},visita:CASA_Q.has('visita')||CASA_Q.has('missao'),nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
 }
 if(CASA_Q.has('missao')||CASA_Q.has('teste'))window.CASA=CASA; // teste: ?missao=isolda#casa
 const casaPagina=()=>view()==='casa'&&!CASA.janela;
 function casaDentro(){if(CASA.dentro)return;$('casaB')?.click()}
 async function casaJogo(s){ // missões (missoes.js): só na página da Casa
- try{if(!CASA.jogo){const m=await import('./missoes.js?v=94');CASA.jogo=CASA.jogo||m.criaJogo({casa:()=>CASA.m,entra:casaDentro,LS,nuvem:{pode:()=>!!(sb&&S.owner),async le(){const {data,error}=await sb.from('game_saves').select('data').maybeSingle();if(error)throw error;return data?.data||null},async grava(d){const {error}=await sb.from('game_saves').upsert({user_id:S.user.id,data:d,updated_at:new Date().toISOString()});if(error)throw error}}})}
-  if(!CASA.m.x)CASA.m.equipa(await import('./efeitos3d.js?v=94'));if(s.isConnected&&casaPagina()){CASA.jogo.monta(s);casaMostra()}
-  if(!CASA.m.vila&&!CASA.vilaIndo){CASA.vilaIndo=true;await CASA.m.equipaVila(await import('./vila3d.js?v=94'));if(casaPagina())CASA.jogo.vila()}if($('casaV')&&CASA.m.vila)$('casaV').hidden=false;}catch(e){console.error(e)}
+ try{if(!CASA.jogo){const m=await import('./missoes.js?v=95');CASA.jogo=CASA.jogo||m.criaJogo({casa:()=>CASA.m,entra:casaDentro,LS,nuvem:{pode:()=>!!(sb&&S.owner),async le(){const {data,error}=await sb.from('game_saves').select('data').maybeSingle();if(error)throw error;return data?.data||null},async grava(d){const {error}=await sb.from('game_saves').upsert({user_id:S.user.id,data:d,updated_at:new Date().toISOString()});if(error)throw error}}})}
+  if(!CASA.m.x)CASA.m.equipa(await import('./efeitos3d.js?v=95'));if(s.isConnected&&casaPagina()){CASA.jogo.monta(s);casaMostra()}
+  if(!CASA.m.vila&&!CASA.vilaIndo){CASA.vilaIndo=true;await CASA.m.equipaVila(await import('./vila3d.js?v=95'));if(casaPagina())CASA.jogo.vila()}if($('casaV')&&CASA.m.vila)$('casaV').hidden=false;}catch(e){console.error(e)}
 }
 function casaEntra(){const s=$('casa');if(!s||!CASA.m||s.classList.contains('px'))return;if(!CASA.m.entra(s))return;if(casaPagina())casaJogo(s);$('casaC').hidden=true;CASA.m.dentro(CASA.dentro||!!$('casaPop'));const v=CASA_Q.get('ato');if(v){casaMostra();CASA.m.ensaia(v);return}casaMostra()}
 function casaSai(){CASA.jogo?.solta();if(!$('casaPop')){CASA.m?.sai();CASA.px?.sai()}}
@@ -1135,7 +1155,7 @@ function leitor(){
  const slot=$('leitor');if(!slot)return;
  const poe=()=>{const s=$('leitor');if(s&&LT.m)LT.m.entra(s,S.posts.filter(p=>p.kind==='livro').map(p=>({id:p.id,title:clean(p.title),meta:clean(p.meta),img:imgUrl(p.img),cor:SPINE[hashN(p.id||p.title)%SPINE.length]})))};
  if(LT.m){poe();return}if(LT.vindo)return;LT.vindo=true;
- import('./leitor2d.js?v=94').then(m=>m.criaLeitor()).then(m=>{LT.m=m;poe()}).catch(()=>{$('leitor')?.remove()}).finally(()=>{LT.vindo=false});
+ import('./leitor2d.js?v=95').then(m=>m.criaLeitor()).then(m=>{LT.m=m;poe()}).catch(()=>{$('leitor')?.remove()}).finally(()=>{LT.vindo=false});
 }
 function est3d(){
  const slot=$('e3');if(!slot||E3.nao)return;
@@ -1144,7 +1164,7 @@ function est3d(){
  E3.io?.disconnect();E3.io=new IntersectionObserver(es=>{if(!es.some(x=>x.isIntersecting))return;E3.io.disconnect();
   if(!temWebGL()){E3.nao=true;return}
   E3.vindo=true;
-  import('./estante3d.js?v=94').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
+  import('./estante3d.js?v=95').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
    .then(m=>{E3.m=m;const s=$('e3');if(s){entra3d(s);troca3d()}}).catch(()=>{E3.nao=true}).finally(()=>{E3.vindo=false});
  },{rootMargin:'500px 0px'});E3.io.observe(slot);
 }
@@ -1232,7 +1252,7 @@ const temaAgora=()=>document.documentElement.dataset.tema||'mar';
 async function temaCena(){
  const b=$('barco'),t=temaAgora(),vez=++TEMA.vez;TEMA.cena?.fecha();TEMA.cena=null;
  const pintura=()=>{$('hero').classList.add('pint');if(b.classList.contains('pintura'))return;b.classList.add('pintura');b.insertAdjacentHTML('beforeend','<img src="img/navio.webp" alt="Pintura de um veleiro de velas abertas atravessando o mar agitado">');placeSea()};
- try{const c=t==='mar'?await(await import('./rua2d.js?v=94')).criaRua($('hero'),b,isNight()):t==='espaco'?await(await import('./nave2d.js?v=94')).criaNave($('hero'),b):await(await import('./oficina2d.js?v=94')).criaOficina($('hero'),b);if(vez===TEMA.vez){TEMA.cena=c;if(t==='mar')c.noite(isNight())}else c.fecha()}catch(e){console.error(e);if(t==='mar'&&vez===TEMA.vez)pintura()} // sem as imagens, volta a pintura do veleiro
+ try{const c=t==='mar'?await(await import('./rua2d.js?v=95')).criaRua($('hero'),b,isNight()):t==='espaco'?await(await import('./nave2d.js?v=95')).criaNave($('hero'),b):await(await import('./oficina2d.js?v=95')).criaOficina($('hero'),b);if(vez===TEMA.vez){TEMA.cena=c;if(t==='mar')c.noite(isNight())}else c.fecha()}catch(e){console.error(e);if(t==='mar'&&vez===TEMA.vez)pintura()} // sem as imagens, volta a pintura do veleiro
 }
 function temaMarca(){const t=temaAgora();for(const q of document.querySelectorAll('#temas button'))q.setAttribute('aria-pressed',q.dataset.tema===t)}
 $('temas').addEventListener('click',e=>{const q=e.target.closest('button');if(!q||q.dataset.tema===temaAgora())return;const t=q.dataset.tema,D=document.documentElement;if(t==='mar')delete D.dataset.tema;else D.dataset.tema=t;
@@ -1248,7 +1268,7 @@ function skyTick(){const H=$('hero');if(!H)return;const n=temaAgora()!=='mar'||i
 skyTick();setInterval(skyTick,60000);
 
 /* ---------- criaturas que aparecem de vez em quando ---------- */
-let criaT=null,PALCO=null,criaQuem=null;const criaMod=()=>import('./criaturas2d.js?v=94');
+let criaT=null,PALCO=null,criaQuem=null;const criaMod=()=>import('./criaturas2d.js?v=95');
 /* falas: cada criatura tem o seu jeito; {m} vira uma meta de hoje ainda não marcada */
 const FALAS={
  gnomo:{f:['Psiu! Já tomou água hoje? Nem eu. Vai lá.','Na minha idade, ler 10 páginas por dia é lei.','Larga esse celular e alonga essa coluna, jovem.','Eu tenho 300 anos e ainda faço as minhas metas. E você?'],n:['Acordado a essa hora? Eu tô de olho, hein.'],m:['Resmungo oficial: “{m}” ainda não foi feita hoje.','No meu tempo, “{m}” se fazia antes do almoço!']},
@@ -1285,7 +1305,7 @@ const WK={
 let MU=null,muVindo=false;
 function musicas(){
  if(MU)return MU.tela();
- if(!muVindo){muVindo=true;import('./musica.js?v=94').then(m=>{MU=m.criaMusica({S,sb,$,esc,imgUrl,fmtDate,stars,tools,render,toast,hashN,SPINE,pfTocador,cleanLinks,view,REDUCE,empty})}).catch(e=>{console.error(e);toast('Não foi possível abrir o rádio.')}).finally(()=>{muVindo=false;if(MU&&view()==='musicas')render()})}
+ if(!muVindo){muVindo=true;import('./musica.js?v=95').then(m=>{MU=m.criaMusica({S,sb,$,esc,imgUrl,fmtDate,stars,tools,render,toast,hashN,SPINE,pfTocador,cleanLinks,view,REDUCE,empty})}).catch(e=>{console.error(e);toast('Não foi possível abrir o rádio.')}).finally(()=>{muVindo=false;if(MU&&view()==='musicas')render()})}
  return'<p class="note">Carregando…</p>';
 }
 async function loadWish(force){
@@ -1326,7 +1346,7 @@ const abas=v=>{const A={fotos:[['fotos','Mural'],['mapa','Mapa']],livros:[['livr
 const ehNoite=()=>temaAgora()!=='mar'||isNight();
 let MP=null,mpVindo=false;
 function mapaView(){
- if(!MP&&!mpVindo){mpVindo=true;import('./mapa.js?v=94').then(m=>{MP=m.criaMapa({S,sb,$,esc,imgUrl,render,toast,noite:ehNoite,calmo:REDUCE});if(view()==='mapa')render()}).catch(e=>{console.error(e);toast('Não foi possível abrir o mapa.')}).finally(()=>{mpVindo=false})}
+ if(!MP&&!mpVindo){mpVindo=true;import('./mapa.js?v=95').then(m=>{MP=m.criaMapa({S,sb,$,esc,imgUrl,render,toast,noite:ehNoite,calmo:REDUCE});if(view()==='mapa')render()}).catch(e=>{console.error(e);toast('Não foi possível abrir o mapa.')}).finally(()=>{mpVindo=false})}
  return head('Fotos','',S.owner?'<button class="btn hot" data-new="foto">Nova: foto</button>':'')+abas('mapa')+(MP?MP.tela():'<p class="note">Carregando…</p>');
 }
 S.quotes=[];S.qLoaded=false;
@@ -1352,7 +1372,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ct]'
 /* criaturas: os ovos saem dos dias de treino e estudo e dos livros publicados (ovos.js) */
 let OV=null;S.cria=null;
 async function loadCria(){
- if(!sb||!S.owner)return;try{const [m,r]=await Promise.all([import('./ovos.js?v=94'),sb.from('creatures').select('*').order('hatched_at')]);if(r.error)throw r.error;if(!OV)OV=m.criaOvos({S,sb,$,esc,render,toast,fmtDate,dias:evoDias,calmo:REDUCE,mudou:()=>{criaNaVila();updBell()}});S.cria=r.data||[]}catch(e){console.error(e);S.criaErro=true}
+ if(!sb||!S.owner)return;try{const [m,r]=await Promise.all([import('./ovos.js?v=95'),sb.from('creatures').select('*').order('hatched_at')]);if(r.error)throw r.error;if(!OV)OV=m.criaOvos({S,sb,$,esc,render,toast,fmtDate,dias:evoDias,calmo:REDUCE,mudou:()=>{criaNaVila();updBell()}});S.cria=r.data||[]}catch(e){console.error(e);S.criaErro=true}
  if(view()==='criaturas')render();criaNaVila();updBell();
 }
 const criaPronta=()=>!!(S.owner&&OV&&S.cria&&S.rotLoaded&&EST?.pronto&&S.rdates&&S.loaded);
@@ -1619,12 +1639,11 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- boot ---------- */
-render();
+porta(S.aberto);render();
 if(sb){
- sb.auth.onAuthStateChange((_ev,session)=>{setTimeout(()=>refreshSession(session),0)});
+ sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_OUT'){if(S.owner||S.aberto)saiu();return}setTimeout(()=>refreshSession(session),0)});
  sb.auth.getSession().then(({data})=>refreshSession(data.session));
- loadPosts();loadAlbums();loadWish();loadPerfil();loadQuotes();
-}else{S.failed=true;render()}
+}else{S.failed=true;$('astatus').textContent='Sem conexão. Tente de novo daqui a pouco.';render()}
 criaSchedule();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }

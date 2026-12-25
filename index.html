@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Acervo</title>
-<meta name="description" content="Acervo pessoal: fotos, livros, filmes, músicas, feitos, ideias e finanças.">
+<meta name="description" content="Acervo pessoal.">
+<meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#1b2639">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icons/favicon.png">
@@ -17,8 +18,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..900,0..100,0..1;1,9..144,400..700,0..100,0..1&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Jersey+15&display=swap" rel="stylesheet">
 <script>/* tema escolhido (Mar é o padrão): entra antes de desenhar a página */(()=>{let t=null;try{t=new URLSearchParams(location.search).get('tema')||JSON.parse(localStorage.getItem('acervo.tema'))}catch(e){}if(t==='espaco'||t==='steampunk'){document.documentElement.dataset.tema=t;document.querySelector('meta[name=theme-color]').content=t==='espaco'?'#0b0c10':'#24170d'}})()</script>
-<script>/* menu lateral recolhido: entra antes de desenhar a página */try{if(localStorage.getItem('latMin')==='1')document.documentElement.classList.add('lat-min')}catch(e){}</script>
-<link rel="stylesheet" href="estilo.css?v=94">
+<script>/* menu lateral recolhido: entra antes de desenhar a página */try{if(localStorage.getItem('latMin')==='1')document.documentElement.classList.add('lat-min')}catch(e){}
+/* sem conta neste aparelho, só a tela de entrada aparece (app.js, porta) */try{if(!localStorage.getItem('sb-hahsvfltgbuyzylxafid-auth-token')&&!/[?&]janela/.test(location.search))throw 0}catch(e){document.documentElement.classList.add('fechado')}</script>
+<link rel="stylesheet" href="estilo.css?v=95">
 <style>#abertura{position:fixed;inset:0;z-index:2147483000;overflow:hidden;cursor:pointer;transition:opacity .35s ease}#abertura.sai{opacity:0;pointer-events:none}#abertura canvas{display:block;image-rendering:pixelated}</style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -61,7 +63,7 @@
  }
  function sai(){if(fora)return;fora=true;el.classList.add('sai');removeEventListener('resize',arruma);removeEventListener('keydown',sai);setTimeout(()=>{cancelAnimationFrame(raf);el.remove()},350)}
  function anda(agora){raf=requestAnimationFrame(anda);if(pronta&&!fora)t+=Math.min(.05,(agora-antes)/1000);antes=agora;pinta(agora);if(t>=FIM&&!fora){fora=true;cancelAnimationFrame(raf);removeEventListener('resize',arruma);removeEventListener('keydown',sai);el.remove()}}
- nave.onload=()=>{setTimeout(()=>{pronta=true},Math.max(0,700-(performance.now()-ini)))};nave.onerror=sai;nave.src='img/cachalote.png?v=94';
+ nave.onload=()=>{setTimeout(()=>{pronta=true},Math.max(0,700-(performance.now()-ini)))};nave.onerror=sai;nave.src='img/cachalote.png?v=95';
  setTimeout(()=>{if(!pronta)sai()},4000);setTimeout(sai,9000); // internet lenta ou aba parada: nunca prende o site
  el.addEventListener('click',sai);addEventListener('keydown',sai);addEventListener('resize',arruma);arruma();pinta(ini);raf=requestAnimationFrame(anda);
 })();
@@ -110,6 +112,12 @@
   <figure class="ship" id="barco">
    <img class="gull" src="img/gaivota.webp" alt="">
   </figure>
+  <form class="porta" id="authForm">
+   <label><span class="lb">E-mail</span><input id="a-email" type="email" autocomplete="username" required></label>
+   <label><span class="lb">Senha</span><input id="a-pass" type="password" autocomplete="current-password" required></label>
+   <button class="btn hot" id="authBtn">Entrar</button>
+   <p class="status" id="astatus" role="status"></p>
+  </form>
   <div class="go"><a class="btn hot" href="#galeria">Ver as publicações</a><a class="btn" href="#caminhos">Escolher um caminho</a>
    <div class="temas" id="temas" role="group" aria-label="Tema do site">
     <button type="button" data-tema="mar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15.500c2.200 0 2.200-1.500 4.500-1.500s2.300 1.500 4.500 1.500 2.200-1.500 4.500-1.500 2.300 1.500 4.500 1.500M3 20c2.200 0 2.200-1.500 4.500-1.500s2.300 1.500 4.500 1.500 2.200-1.500 4.500-1.500 2.300 1.500 4.500 1.500M7 10.500a5 5 0 0 1 10 0M12 2.500v1.500M4.500 5.500l1.100 1.100M19.500 5.500l-1.100 1.100"/></svg>Mar</button>
@@ -156,6 +164,6 @@
 <p class="toast" id="toast" role="status" hidden></p>
 
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=94"></script>
+<script src="app.js?v=95"></script>
 </body>
 </html>
