@@ -6,7 +6,7 @@
  * - A planta do topo (img/toca/planta.png, de planta.py) tem 8 quadros e balança devagar.
  *   estado(): {l:[{id,img,nome,cor,album,ok}], busca, atual:id, toca}; ok: combina com a busca   acoes: foca(disco), escolhe(id)
  */
-const V = '?v=88', W = 300, X0 = 12, Y0 = 189, LF = 204, KF = .14, KL = -30 / 66, N = 96, SOBE = 86, POR = 20, ANDAR = 98, MW = 150, MH = 118, FUNDO = 40, RX = 6, RY = 62, ESPERA = 25000, VOLTA = .34, PUXA = .62;
+const V = '?v=89', W = 300, X0 = 12, Y0 = 189, LF = 204, KF = .14, KL = -30 / 66, N = 96, SOBE = 86, POR = 20, ANDAR = 98, MW = 150, MH = 118, FUNDO = 40, RX = 6, RY = 62, ESPERA = 25000, VOLTA = .34, PUXA = .62;
 const tela = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }), lim = (v, a, b) => Math.max(a, Math.min(b, v)), suave = t => t * t * (3 - 2 * t);
 const DIG = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001111' };
 

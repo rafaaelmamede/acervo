@@ -219,7 +219,7 @@ function render(){
  if(ROT.includes(v)){el.innerHTML=`<section class="band fin rot" style="background:var(--band) var(--grain)"><div class="wrap">${rotView(v)}</div></section>`;return}
  if(v==='financas'){el.innerHTML=`<section class="band fin" style="background:var(--band) var(--grain)"><div class="wrap">${finView()}</div></section>`;return}
  if(v==='casa'){casaPopFecha();if(!$('casa'))el.innerHTML=casa3dAgora()?casaView():casaPxView();casa3d();casaBusca();return}
- if(v==='perfil'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${perfilView()}</div></section>`;return}
+ if(v==='perfil'){el.innerHTML=perfilView();return}
  if(v==='conta'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${accountView()}</div></section>`;return}
  if(v==='colecoes'){el.innerHTML=`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${head('Coleções','',`<span class="side">${S.posts.length} ${S.posts.length===1?'registro':'registros'}</span>`)}${indice()}</div></section>`;return}
  if(v==='inicio'){
@@ -377,7 +377,7 @@ const OBRIG=[['Estudar','estudos',/\bestud/i],['Academia','academia',/academia|\
 const obrigDe=nome=>OBRIG.findIndex(o=>o[2].test(nome));
 async function loadEvo(){
  if(!S.owner||!sb)return;
- try{const [m,r]=await Promise.all([import('./cientistas.js?v=88'),todas('reading_log','date','id,date')]);if(r.error)throw r.error;S.rdates=r.data.map(x=>x.date);EVO={m,ui:m.criaCientistas({esc})}}catch(e){console.error(e);return}
+ try{const [m,r]=await Promise.all([import('./cientistas.js?v=89'),todas('reading_log','date','id,date')]);if(r.error)throw r.error;S.rdates=r.data.map(x=>x.date);EVO={m,ui:m.criaCientistas({esc})}}catch(e){console.error(e);return}
  render();
 }
 function evoDias(){
@@ -396,7 +396,7 @@ function evoFaixa(){
 }
 /* a cada desenho da tela, vê se subiu de nível; espera outra janela fechar antes de mostrar a novidade */
 function evoVe(){
- if(!evoPronta())return;const e=evoConta(evoDias());navPerfil(view());
+ if(!evoPronta())return;const e=evoConta(evoDias());navPerfil(view());{const q=$('pf-cie');if(q){const h=pfCie(e);if(q._h!==h){q._h=h;q.innerHTML=h}}}
  if(S.evoMax===undefined||e.max<=S.evoMax){S.evoMax=Math.max(S.evoMax??-1,e.max);return}
  S.evoMax=e.max;const abre=()=>document.querySelector('dialog[open]')?setTimeout(abre,700):EVO&&EVO.ui.subiu(e);setTimeout(abre,600);
 }
@@ -404,7 +404,7 @@ function evoVe(){
 let EST=null;
 async function loadEstudos(){
  if(!S.owner||!sb)return;
- try{if(!EST)EST=(await import('./estudos.js?v=88')).criaEstudos({S,sb,$,esc,render,toast,kpi,ringKpi,miniBars,delBtn,today,fmtDate,ddmm,weekStart,DOW});await EST.carrega()}catch(e){console.error(e);S.estFalhou=true}
+ try{if(!EST)EST=(await import('./estudos.js?v=89')).criaEstudos({S,sb,$,esc,render,toast,kpi,ringKpi,miniBars,delBtn,today,fmtDate,ddmm,weekStart,DOW});await EST.carrega()}catch(e){console.error(e);S.estFalhou=true}
  if(ROT.includes(view()))render();else evoVe();
  updBell();
 }
@@ -1054,7 +1054,7 @@ function casaPxView(pop){const d=CASA.dentro;return`<section class="casa px" id=
 function casaPx(){ // a casa em pixels, na página, no cartão ou na janelinha
  const poe=()=>{const s=$('casa');if(!s?.classList.contains('px')||!CASA.px)return;CASA.px.estado(casaAgora()[0]);CASA.px.entra(s,CASA.dentro||!!$('casaPop'));$('casaC').hidden=true;casaMostra()};
  if(CASA.px){poe();return}if(CASA.pxVindo)return;CASA.pxVindo=true;
- import('./casa2d.js?v=88').then(m=>m.criaCasa2d({mudou:casaMostra,vira:()=>$('casaB')?.click(),noite:LS('casaDia')!=='1'})).then(p=>{CASA.px=p;poe()}).catch(e=>{console.error(e);const c=$('casaC');if(c&&$('casa').classList.contains('px')){c.hidden=false;c.textContent='Não consegui montar a casa. Confira a internet e abra a aba de novo.'}}).finally(()=>{CASA.pxVindo=false});
+ import('./casa2d.js?v=89').then(m=>m.criaCasa2d({mudou:casaMostra,vira:()=>$('casaB')?.click(),noite:LS('casaDia')!=='1'})).then(p=>{CASA.px=p;poe()}).catch(e=>{console.error(e);const c=$('casaC');if(c&&$('casa').classList.contains('px')){c.hidden=false;c.textContent='Não consegui montar a casa. Confira a internet e abra a aba de novo.'}}).finally(()=>{CASA.pxVindo=false});
 }
 function casaTroca(){CASA.jogo?.solta();CASA.m?.sai();CASA.px?.sai();CASA.d3=!CASA.d3;$('view').innerHTML=casa3dAgora()?casaView():casaPxView();casa3d();casaBusca();$(CASA.d3?'casaPx':'casa3')?.focus({preventScroll:true})}
 function casaView(){const d=CASA.dentro;return`<section class="casa" id="casa"><div class="casa-h"><h2>Casa do Claude</h2><p class="casa-st" id="casaSt" role="status"></p></div><p class="casa-c" id="casaC">${CASA.nao?'Este aparelho não consegue mostrar a casa em 3D.':'Construindo a casa…'}</p><div class="casa-ui"><button class="btn" id="casaB" aria-pressed="${d}">${d?'Ver por fora':'Ver por dentro'}</button><button class="btn" id="casaA"${d?'':' hidden'}>${CASA.nivel===2?'Ver o térreo':'Ver o 2º andar'}</button><button class="btn" id="casaV" data-j="vila"${CASA.m?.vila?"":" hidden"}>Vila</button><button class="btn" id="casaI" data-j="inventario">Inventário</button><button class="btn" id="casaM" data-j="abre">Missões</button><button class="btn" id="casaPx">Casa em pixels</button></div></section>`}
@@ -1097,15 +1097,15 @@ function casa3d(){
  if(CASA.m){casaEntra();return}if(CASA.vindo||CASA.nao)return;
  const falha=()=>{CASA.m=null;CASA.nao=true;const c=$('casaC');if(c){c.hidden=false;c.textContent='Este aparelho não consegue mostrar a casa em 3D.'}$('casa')?.classList.remove('on')};
  if(!temWebGL()){falha();return}
- CASA.vindo=true;import('./casa3d.js?v=88').then(m=>m.criaCasa({falhou:falha,criaturas:()=>import('./criaturas3d.js?v=88'),async prontas(m){CASA.papo=CASA.papo||await import('./conversas.js?v=88');if(!CASA.gente){CASA.gente=await import('./aventureiros.js?v=88');CASA.gente.registra(m)}},conversa:(n,k)=>CASA.jogo?.fala(n,k)||CASA.papo?.sorteiaConversa(n,k),aventura:()=>casaPagina()?CASA.jogo?.aventura(CASA_Q.get('missao')):null,chegou:n=>CASA.jogo?.chegou(n),foi:n=>CASA.jogo?.foi(n),perto:k=>CASA.jogo?.perto(k),ola:q=>CASA.jogo?.ola(q),nomeDe:n=>CASA.jogo?.nomeDe(n),guarda:(n,p)=>CASA.papo?.guarda(n,p),quem(){const q=CASA_Q.get('visita')||criaQuem;criaQuem=null;return q},visita:CASA_Q.has('visita')||CASA_Q.has('missao'),nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
+ CASA.vindo=true;import('./casa3d.js?v=89').then(m=>m.criaCasa({falhou:falha,criaturas:()=>import('./criaturas3d.js?v=89'),async prontas(m){CASA.papo=CASA.papo||await import('./conversas.js?v=89');if(!CASA.gente){CASA.gente=await import('./aventureiros.js?v=89');CASA.gente.registra(m)}},conversa:(n,k)=>CASA.jogo?.fala(n,k)||CASA.papo?.sorteiaConversa(n,k),aventura:()=>casaPagina()?CASA.jogo?.aventura(CASA_Q.get('missao')):null,chegou:n=>CASA.jogo?.chegou(n),foi:n=>CASA.jogo?.foi(n),perto:k=>CASA.jogo?.perto(k),ola:q=>CASA.jogo?.ola(q),nomeDe:n=>CASA.jogo?.nomeDe(n),guarda:(n,p)=>CASA.papo?.guarda(n,p),quem(){const q=CASA_Q.get('visita')||criaQuem;criaQuem=null;return q},visita:CASA_Q.has('visita')||CASA_Q.has('missao'),nivel(n){CASA.nivel=n;const b=$('casaA');if(b)b.textContent=n===2?'Ver o térreo':'Ver o 2º andar'}})).then(m=>{CASA.m=m;casaEntra()}).catch(e=>{console.error(e);falha()}).finally(()=>{CASA.vindo=false});
 }
 if(CASA_Q.has('missao')||CASA_Q.has('teste'))window.CASA=CASA; // teste: ?missao=isolda#casa
 const casaPagina=()=>view()==='casa'&&!CASA.janela;
 function casaDentro(){if(CASA.dentro)return;$('casaB')?.click()}
 async function casaJogo(s){ // missões (missoes.js): só na página da Casa
- try{if(!CASA.jogo){const m=await import('./missoes.js?v=88');CASA.jogo=CASA.jogo||m.criaJogo({casa:()=>CASA.m,entra:casaDentro,LS,nuvem:{pode:()=>!!(sb&&S.owner),async le(){const {data,error}=await sb.from('game_saves').select('data').maybeSingle();if(error)throw error;return data?.data||null},async grava(d){const {error}=await sb.from('game_saves').upsert({user_id:S.user.id,data:d,updated_at:new Date().toISOString()});if(error)throw error}}})}
-  if(!CASA.m.x)CASA.m.equipa(await import('./efeitos3d.js?v=88'));if(s.isConnected&&casaPagina()){CASA.jogo.monta(s);casaMostra()}
-  if(!CASA.m.vila&&!CASA.vilaIndo){CASA.vilaIndo=true;await CASA.m.equipaVila(await import('./vila3d.js?v=88'));if(casaPagina())CASA.jogo.vila()}if($('casaV')&&CASA.m.vila)$('casaV').hidden=false;}catch(e){console.error(e)}
+ try{if(!CASA.jogo){const m=await import('./missoes.js?v=89');CASA.jogo=CASA.jogo||m.criaJogo({casa:()=>CASA.m,entra:casaDentro,LS,nuvem:{pode:()=>!!(sb&&S.owner),async le(){const {data,error}=await sb.from('game_saves').select('data').maybeSingle();if(error)throw error;return data?.data||null},async grava(d){const {error}=await sb.from('game_saves').upsert({user_id:S.user.id,data:d,updated_at:new Date().toISOString()});if(error)throw error}}})}
+  if(!CASA.m.x)CASA.m.equipa(await import('./efeitos3d.js?v=89'));if(s.isConnected&&casaPagina()){CASA.jogo.monta(s);casaMostra()}
+  if(!CASA.m.vila&&!CASA.vilaIndo){CASA.vilaIndo=true;await CASA.m.equipaVila(await import('./vila3d.js?v=89'));if(casaPagina())CASA.jogo.vila()}if($('casaV')&&CASA.m.vila)$('casaV').hidden=false;}catch(e){console.error(e)}
 }
 function casaEntra(){const s=$('casa');if(!s||!CASA.m||s.classList.contains('px'))return;if(!CASA.m.entra(s))return;if(casaPagina())casaJogo(s);$('casaC').hidden=true;CASA.m.dentro(CASA.dentro||!!$('casaPop'));const v=CASA_Q.get('ato');if(v){casaMostra();CASA.m.ensaia(v);return}casaMostra()}
 function casaSai(){CASA.jogo?.solta();if(!$('casaPop')){CASA.m?.sai();CASA.px?.sai()}}
@@ -1130,7 +1130,7 @@ function leitor(){
  const slot=$('leitor');if(!slot)return;
  const poe=()=>{const s=$('leitor');if(s&&LT.m)LT.m.entra(s,S.posts.filter(p=>p.kind==='livro').map(p=>({id:p.id,title:clean(p.title),meta:clean(p.meta),img:imgUrl(p.img),cor:SPINE[hashN(p.id||p.title)%SPINE.length]})))};
  if(LT.m){poe();return}if(LT.vindo)return;LT.vindo=true;
- import('./leitor2d.js?v=88').then(m=>m.criaLeitor()).then(m=>{LT.m=m;poe()}).catch(()=>{$('leitor')?.remove()}).finally(()=>{LT.vindo=false});
+ import('./leitor2d.js?v=89').then(m=>m.criaLeitor()).then(m=>{LT.m=m;poe()}).catch(()=>{$('leitor')?.remove()}).finally(()=>{LT.vindo=false});
 }
 function est3d(){
  const slot=$('e3');if(!slot||E3.nao)return;
@@ -1139,7 +1139,7 @@ function est3d(){
  E3.io?.disconnect();E3.io=new IntersectionObserver(es=>{if(!es.some(x=>x.isIntersecting))return;E3.io.disconnect();
   if(!temWebGL()){E3.nao=true;return}
   E3.vindo=true;
-  import('./estante3d.js?v=88').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
+  import('./estante3d.js?v=89').then(m=>m.criaEstante({escolhe:pega3d,devolveu:troca3d,foco:id=>document.querySelector(`#e3 .spine[data-pick="${CSS.escape(id)}"]`)?.focus({preventScroll:true}),falhou(){E3.m=null;E3.nao=true;render()}}))
    .then(m=>{E3.m=m;const s=$('e3');if(s){entra3d(s);troca3d()}}).catch(()=>{E3.nao=true}).finally(()=>{E3.vindo=false});
  },{rootMargin:'500px 0px'});E3.io.observe(slot);
 }
@@ -1229,8 +1229,8 @@ async function temaCena(){
  const pintura=()=>{if(b.classList.contains('pintura'))return;b.classList.add('pintura');b.insertAdjacentHTML('beforeend','<img src="img/navio.webp" alt="Pintura de um veleiro de velas abertas atravessando o mar agitado">');placeSea()};
  if(t==='mar'){placeSea();if(TEMA.barco){TEMA.barco.volta?.();return} // sem 3D no aparelho (ou sem internet na primeira vez), volta a pintura do veleiro
   if(!temWebGL()){pintura();return}TEMA.barco={};
-  try{const m=await import('./barco3d.js?v=88');TEMA.barco=m.criaBarco(b,{falhou:pintura})}catch(e){console.error(e);pintura()}return}
- try{const c=t==='espaco'?await(await import('./nave2d.js?v=88')).criaNave($('hero'),b):await(await import('./oficina2d.js?v=88')).criaOficina($('hero'),b);if(vez===TEMA.vez)TEMA.cena=c;else c.fecha()}catch(e){console.error(e)}
+  try{const m=await import('./barco3d.js?v=89');TEMA.barco=m.criaBarco(b,{falhou:pintura})}catch(e){console.error(e);pintura()}return}
+ try{const c=t==='espaco'?await(await import('./nave2d.js?v=89')).criaNave($('hero'),b):await(await import('./oficina2d.js?v=89')).criaOficina($('hero'),b);if(vez===TEMA.vez)TEMA.cena=c;else c.fecha()}catch(e){console.error(e)}
 }
 function temaMarca(){const t=temaAgora();for(const q of document.querySelectorAll('#temas button'))q.setAttribute('aria-pressed',q.dataset.tema===t)}
 $('temas').addEventListener('click',e=>{const q=e.target.closest('button');if(!q||q.dataset.tema===temaAgora())return;const t=q.dataset.tema,D=document.documentElement;if(t==='mar')delete D.dataset.tema;else D.dataset.tema=t;
@@ -1246,7 +1246,7 @@ function skyTick(){const H=$('hero');if(!H)return;const n=temaAgora()!=='mar'||i
 skyTick();setInterval(skyTick,60000);
 
 /* ---------- criaturas que aparecem de vez em quando ---------- */
-let criaT=null,PALCO=null,criaQuem=null;const criaMod=()=>import('./criaturas2d.js?v=88');
+let criaT=null,PALCO=null,criaQuem=null;const criaMod=()=>import('./criaturas2d.js?v=89');
 /* falas: cada criatura tem o seu jeito; {m} vira uma meta de hoje ainda não marcada */
 const FALAS={
  gnomo:{f:['Psiu! Já tomou água hoje? Nem eu. Vai lá.','Na minha idade, ler 10 páginas por dia é lei.','Larga esse celular e alonga essa coluna, jovem.','Eu tenho 300 anos e ainda faço as minhas metas. E você?'],n:['Acordado a essa hora? Eu tô de olho, hein.'],m:['Resmungo oficial: “{m}” ainda não foi feita hoje.','No meu tempo, “{m}” se fazia antes do almoço!']},
@@ -1283,7 +1283,7 @@ const WK={
 let MU=null,muVindo=false;
 function musicas(){
  if(MU)return MU.tela();
- if(!muVindo){muVindo=true;import('./musica.js?v=88').then(m=>{MU=m.criaMusica({S,sb,$,esc,imgUrl,fmtDate,stars,tools,render,toast,hashN,SPINE,pfTocador,cleanLinks,view,REDUCE,empty})}).catch(e=>{console.error(e);toast('Não foi possível abrir o rádio.')}).finally(()=>{muVindo=false;if(MU&&view()==='musicas')render()})}
+ if(!muVindo){muVindo=true;import('./musica.js?v=89').then(m=>{MU=m.criaMusica({S,sb,$,esc,imgUrl,fmtDate,stars,tools,render,toast,hashN,SPINE,pfTocador,cleanLinks,view,REDUCE,empty})}).catch(e=>{console.error(e);toast('Não foi possível abrir o rádio.')}).finally(()=>{muVindo=false;if(MU&&view()==='musicas')render()})}
  return'<p class="note">Carregando…</p>';
 }
 async function loadWish(force){
@@ -1421,7 +1421,7 @@ function flipPlay(before){if(REDUCE())return;document.querySelectorAll('#view .p
    Tabela `profile`: nome, frase, biografia, gostos, música e foto (qualquer pessoa lê, só o dono grava).
    Tabela `profile_private`: aniversário (só o dono lê e grava).
    Favoritos, conquistas e retrospectiva saem das próprias publicações. */
-const PF={d:null,niver:'',carregado:false};
+const PF={d:null,niver:'',carregado:false,fav:'livro',cq:-1};
 try{PF.d=JSON.parse(localStorage.getItem('acervo.perfil')||'null')}catch(e){}
 const PF_GOSTOS=['Leitura','Cinema','Séries','Animes','Música','Fotografia','Viagens','Mar','Jogos','Programação','Ciência','Filosofia','Corrida','Academia','Cozinhar','Café','Plantas','Bichos'];
 const pfTem=()=>!!(PF.d&&(PF.d.name||PF.d.photo||PF.d.bio));
@@ -1492,22 +1492,38 @@ function pfRetro(ano,i=0){
 function pfJanela(){let d=$('pfdlg');if(!d){d=document.createElement('dialog');d.id='pfdlg';document.body.append(d);d.addEventListener('click',e=>{if(e.target===d&&d.classList.contains('pf-retro'))d.close()})}return d}
 
 /* ---------- página ---------- */
+/* capa em pixels: a vila da Casa (Mar), a nave (Espaço) ou a oficina (Steampunk); o cientista do nível mora nela e só o dono o vê */
+const pfCie=e=>{const M=EVO.m,ini=e.i<0,c=ini?null:M.CIENTISTA(e.i),a=ini?0:M.LIMIAR[e.i],b=M.LIMIAR[e.i+1],pc=b===undefined?100:Math.round((e.pontos-a)/(b-a)*100);
+ return`<button type="button" class="pf-cie" data-cie="${ini?'lista':e.i}" aria-label="${ini?'Ver os cientistas':`Nível ${e.i+1}, ${esc(c.nome)}. Ver curiosidades`}">${ini?M.boneco(0,'sombra'):M.poder(e.i)}<span class="pf-placa"><b>Nível ${e.i+1}</b>${ini?'Quem é?':esc(c.nome)}<i style="--p:${pc}%"></i></span></button>`};
+const pfCapa=()=>`<div class="pf-capa ${isNight()?'noite':'dia'}"><div class="pf-ceu" aria-hidden="true"><i class="pf-ast"></i><i class="pf-nuv"></i><i class="pf-nuv b"></i></div><div class="pf-chao" aria-hidden="true"></div>${S.owner?`<div id="pf-cie">${evoPronta()?pfCie(evoConta(evoDias())):''}</div>`:''}</div>`;
+/* uma estante só: troca entre livros, filmes e músicas com nota máxima */
+function pfFavs(){
+ const L=[['livro','Livros'],['filme','Filmes'],['musica','Músicas']].map(([k,t])=>[k,t,S.posts.filter(x=>x.kind===k&&x.rating===5&&imgUrl(x.img)).slice(0,5)]).filter(x=>x[2].length);
+ if(!L.length)return'';const[k,,l]=L.find(x=>x[0]===PF.fav)||L[0];
+ return`<div class="pf-h"><h3>Favoritos</h3>${L.length>1?`<div class="pf-seg" role="group" aria-label="Favoritos">${L.map(([q,t])=>`<button type="button" data-pf="fav" data-k="${q}" aria-pressed="${q===k}">${t}</button>`).join('')}</div>`:''}</div>
+  <div class="pf-est${k==='musica'?' quad':''}">${l.map(x=>`<button type="button" data-goto="${esc(k)}:${esc(x.id)}" aria-label="${esc(x.title)}" title="${esc(x.title)}"><img src="${imgUrl(x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join('')}</div>`;
+}
+/* medalhas em fila; o texto é só o da medalha tocada (de início, a mais perto de sair) */
+function pfMedalhas(){
+ const cq=pfConquistas();let q=PF.cq;if(q<0){q=0;let m=-1;cq.forEach((c,i)=>{if(!c.ok&&c.n/c.de>m){m=c.n/c.de;q=i}})}const s=cq[q];
+ return`<div class="pf-h"><h3>Conquistas</h3><span>${cq.filter(c=>c.ok).length} de ${cq.length}</span></div>
+  <div class="pf-med">${cq.map((c,i)=>`<button type="button" class="${c.ok?'ok':''}" data-pf="cq" data-i="${i}" aria-pressed="${i===q}" aria-label="${c.nome}, ${c.ok?'conquistada':`${c.n} de ${c.de}`}" title="${c.nome}">${icon(c.k)}</button>`).join('')}</div>
+  <p class="pf-dica" role="status"><b>${s.nome}</b><span>${s.como}</span><em>${s.ok?'Conquistada':`${s.n} de ${s.de}`}</em><i style="--p:${s.n/s.de*100}%"></i></p>`;
+}
 function perfilView(){
- const p=PF.d||{},dono=S.owner,tem=pfTem();
- if(!tem&&!dono)return head('Perfil')+(PF.carregado?empty('Perfil em construção','Volte em breve.'):'');
- const n=dono&&PF.niver?pfFaltam(PF.niver):null,m=p.music&&pfTocador(p.music),ano=pfAno(),cq=pfConquistas(),g=p.likes||[];
- const fav=k=>S.posts.filter(x=>x.kind===k&&x.rating===5&&imgUrl(x.img)).slice(0,k==='livro'?5:5);
- const capas=(k,t)=>{const l=fav(k);return l.length?`<section class="pf-s"><h3>${t}</h3><div class="pf-capas">${l.map(x=>`<button type="button" data-goto="${esc(k)}:${esc(x.id)}" aria-label="${esc(x.title)}" title="${esc(x.title)}"><img src="${imgUrl(x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join('')}</div></section>`:''};
- const nums=KINDS.map(k=>[k,count(k.k)]).filter(x=>x[1]);
- return`<div class="pf"><section class="pf-quem"><div class="pf-foto">${pfRetrato()}</div>
-   <div><h2>${esc(p.name||'Seu perfil')}</h2>${p.title?`<p class="pf-frase">${esc(p.title)}</p>`:''}${n!==null?`<p class="pf-niver">${n?`Aniversário em ${n} ${n===1?'dia':'dias'}`:'Hoje é seu aniversário'}</p>`:''}
-   <div class="pf-ac">${pfQuadros(ano).length?`<button type="button" class="btn hot" data-pf="retro" data-i="0" data-ano="${ano}">${dono?'Meu ':'Ano de '}${ano}</button>`:''}${dono?`<button type="button" class="btn" data-pf="edita">${tem?'Editar perfil':'Montar perfil'}</button><a class="btn pf-conta" href="#conta">Conta</a>`:''}</div></div></section>
-  ${nums.length?`<div class="pf-nums">${nums.map(([k,q])=>`<a href="#${k.v}"><b>${q}</b>${q===1?k.one.split(' ')[0]:k.name}</a>`).join('')}</div>`:''}
-  <div class="pf-col"><div>${p.bio?`<section class="pf-s"><h3>Sobre mim</h3><p class="pf-bio">${esc(p.bio)}</p></section>`:''}
-   ${g.length?`<section class="pf-s"><h3>Gosto de</h3><ul class="pf-gostos">${g.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`:''}
-   ${m?`<section class="pf-s"><h3>Minha música</h3><iframe class="pf-tocador" src="${m.src}" title="Tocador do ${m.onde}" style="${m.alt?`height:${m.alt}px`:'aspect-ratio:16/9'}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></section>`:''}</div>
-   <div>${capas('livro','Livros favoritos')}${capas('filme','Filmes e séries favoritos')}</div></div>
-  <section class="pf-s"><h3>Conquistas <span>${cq.filter(c=>c.ok).length} de ${cq.length}</span></h3><ul class="pf-cq">${cq.map((c,i)=>`<li><button type="button" class="${c.ok?'ok':''}" data-pf="cq" data-i="${i}"><i>${icon(c.k)}</i><b>${c.nome}</b><small>${c.ok?'Conquistada':`${c.n} de ${c.de}`}</small></button></li>`).join('')}</ul></section></div>`;
+ const p=PF.d||{},dono=S.owner,tem=pfTem(),faixa=x=>`<section class="band pf-b" style="background:var(--band) var(--grain)">${x}</section>`;
+ if(!tem&&!dono)return`<section class="band" style="background:var(--band) var(--grain)"><div class="wrap">${head('Perfil')+(PF.carregado?empty('Perfil em construção','Volte em breve.'):'')}</div></section>`;
+ const n=dono&&PF.niver?pfFaltam(PF.niver):null,m=p.music&&pfTocador(p.music),ano=pfAno(),q=pfQuadros(ano),g=p.likes||[],fav=pfFavs();
+ const nums=KINDS.map(k=>[k,count(k.k)]).filter(x=>x[1]),reg=q.length?S.posts.filter(x=>String(x.date||'').slice(0,4)===ano).length:0;
+ return faixa(`${pfCapa()}<div class="wrap pf">
+  <div class="pf-quem"><div class="pf-foto">${pfRetrato()}</div>
+   <div class="pf-nome"><h2>${esc(p.name||'Seu perfil')}</h2>${p.title?`<p>${esc(p.title)}</p>`:''}${n!==null?`<p class="pf-niver">${n?`Aniversário em ${n} ${n===1?'dia':'dias'}`:'Hoje é seu aniversário'}</p>`:''}</div>
+   ${dono?`<div class="pf-ac"><button type="button" class="btn" data-pf="edita">${tem?'Editar':'Montar perfil'}</button><a class="btn pf-conta" href="#conta" aria-label="Conta" title="Conta"><svg aria-hidden="true"><use href="#i-user"/></svg></a></div>`:''}
+   ${nums.length?`<div class="pf-nums" role="group" aria-label="Coleções">${nums.map(([k,c])=>`<a href="#${k.v}"><b>${c}</b> ${(c===1?k.one.split(' ')[0]:k.name).toLowerCase()}</a>`).join('')}</div>`:''}</div>
+  ${p.bio||g.length?`<div class="pf-sobre">${p.bio?`<p>${esc(p.bio)}</p>`:''}${g.length?`<ul aria-label="Gosto de">${g.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>`:''}
+  <div class="pf-gr${reg||m?'':' so'}"><div class="pf-e">${fav?`<section id="pf-favs">${fav}</section>`:''}<section id="pf-meds">${pfMedalhas()}</section></div>
+   ${reg||m?`<div class="pf-d">${reg?`<button type="button" class="pf-ano" data-pf="retro" data-i="0" data-ano="${ano}"><span>${dono?'Meu ':'Ano de '}${ano}</span><b>${reg}</b><span>${reg===1?'registro':'registros'}</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></i></button>`:''}
+   ${m?`<iframe class="pf-tocador" src="${m.src}" title="Minha música, no ${m.onde}" style="${m.alt?`height:${m.alt}px`:'aspect-ratio:16/9'}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>`:''}</div>`:''}</div></div>`);
 }
 
 /* ---------- edição ---------- */
@@ -1558,7 +1574,8 @@ document.addEventListener('click',e=>{
  if(a==='edita')pfEdita();else if(a==='fecha')$('pfdlg').close();else if(a==='retro')pfRetro(b.dataset.ano,+b.dataset.i);
  else if(a==='foto')$('pf-arq').click();else if(a==='tira'){pfNova=null;pfTira=true;$('pf-prev').innerHTML=`<span aria-hidden="true">${esc(($('pf-nome').value.trim()[0]||'A').toUpperCase())}</span>`;b.hidden=true}
  else if(a==='gosto')b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');
- else if(a==='cq'){const c=pfConquistas()[+b.dataset.i];toast(c.como+(c.ok?': conseguido.':`: ${c.n} de ${c.de}.`))}
+ else if(a==='cq'){PF.cq=+b.dataset.i;$('pf-meds').innerHTML=pfMedalhas();document.querySelector('#pf-meds [aria-pressed=true]').focus({preventScroll:true})}
+ else if(a==='fav'){PF.fav=b.dataset.k;$('pf-favs').innerHTML=pfFavs();document.querySelector('#pf-favs [aria-pressed=true]').focus({preventScroll:true})}
 });
 
 /* ---------- boot ---------- */
