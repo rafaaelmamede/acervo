@@ -4,9 +4,9 @@ export async function criaCasa2d({mudou,vira:pedeVira,noite:noite0=true}){
 const cv=document.createElement('canvas'),el=document.createElement('p');cv.className='px-cv';cv.tabIndex=0;cv.setAttribute('role','img');el.className='px-fala';el.hidden=true;el.setAttribute('role','status');
 let sec=null,roda=0,larg=640,alt=400;const c=cv.getContext('2d'),W=2160,HH=420,CX=545,CY=0,CHAO=326,A1=230,A2=134,F=Math.floor,R=Math.round,sin=Math.sin,rnd=Math.random;
 const PARADO=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const DAD=await fetch('img/casa/dados.json?v=91').then(r=>{if(!r.ok)throw r.status;return r.json()}),I={};
+const DAD=await fetch('img/casa/dados.json?v=92').then(r=>{if(!r.ok)throw r.status;return r.json()}),I={};
 const par=['fundo','casa','frente','dentro','ilha','mago','gente','pato','galinha','vaca','ovelha','gato','pas','nuvem0','nuvem1','nuvem2','monte0','monte1','mata','astro'];
-await Promise.all([...par.flatMap(n=>[n+'_n',n+'_d']),'fogo','forja','fogao'].map(n=>new Promise((ok,no)=>{const i=I[n]=new Image;i.onload=ok;i.onerror=()=>no(n);i.src='img/casa/'+n+'.png?v=91'})));
+await Promise.all([...par.flatMap(n=>[n+'_n',n+'_d']),'fogo','forja','fogao'].map(n=>new Promise((ok,no)=>{const i=I[n]=new Image;i.onload=ok;i.onerror=()=>no(n);i.src='img/casa/'+n+'.png?v=92'})));
 let noite=noite0,dentro=false,s=2,dpr=1,VW=640,VH=400,cam=0,alvo=null,solto=0,t=0,troca=null,vel=0;
 const im=n=>I[n+(noite?'_n':'_d')],lim=(v,a,b)=>Math.max(a,Math.min(b,v));
 const chao=x=>{const p=DAD.pg;for(let i=1;i<p.length;i++)if(x<=p[i][0]){const[a,b]=p[i-1],[d,e]=p[i];return R(b+(e-b)*(x-a)/(d-a))}return p.at(-1)[1]};
@@ -63,7 +63,7 @@ function bicho(b,dt){b.f+=dt;const mexe=b.r&&sin(b.f*.5)>-.2;if(mexe)b.x+=b.lado
  const q=F(b.f*1.3)%4===3?1:0,x=R(b.x-cam),y=(b.n==='pato'||b.n==='gato'?b.y+(b.n==='pato'?R(sin(t*2+b.x0)):0):chao(b.x)+3)+VH-HH+OFF;c.save();c.translate(x,0);if(b.lado<0)c.scale(-1,1);c.drawImage(im(b.n),q*b.w,0,b.w,b.h,-b.w/2,y-b.h+2,b.w,b.h);c.restore()}
 /* criaturas que nasceram dos ovos (ovos.js): ficam pela vila; tocar em uma faz festa e mostra o nome */
 let CR=[],crS='';const FO={},CRX=[935,500,1010,1130,1268,1455,1560,1692,1782,1880,440,1985];
-function poeCr(L){const k=JSON.stringify(L);if(k===crS)return;crS=k;if(fala?.g?.cr){fala=null;el.hidden=true}for(const n of['bichinhos','raros'])if(!FO[n]&&L.some(b=>(b.raro?'raros':'bichinhos')===n)){FO[n]=new Image;FO[n].src='img/ovos/'+n+'.png?v=91'}
+function poeCr(L){const k=JSON.stringify(L);if(k===crS)return;crS=k;if(fala?.g?.cr){fala=null;el.hidden=true}for(const n of['bichinhos','raros'])if(!FO[n]&&L.some(b=>(b.raro?'raros':'bichinhos')===n)){FO[n]=new Image;FO[n].src='img/ovos/'+n+'.png?v=92'}
  CR=L.map((b,i)=>({...b,cr:1,alt:46,x:CRX[i],x0:CRX[i],r:16,lado:i%2?1:-1,f:i*1.37,fe:0}))}
 function criatura(b,dt){b.f+=dt;b.fe=Math.max(0,b.fe-dt);const anda=!b.fe&&fala?.g!==b&&!PARADO&&sin(b.f*.45)>.35;if(anda)b.x+=b.lado*9*dt;if(Math.abs(b.x-b.x0)>b.r)b.lado=-Math.sign(b.x-b.x0);
  b.X=b.x;b.y=chao(b.x)+4;const g=FO[b.raro?'raros':'bichinhos'];if(!g?.complete||!g.naturalWidth)return;const q=b.fe?3:b.f%3.7<.16?2:F(b.f*1.6)%2,x=R(b.x-cam),y=R(b.y+VH-HH+OFF-(b.fe?Math.abs(sin(b.f*9))*6:anda?Math.abs(sin(b.f*7))*3:0));

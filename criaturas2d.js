@@ -3,7 +3,7 @@
  *   Linhas: anda (8), parada (6 + piscando), falando (6 + piscando), acenando (6 + piscando), agacha, sobe, desce, sentada (4 + piscando).
  * - Os desenhos olham para a direita; para a esquerda, são espelhados.
  */
-const V = '?v=91', L = 120, lim = (v, a, b) => Math.max(a, Math.min(b, v));
+const V = '?v=92', L = 120, lim = (v, a, b) => Math.max(a, Math.min(b, v));
 /* alto: altura até o topo; passo: quanto anda por ciclo (em pixels do desenho); v: velocidade */
 const BICHOS = { gnomo: { alto: 96, passo: 24, v: 1 }, tomate: { alto: 88, passo: 24, v: 1 }, goblin: { alto: 92, passo: 44, v: 1.25 }, raposa: { alto: 88, passo: 36, v: 1.1 }, sapo: { alto: 102, passo: 20, v: .75 }, garfo: { alto: 104, passo: 20, v: .85 } };
 export const NOMES = Object.keys(BICHOS);
