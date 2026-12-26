@@ -5,7 +5,7 @@
  */
 const S = Math.sin, C = Math.cos, TAU = Math.PI * 2, chao = Math.floor, lim = (v, a, b) => Math.max(a, Math.min(b, v)), mod = (a, b) => ((a % b) + b) % b;
 const hz = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
-const abre = u => new Promise((ok, no) => { let vez = 0; u = 'img/rua/' + u + '?v=95'; const i = new Image(); i.onload = () => ok(i); i.onerror = () => ++vez > 4 ? no(new Error('imagem não carregou: ' + i.src)) : setTimeout(() => { i.src = u + '&r=' + vez; }, 400 * vez * vez); i.src = u; }); // tenta de novo se a internet falhar
+const abre = u => new Promise((ok, no) => { let vez = 0; u = 'img/rua/' + u + '?v=96'; const i = new Image(); i.onload = () => ok(i); i.onerror = () => ++vez > 4 ? no(new Error('imagem não carregou: ' + i.src)) : setTimeout(() => { i.src = u + '&r=' + vez; }, 400 * vez * vez); i.src = u; }); // tenta de novo se a internet falhar
 const tela = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });
 const LW = 1200, LH = 800, HZ = 486, BASE = 560, HELICES = [[658, 319], [752, 402], [822, 302], [880, 302], [1082, 302]];
 const LX = 532.6, LY = 408.7, LE = .2125, LAMP = [436, 474, 532, 601, 663, 714, 770, 831, 890, 946, 1007, 1056]; // canto e escala da mercearia; lâmpadas dela

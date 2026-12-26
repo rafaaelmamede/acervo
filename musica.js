@@ -6,13 +6,14 @@
  * - Modo "Ao vivo": estações de verdade, do diretório aberto Radio Browser (sem chave). O som continua ao mudar de página, com um
  *   controle pequeno embaixo. As favoritas ficam no aparelho (localStorage).
  * - O dono pode guardar o arquivo de uma música no bucket fechado "audios" (nome do arquivo = id da publicação). Com a conta aberta,
- *   o disco toca a faixa inteira; o visitante não vê nem que o arquivo existe.
+ *   o disco toca a faixa inteira. Um álbum guarda várias: audios/<id do álbum>/<nome do arquivo>. O nome do arquivo é o nome da faixa,
+ *   e a ordem é a do número no começo dele.
  * - "Ouvindo agora" e "Quero ouvir" usam a wishlist (status lendo e fila).
  * - O aparelho é desenhado em pixels por toca2d.js, e a caixa de discos por caixa2d.js.
  */
-import {criaToca} from './toca2d.js?v=95';
-import {criaCaixa} from './caixa2d.js?v=95';
-export function criaMusica({S,sb,$,esc,imgUrl,fmtDate,stars,tools,render,toast,hashN,SPINE,pfTocador,cleanLinks,view,REDUCE,empty}){
+import {criaToca} from './toca2d.js?v=96';
+import {criaCaixa} from './caixa2d.js?v=96';
+export function criaMusica({S,sb,$,esc,imgUrl,fmtDate,stars,tools,render,toast,hashN,SPINE,pfTocador,cleanLinks,view,REDUCE,empty,poeCapa}){
 const TIPO={musica:'Música',album:'Álbum'},tipo=p=>p.media==='album'?'album':'musica';
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('acervo.'+k)||'null');localStorage.setItem('acervo.'+k,JSON.stringify(v))}catch(e){return null}};
 const M={modo:LS('radioModo')==='vivo'?'vivo':'meu',toca:false,espera:false,inteira:false,filtro:'',q:''},trechos=new Map(),buscados=new Set();
@@ -22,28 +23,63 @@ const lk=p=>cleanLinks(p.links),chave=p=>{const L=lk(p);return tipo(p)==='album'
 const capa=(p,cls='')=>{const im=imgUrl(p.img);return`<span class="mu-capa ${cls}" style="--c:${SPINE[hashN(p.id||p.title)%SPINE.length]}">${im?`<img src="${im}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<b>${esc(p.title)}</b>`}</span>`};
 
 /* ---------- arquivos do dono ---------- */
-const AU={de:null,ids:new Set(),urls:new Map(),em:0,carga:null,envia:'',arma:''},MAXA=30*1048576;
-const guardada=p=>!!(p&&S.owner&&AU.ids.has(p.id)),toca1=p=>guardada(p)||!!trechos.get(chave(p));
+const AU={de:null,ids:new Set(),urls:new Map(),fx:new Map(),em:0,carga:null,envia:'',conta:'',arma:''},MAXA=30*1048576,FI=new Map();
+const TIPOS={mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',ogg:'audio/ogg'},ext=n=>n.split('.').pop().toLowerCase();
+/* as faixas de um álbum; FI guarda em qual delas cada álbum está */
+const faixas=p=>p&&S.owner&&tipo(p)==='album'&&AU.fx.get(p.id)||[],fi=p=>Math.min(FI.get(p.id)||0,Math.max(0,faixas(p).length-1)),faixa=p=>faixas(p)[fi(p)];
+const nomeFx=n=>n.replace(/\.\w+$/,'').replace(/^\d+\s*[-.]\s*/,'').trim()||n,ordem=(a,b)=>a.localeCompare(b,'pt',{numeric:true});
+const poeFx=(id,nomes)=>{const l=[...new Set(nomes)].sort(ordem).map(n=>({c:id+'/'+n,nome:nomeFx(n)}));if(l.length)AU.fx.set(id,l);else AU.fx.delete(id)};
+/* o servidor só aceita letras simples no nome; o produtor entre parênteses sai */
+const nomeArq=n=>{const e=ext(n),b=n.slice(0,-e.length-1).replace(/[\[(]\s*prod\b[^\])]*[\])]/gi,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w .,()&!+-]/g,' ').replace(/\s+/g,' ').trim().slice(0,120);return(b||'Faixa')+'.'+e};
+const guardada=p=>!!(p&&S.owner&&(tipo(p)==='album'?faixas(p).length:AU.ids.has(p.id))),toca1=p=>guardada(p)||!!trechos.get(chave(p));
 async function assina(ids){if(!ids.length)return;const {data,error}=await sb.storage.from('audios').createSignedUrls(ids,43200);if(error)throw error;for(const x of data||[])if(x.signedUrl)AU.urls.set(x.path,x.signedUrl)}
+async function nomes(id){const {data,error}=await sb.storage.from('audios').list(id,{limit:1000});if(error)throw error;return(data||[]).filter(x=>x.id).map(x=>x.name)}
 /* os endereços valem 12 horas e são pedidos antes, para o toque em Ouvir responder na hora */
 function arquivos(){
- if(!S.owner){if(AU.de){AU.de=null;AU.ids.clear();AU.urls.clear();if(M.toca||M.espera)para()}return}
+ if(!S.owner){if(AU.de){AU.de=null;AU.ids.clear();AU.urls.clear();AU.fx.clear();if(M.toca||M.espera)para()}return}
  if(AU.de===S.user.id&&Date.now()-AU.em<36e6||AU.carga)return AU.carga;
  return AU.carga=(async()=>{try{const {data,error}=await sb.storage.from('audios').list('',{limit:1000});if(error)throw error;
-   AU.ids=new Set((data||[]).map(x=>x.name));await assina([...AU.ids]);AU.de=S.user.id;AU.em=Date.now()}catch(e){console.warn('audios',e);AU.de=S.user?.id;AU.em=Date.now()-36e6+6e4}
+   const soltas=(data||[]).filter(x=>x.id).map(x=>x.name),pastas=(data||[]).filter(x=>!x.id).map(x=>x.name),fx=await Promise.all(pastas.map(nomes));
+   AU.ids=new Set(soltas);AU.fx.clear();pastas.forEach((id,i)=>poeFx(id,fx[i]));await assina([...soltas,...[...AU.fx.values()].flat().map(x=>x.c)]);AU.de=S.user.id;AU.em=Date.now()}catch(e){console.warn('audios',e);AU.de=S.user?.id;AU.em=Date.now()-36e6+6e4}
   AU.carga=null;pinta(true);liga()})()}
 async function guarda(p,f){
- if(!f||AU.envia)return;const tp={mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',ogg:'audio/ogg'}[f.name.split('.').pop().toLowerCase()];
+ if(!f||AU.envia)return;const tp=TIPOS[ext(f.name)];
  if(!tp){toast('Use um arquivo MP3, M4A, AAC ou OGG.');return}if(f.size>MAXA){toast('O arquivo passa de 30 MB.');return}
  AU.envia=p.id;pinta(true);
  try{const {error}=await sb.storage.from('audios').upload(p.id,new Blob([f],{type:tp}),{contentType:tp,cacheControl:'3600',upsert:true});if(error)throw error;await assina([p.id]);AU.ids.add(p.id);toast('Música guardada. Só você ouve.')}
  catch(e){console.warn('audios',e);toast('Não foi possível guardar a música.')}
  AU.envia='';pinta(true);liga()}
+/* várias faixas de uma vez: três por vez, com nova tentativa. O que já está guardado não sobe de novo, então dá para continuar um envio interrompido */
+async function guardaFx(p,fs){
+ if(AU.envia||!fs.length)return;await AU.carga;
+ const im=fs.filter(f=>/\.(jpe?g|png|webp)$/i.test(f.name)).sort((a,b)=>ordem(a.name,b.name))[0],so=fs.filter(f=>TIPOS[ext(f.name)]).sort((a,b)=>ordem(a.name,b.name)),grandes=so.filter(f=>f.size>MAXA).length;
+ if(!so.length&&!im){toast('Use arquivos MP3, M4A, AAC ou OGG.');return}
+ AU.envia=p.id;AU.conta='Preparando…';pinta(true);let foi=0,falhou=0,capaFalhou=false;
+ try{
+  const tem=new Set(await nomes(p.id)),usados=new Set(),fila=[];
+  for(const f of so){if(f.size>MAXA)continue;let n=nomeArq(f.name),k=2;while(usados.has(n))n=nomeArq(f.name).replace(/(\.\w+)$/,` (${k++})$1`);usados.add(n);if(!tem.has(n))fila.push([n,f])}
+  const total=fila.length,diz=()=>{AU.conta=`Guardando ${Math.min(foi+falhou+1,total)} de ${total}`;const e=$('mu-conta');if(e&&e.dataset.id===p.id)e.textContent=AU.conta};if(total)diz();
+  const um=async()=>{for(let x;S.owner&&(x=fila.shift());){const [n,f]=x,tp=TIPOS[ext(n)];let ok=false;
+   for(let t=0;t<3&&!ok;t++){if(t)await new Promise(r=>setTimeout(r,1500*t));try{const {error}=await sb.storage.from('audios').upload(p.id+'/'+n,new Blob([f],{type:tp}),{contentType:tp,cacheControl:'3600',upsert:true});ok=!error;if(error)console.warn('audios',error)}catch(e){console.warn('audios',e)}}
+   if(ok){foi++;tem.add(n)}else falhou++;diz()}};
+  await Promise.all([um(),um(),um()]);falhou=total-foi;
+  if(S.owner){poeFx(p.id,[...tem]);await assina(faixas(p).map(x=>x.c))}
+  if(im&&!p.img&&S.owner){AU.conta='Guardando a capa…';pinta(true);capaFalhou=!await poeCapa(p,im)}
+  toast(falhou?`${foi} guardadas, ${falhou} não foram. Escolha os arquivos de novo para completar.`:grandes?`${foi} guardadas. ${grandes} passam de 30 MB.`:capaFalhou?'Faixas guardadas, mas a capa não foi.':total?`${foi} ${foi===1?'faixa guardada':'faixas guardadas'}. Só você ouve.`:so.length?'Essas faixas já estavam guardadas.':'Capa guardada.')
+ }catch(e){console.warn('audios',e);toast('Não foi possível guardar as faixas.')}
+ AU.envia=AU.conta='';if(view()==='musicas')render()}
+addEventListener('beforeunload',e=>{if(AU.envia)e.preventDefault()});
+async function tiraFx(p){
+ const x=faixa(p);if(!x)return;
+ if(AU.arma!==x.c){AU.arma=x.c;pinta(true);setTimeout(()=>{if(AU.arma===x.c){AU.arma='';pinta(true)}},4000);return}
+ AU.arma='';if(atual()?.id===p.id&&(M.toca||M.espera))para();
+ const {error}=await sb.storage.from('audios').remove([x.c]);if(error)toast('Não foi possível apagar a faixa.');else{poeFx(p.id,faixas(p).filter(y=>y!==x).map(y=>y.c.slice(p.id.length+1)));AU.urls.delete(x.c);toast('Faixa apagada.')}pinta(true);liga()}
+function listaFx(p){const l=faixas(p),n=fi(p);return l.length?`<ol class="mu-fx" id="mu-fx" aria-label="Faixas">${l.map((x,i)=>`<li><button data-mu="faixa" data-i="${i}"${i===n?' aria-current="true"':''}><i>${i+1}</i><span>${esc(x.nome)}</span></button></li>`).join('')}</ol>`:''}
 async function tira(p){
  if(AU.arma!==p.id){AU.arma=p.id;pinta(true);setTimeout(()=>{if(AU.arma===p.id){AU.arma='';pinta(true)}},4000);return}
  AU.arma='';if(atual()?.id===p.id&&(M.toca||M.espera))para();
  const {error}=await sb.storage.from('audios').remove([p.id]);if(error)toast('Não foi possível apagar o arquivo.');else{AU.ids.delete(p.id);AU.urls.delete(p.id);toast('Arquivo apagado.')}pinta(true);liga()}
-const arquivo=p=>!S.owner||tipo(p)!=='musica'?'':`<div class="tools mu-arq">${AU.envia===p.id?'<span class="note" role="status">Guardando…</span>':guardada(p)?`<button data-mu="tira" data-id="${esc(p.id)}">${AU.arma===p.id?'Confirmar: apagar o MP3':'Apagar o MP3'}</button>`:`<button data-mu="guarda" data-id="${esc(p.id)}">Guardar o MP3</button>`}</div>`;
+const arquivo=p=>!S.owner?'':tipo(p)==='album'?`<div class="tools mu-arq">${AU.envia===p.id?`<span class="note" role="status" id="mu-conta" data-id="${esc(p.id)}">${AU.conta}</span>`:`<button data-mu="guardafx" data-id="${esc(p.id)}">${faixas(p).length?'Adicionar faixas':'Guardar as faixas'}</button>${faixas(p).length?`<button data-mu="tirafx" data-id="${esc(p.id)}">${AU.arma&&AU.arma===faixa(p).c?'Confirmar: apagar a faixa':'Apagar a faixa'}</button>`:''}`}</div>`:`<div class="tools mu-arq">${AU.envia===p.id?'<span class="note" role="status">Guardando…</span>':guardada(p)?`<button data-mu="tira" data-id="${esc(p.id)}">${AU.arma===p.id?'Confirmar: apagar o MP3':'Apagar o MP3'}</button>`:`<button data-mu="guarda" data-id="${esc(p.id)}">Guardar o MP3</button>`}</div>`;
 
 /* ---------- som ---------- */
 const som=new Audio();som.preload='none';
@@ -74,20 +110,21 @@ async function busca(l){
    }catch(e){lote.forEach(id=>buscados.delete(t+id))}}};
  await Promise.all([pega('f'),pega('a')]);
 }
-async function ouve(ini=0){
+async function ouve(ini=0,seguida=false){
  const p=atual();if(!p)return;paraVivo();clearTimeout(espT);
  if(M.inteira){M.inteira=false;pinta(true)}
  if(S.owner&&AU.carga){M.espera=true;liga();await AU.carga;M.espera=false;if(atual()?.id!==p.id||view()!=='musicas')return liga()}
- const k=chave(p),meu=guardada(p)&&AU.urls.get(p.id);
+ const k=chave(p),meu=guardada(p)&&AU.urls.get(faixa(p)?.c||p.id);
  if(!meu&&k&&!trechos.has(k)){M.espera=true;liga();await busca([p]);for(let i=0;i<30&&!trechos.has(k)&&buscados.has(k);i++)await new Promise(r=>setTimeout(r,300));M.espera=false;if(atual()?.id!==p.id||view()!=='musicas')return liga()}
  const t=meu?{url:meu}:k&&trechos.get(k);
  if(!t){para();toast(k&&!trechos.has(k)?'Sem conexão para buscar o trecho.':'Este disco não tem trecho para tocar.');return}
- comeco=ini;corre();som.src=t.url;M.espera=false;M.toca=true;liga();agulha();entra();
+ comeco=ini;corre();som.src=t.url;M.espera=false;M.toca=true;liga();if(!seguida)agulha();entra();
  if(ini>0)som.addEventListener('loadedmetadata',()=>{som.currentTime=ini*som.duration},{once:true});
  try{await som.play()}catch(e){if(e.name==='AbortError')return;para();toast(e.name==='NotAllowedError'?'Toque em Ouvir de novo.':'Não foi possível tocar agora.')}
 }
 function para(){clearTimeout(espT);M.toca=M.espera=false;som.pause();liga()}
-som.addEventListener('ended',()=>{const l=lista(),i=l.indexOf(atual());
+som.addEventListener('ended',()=>{const a=atual();if(a&&fi(a)<faixas(a).length-1){FI.set(a.id,fi(a)+1);marcaFx();ouve(0,true);return}
+ if(a)FI.delete(a.id);const l=lista(),i=l.indexOf(atual());
  for(let n=1;n<l.length;n++){const p=l[(i+n)%l.length];if(toca1(p)){sintoniza(p.id);return}}
  para()});
 som.addEventListener('error',()=>{if(M.toca){para();toast('Não foi possível tocar agora.')}});
@@ -173,7 +210,7 @@ function mini(){
 const IPARA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg>';
 
 /* ---------- tela ---------- */
-const visor=p=>`<span class="ra-nome"><b>${esc(p.title)}</b><i>${esc(M.toca&&tipo(p)==='album'&&trechos.get(chave(p))?.faixa||p.meta||'')}</i></span>`;
+const visor=p=>`<span class="ra-nome"><b>${esc(p.title)}</b><i>${esc(faixa(p)?.nome||M.toca&&tipo(p)==='album'&&trechos.get(chave(p))?.faixa||p.meta||'')}</i></span>`;
 /* o aparelho */
 const doDisco=p=>{if(!p)return null;const vivo=M.modo==='vivo';return{id:p.id,vivo,img:vivo?p.ico:imgUrl(p.img),nome:vivo?p.nome:p.title,cor:SPINE[hashN(p.id||p.title)%SPINE.length]}};
 const TD=criaToca({estado:()=>{const vivo=M.modo==='vivo';return{vivo,vol,rot45:rot45&&!vivo,toca:vivo?V.on:M.toca,liga:vivo?V.on||V.espera:M.toca||M.espera,fr:som.duration?som.currentTime/som.duration:comeco,disco:doDisco(vivo?V.sel:atual())}},
@@ -200,10 +237,10 @@ function fora(p){
  return`<p class="ext">${a.filter(x=>x[0]!==o).map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${n}</a>`).join('')}</p>`}
 function opiniao(p){
  const o=lk(p).ouvir,t=o&&pfTocador(o);
- return`<article class="mu-op" id="mu-op"><span class="kind">${TIPO[tipo(p)]}, ${esc(fmtDate(p.date))}</span><h3>${esc(p.title)}</h3>${p.meta?`<p class="meta">${esc(p.meta)}</p>`:''}${stars(p.rating)}
+ return`<article class="mu-op" id="mu-op" data-id="${esc(p.id)}"><span class="kind">${TIPO[tipo(p)]}, ${esc(fmtDate(p.date))}</span><h3>${esc(p.title)}</h3>${p.meta?`<p class="meta">${esc(p.meta)}</p>`:''}${stars(p.rating)}
   ${p.body?`<p class="body">${esc(p.body)}</p>`:'<p class="note">Sem opinião escrita ainda.</p>'}
   ${t?M.inteira?`<iframe class="mu-toc" src="${esc(t.src)}" title="Tocador do ${t.onde}" style="${t.alt?`height:${t.alt}px`:'aspect-ratio:16/9'}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>`:`<button class="btn hot" data-mu="inteira">Ouvir no ${t.onde}</button>`:''}
-  ${fora(p)}${arquivo(p)}${tools(p)}</article>`}
+  ${listaFx(p)}${fora(p)}${arquivo(p)}${tools(p)}</article>`}
 function agora(){
  const L=S.wish.filter(w=>w.kind==='musica'&&w.status==='lendo');if(!L.length)return'';
  return`<section class="mu-agora" aria-label="Ouvindo agora"><b class="mu-t">Ouvindo agora</b><ul>${L.map(w=>`<li>${capa(w,'p')}<span class="mu-n"><b>${esc(w.title)}</b>${w.meta?`<i>${esc(w.meta)}</i>`:''}</span>${S.owner?`<span class="mu-a"><button class="btn" data-wdone="${esc(w.id)}">Dar opinião</button><button class="mini" data-mu="fila" data-id="${esc(w.id)}" aria-label="Voltar ${esc(w.title)} para a lista">×</button></span>`:''}</li>`).join('')}</ul></section>`}
@@ -230,10 +267,13 @@ function tela(){
 
 /* troca só o que mudou, para o braço não perder o dedo nem os botões o foco */
 function liga(){const r=$('radio');if(!r||M.modo!=='meu')return;r.classList.toggle('on',M.toca);r.classList.toggle('espera',M.espera);
- gira();CX.pede();$('ra-play').setAttribute('aria-label',M.toca||M.espera?'Parar':guardada(atual())?'Ouvir a música':'Ouvir o trecho');const p=atual();if(p)$('ra-visor').innerHTML=visor(p)}
+ gira();CX.pede();$('ra-play').setAttribute('aria-label',M.toca||M.espera?'Parar':guardada(atual())?'Ouvir a música':'Ouvir o trecho');const p=atual();if(p)$('ra-visor').innerHTML=visor(p);marcaFx()}
+function marcaFx(){const p=atual(),u=$('mu-fx');if(!p||!u)return;const n=fi(p);u.querySelectorAll('button').forEach((b,i)=>{if(i!==n)b.removeAttribute('aria-current');else if(!b.hasAttribute('aria-current')){b.setAttribute('aria-current','true');const y=b.offsetTop-u.offsetTop;if(y<u.scrollTop||y+b.offsetHeight>u.scrollTop+u.clientHeight)u.scrollTop=y-u.clientHeight/2}})
+ const f=faixas(p),d=$('ra-prox'),e=$('ra-ant');if(d)d.setAttribute('aria-label',n<f.length-1?'Próxima faixa':'Próximo disco');if(e)e.setAttribute('aria-label',f.length&&n>0?'Faixa anterior':'Disco anterior')}
+function vaiFx(i,toca){const p=atual(),n=faixas(p).length;if(!p||i<0||i>=n)return false;FI.set(p.id,i);AU.arma='';clearTimeout(espT);if(toca||M.toca||M.espera){som.pause();M.toca=false;M.espera=true;liga();espT=setTimeout(ouve,toca?0:450)}else liga();return true}
 function pinta(soOp){
  const p=atual(),r=$('radio');if(!r||!p||M.modo!=='meu')return;
- $('mu-op').outerHTML=opiniao(p);if(soOp)return;
+ const y=$('mu-fx')?.scrollTop||0,era=$('mu-op').dataset.id;$('mu-op').outerHTML=opiniao(p);if(y&&era===p.id&&$('mu-fx'))$('mu-fx').scrollTop=y;if(soOp)return;
  $('ra-visor').innerHTML=visor(p);gira();
  CX.pede();
 }
@@ -242,7 +282,7 @@ function sintoniza(id){
  if(atual()?.id===id)return;const tocava=M.toca||M.espera;S.pick.musica=id;M.inteira=false;pinta();
  clearTimeout(espT);if(tocava){som.pause();M.toca=false;M.espera=true;liga();espT=setTimeout(ouve,700)}
 }
-const anda=n=>{const l=lista(),i=l.indexOf(atual());if(l.length>1)sintoniza(l[(i+n+l.length)%l.length].id)};
+const anda=n=>{const a=atual();if(a&&vaiFx(fi(a)+n))return;const l=lista(),i=l.indexOf(atual());if(l.length>1)sintoniza(l[(i+n+l.length)%l.length].id)};
 async function muda(id,status){
  const {error}=await sb.from('wishlist').update({status}).eq('id',id);if(error){toast('Não foi possível salvar.');return}
  const w=S.wish.find(x=>x.id===id);if(w)w.status=status;render()}
@@ -261,6 +301,9 @@ document.addEventListener('click',e=>{
  else if(a==='puxa')CX.puxa();
  else if(a==='guarda'||a==='tira'){const p=S.posts.find(x=>x.id===t.dataset.id);if(!p||!S.owner)return;if(a==='tira')return tira(p);
   const i=document.createElement('input');i.type='file';i.accept='audio/*,.mp3,.m4a,.aac,.ogg';i.onchange=()=>guarda(p,i.files[0]);i.click()}
+ else if(a==='faixa')vaiFx(+t.dataset.i,true);
+ else if(a==='guardafx'||a==='tirafx'){const p=S.posts.find(x=>x.id===t.dataset.id);if(!p||!S.owner)return;if(a==='tirafx')return tiraFx(p);
+  const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='audio/*,.mp3,.m4a,.aac,.ogg,image/jpeg,image/png,image/webp';i.onchange=()=>guardaFx(p,[...i.files]);i.click()}
  else if(a==='filtro'){M.filtro=t.dataset.f;render()}
  else if(a==='modo'){if(M.modo===t.dataset.f)return;if(M.toca||M.espera)para();M.modo=t.dataset.f;LS('radioModo',M.modo);render()}
  else if(a==='abre'){M.modo='vivo';LS('radioModo','vivo');if(view()==='musicas'){e.preventDefault();render()}}

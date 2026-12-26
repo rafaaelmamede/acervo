@@ -3,7 +3,7 @@
  * Efeito novo: acrescentar em EFEITOS, com { ini(g), anda(g, u, t) } (u: segundos desde o começo; dura DURA). Tudo o que estiver em g some no fim.
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
-import { FERR, malha, monta, mexe, descarta, ALTURA } from './criaturas3d.js?v=95';
+import { FERR, malha, monta, mexe, descarta, ALTURA } from './criaturas3d.js?v=96';
 
 const { P, bola, vara, tubo, tom, luz, hz, S, lerp } = FERR, PI = Math.PI, C = Math.cos, lim = (v, a, b) => Math.max(a, Math.min(b, v)), DURA = 10;
 const suave = k => { k = lim(k, 0, 1); return k * k * (3 - 2 * k); };
